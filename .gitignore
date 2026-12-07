@@ -1,0 +1,8 @@
+config.json
+probe.json
+.venv/
+__pycache__/
+backups/
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.DS_Store

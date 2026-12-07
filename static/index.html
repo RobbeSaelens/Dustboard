@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111112">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Control and watch Snuffer, the robot vacuum">
+<title>Snuffer</title>
+<link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom
+ * paper: oklch(0.19 0.003 286) · accent: oklch(0.80 0.13 72) · display: IBM Plex Sans · body: IBM Plex Sans
+ * nav: top bar, wordmark and connection · signature: Snuffer's light ring, battery drawn as the ring around the robot
+ * states: connecting, live, cloud lost, robot offline, error, docked, cleaning, emptying, stuck
+ * axes: graphite/plex/amber · posture: stage left, panels right · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the stage is the only rich surface; every panel stays graphite */
+/* Direction (unslop): product, a remote and watch screen for one home robot vacuum · character, calm, attentive, a little warm
+ * world, a hi-fi amp at night, graphite and one amber indicator · moment, the robot on its stage with the room's dust reacting to what it does
+ * signature, the amber light ring: battery as an arc round the robot. Unslop by @heydamir, CC BY 4.0 */
+
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* graphite ramp */
+  --color-sunk: #0c0c0d;
+  --color-bg: #111112;
+  --color-panel: #18181a;
+  --color-raised: #222224;
+  --color-room-1: #2c3a3f;
+  --color-room-2: #38342c;
+  --color-room-3: #2f3143;
+  --color-room-4: #3a3039;
+  --color-room-5: #2e3a31;
+  --color-raised-2: #2a2a2d;
+  --color-line: rgba(237, 237, 237, 0.08);
+  --color-line-2: rgba(237, 237, 237, 0.14);
+  --color-text: #ededed;
+  --color-text-2: #a1a1a6;
+  --color-muted: #8b8b91;
+  --color-on-light: #141415;
+  --color-white: #ffffff;
+  --color-vignette: rgba(0, 0, 0, 0.55);
+  --color-shadow: rgba(0, 0, 0, 0.6);
+  --color-shadow-soft: rgba(0, 0, 0, 0.4);
+  --color-highlight: rgba(255, 255, 255, 0.05);
+  --color-ring-track: rgba(237, 237, 237, 0.07);
+  --color-chip: rgba(24, 24, 26, 0.86);
+  --color-disabled: #1b1b1d;
+  /* one amber indicator, plus toned semantics */
+  --color-accent: #f2b25c;
+  --color-accent-soft: rgba(242, 178, 92, 0.14);
+  --color-accent-ink: #141415;
+  --color-good: #4cc38a;
+  --color-bad: #e5484d;
+  --color-bad-text: #ff7d80;
+  --color-bad-soft: rgba(229, 72, 77, 0.12);
+  --color-bad-line: rgba(229, 72, 77, 0.38);
+  --color-bad-surface: rgba(40, 18, 19, 0.9);
+  /* robot materials */
+  --color-shell-hi: #2e2e31;
+  --color-shell-lo: #151517;
+  --color-plate: #1c1c1f;
+  --color-trim: #3a3a3e;
+  --color-dust: 222, 214, 200;
+
+  --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-figure: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 140ms;
+  --dur-short: 200ms;
+  --dur-enter: 420ms;
+
+  --r-control: 10px;
+  --r-panel: 16px;
+  --r-stage: 20px;
+}
+
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { background: var(--color-bg); }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: var(--color-bg); color: var(--color-text);
+  font: 400 15px/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-raised-2) transparent;
+}
+::selection { background: var(--color-accent-soft); color: var(--color-text); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-raised-2); border-radius: 10px; border: 3px solid var(--color-panel); }
+::-webkit-scrollbar-track { background: transparent; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; transition: none; }
+svg { display: block; }
+.num { font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
+
+/* ---------- shell ---------- */
+.shell {
+  max-width: 1480px; margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+  display: grid; gap: 16px;
+}
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-mark { width: 22px; height: 22px; color: var(--color-text); }
+.brand h1 { text-wrap: balance; margin: 0; font-size: 17px; font-weight: 500; letter-spacing: 0; }
+.top-right { display: flex; align-items: center; gap: 8px; }
+.conn { display: flex; align-items: center; gap: 8px; color: var(--color-text-2); font-size: 13px; }
+.conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-muted); }
+.conn i.on { background: var(--color-good); }
+.conn i.bad { background: var(--color-bad); }
+
+.layout { display: grid; gap: 16px; }
+.main-col, .side-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+
+.panel {
+  background: var(--color-panel); border: 1px solid var(--color-line);
+  border-radius: var(--r-panel); padding: 20px; color: var(--color-text);
+}
+.panel h2 { text-wrap: balance; margin: 0; font-size: 14px; font-weight: 500; color: var(--color-text); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; min-height: 28px; }
+.hint { color: var(--color-text-2); font-size: 13px; line-height: 20px; margin: 0; }
+
+/* ---------- stage: the moment ---------- */
+.stage {
+  position: relative; overflow: hidden; isolation: isolate;
+  height: 360px; border-radius: var(--r-stage);
+  background: var(--color-sunk); border: 1px solid var(--color-line);
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.stage::after { /* floor falloff: one neutral tone shift */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 55%, transparent 40%, var(--color-vignette) 100%);
+}
+.readout { position: absolute; z-index: 3; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; pointer-events: none; }
+.phase { text-wrap: balance; margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: break-word; min-width: 0; }
+.phase-sub { margin: 8px 0 0; color: var(--color-text-2); font-size: 14px; min-height: 20px; }
+.batt { text-align: right; flex: none; }
+.batt-fig { font-size: 30px; line-height: 1; font-weight: 400; }
+.batt-fig small { font-size: 0.55em; color: var(--color-text-2); margin-left: 2px; }
+.batt-label { margin-top: 8px; color: var(--color-text-2); font-size: 13px; }
+
+.rig {
+  position: absolute; z-index: 2; left: 50%; top: 54%;
+  width: 220px; height: 300px; margin: -152px 0 0 -112px;
+  display: flex; flex-direction: column; align-items: center;
+  pointer-events: none;
+}
+.base { width: 168px; height: 76px; transition: opacity var(--dur-enter) var(--ease); }
+.robot {
+  width: 196px; height: 196px; margin-top: -16px;
+  transition: transform 900ms var(--ease), opacity var(--dur-enter) var(--ease);
+  filter: drop-shadow(0 16px 24px var(--color-shadow));
+}
+.stage[data-mode="away"] .robot,
+.stage[data-mode="run"] .robot,
+.stage[data-mode="stuck"] .robot { transform: translateY(44px); }
+.stage[data-mode="away"] .base,
+.stage[data-mode="run"] .base,
+.stage[data-mode="stuck"] .base { opacity: 0.45; }
+.stage[data-mode="offline"] .rig { opacity: 0.4; }
+.ring-track { stroke: var(--color-ring-track); }
+.ring-arc { stroke: var(--color-accent); transition: stroke-dasharray 900ms var(--ease), stroke var(--dur-short) var(--ease); }
+.stage[data-alarm="1"] .ring-arc { stroke: var(--color-bad); }
+.brush { transform-box: fill-box; transform-origin: center; }
+.stage[data-mode="run"] .brush { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.stage-foot { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: 20px; display: grid; gap: 12px; pointer-events: none; }
+.stage-foot .chip, .stage-foot .seg { justify-self: start; pointer-events: auto; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px;
+  border-radius: 8px; font-size: 13px; background: var(--color-chip); border: 1px solid var(--color-line);
+  color: var(--color-text-2); pointer-events: auto;
+}
+.chip svg { width: 16px; height: 16px; flex: none; }
+.chip[hidden] { display: none; }
+.chip.alarm { color: var(--color-text); border-color: var(--color-bad-line); background: var(--color-bad-surface); }
+.chip.alarm svg { color: var(--color-bad); }
+.chip.up svg { color: var(--color-accent); }
+.chip b { font-weight: 500; color: var(--color-text); }
+
+/* ---------- controls ---------- */
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--color-text);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: var(--r-control);
+  background: var(--color-raised); border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 var(--color-highlight);
+  cursor: pointer; user-select: none; -webkit-user-select: none; white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease),
+              color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease), opacity var(--dur-short) var(--ease);
+}
+.btn svg { width: 18px; height: 18px; color: var(--color-text-2); flex: none; transition: color var(--dur-micro) var(--ease); }
+.btn:hover:not(:disabled) { background: var(--color-raised-2); border-color: var(--color-line-2); }
+.btn:hover:not(:disabled) svg { color: var(--color-text); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { background: var(--color-disabled); color: var(--color-muted); border-color: var(--color-line); box-shadow: none; cursor: not-allowed; opacity: 0.7; }
+.btn:disabled svg { color: var(--color-muted); }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn.primary { background: var(--color-text); color: var(--color-on-light); border-color: transparent; box-shadow: none; }
+.btn.primary svg { color: var(--color-on-light); }
+.btn.primary:hover:not(:disabled) { background: var(--color-white); }
+.btn.primary:hover:not(:disabled) svg { color: var(--color-on-light); }
+.btn.primary:disabled { background: var(--color-disabled); color: var(--color-muted); border-color: var(--color-line); }
+.btn.primary:disabled svg { color: var(--color-muted); }
+.switch input:disabled { cursor: not-allowed; }
+.switch input:disabled + span { background: var(--color-disabled); border-color: var(--color-line); }
+.switch input:disabled + span::after { background: var(--color-muted); }
+.btn.danger:hover:not(:disabled) { color: var(--color-bad-text); border-color: var(--color-bad-line); }
+.btn.danger:hover:not(:disabled) svg { color: var(--color-bad-text); }
+.btn.full { width: 100%; }
+.linkbtn {
+  font: inherit; font-size: 13px; color: var(--color-text-2); background: none; border: 0; padding: 4px 8px;
+  min-height: 32px; border-radius: 8px; cursor: pointer;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+}
+.linkbtn:hover { color: var(--color-text); background: var(--color-raised); }
+
+/* ---------- upstairs ---------- */
+.up-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.switch { position: relative; width: 44px; height: 26px; flex: none; margin-top: 2px; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span {
+  position: absolute; inset: 0; border-radius: 13px; background: var(--color-raised-2);
+  border: 1px solid var(--color-line-2); transition: background-color var(--dur-short) var(--ease), border-color var(--dur-short) var(--ease);
+}
+.switch span::after {
+  content: ""; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px; border-radius: 50%;
+  background: var(--color-text); transition: transform var(--dur-short) var(--ease);
+}
+.switch input:checked + span { background: var(--color-accent); border-color: transparent; }
+.switch input:checked + span::after { transform: translateX(18px); background: var(--color-accent-ink); }
+.switch input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.up-info { margin-top: 12px; color: var(--color-text-2); font-size: 13px; min-height: 0; }
+.up-info:empty { display: none; }
+.up-action { margin-top: 16px; }
+
+/* ---------- details ---------- */
+.facts { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.facts div { display: flex; align-items: baseline; gap: 8px; }
+.facts dt { color: var(--color-muted); font-size: 13px; line-height: 20px; }
+.facts dd { margin: 0; font-size: 13px; line-height: 20px; color: var(--color-text-2); }
+.facts dd.warn { color: var(--color-bad-text); }
+
+/* ---------- rooms ---------- */
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--color-sunk); border: 1px solid var(--color-line); }
+.seg button {
+  font: inherit; font-size: 13px; color: var(--color-text-2); background: none; border: 0;
+  min-height: 28px; padding: 0 8px; border-radius: 6px; cursor: pointer;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+}
+.seg button:hover:not(:disabled) { color: var(--color-text); }
+.seg button[aria-selected="true"], .seg button[aria-checked="true"] { background: var(--color-raised-2); color: var(--color-text); }
+.seg button:disabled { cursor: not-allowed; color: var(--color-muted); }
+.rooms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 36px; }
+.room {
+  font: inherit; font-size: 14px; color: var(--color-text-2); display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--color-raised);
+  border: 1px solid var(--color-line); cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+.room small { font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.room:hover:not(:disabled) { border-color: var(--color-line-2); color: var(--color-text); }
+.room[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-text); }
+.room:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
+.rooms .none { color: var(--color-muted); font-size: 13px; line-height: 36px; }
+
+/* ---------- recent cleans ---------- */
+.hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.hist li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-line); align-items: baseline; }
+.hist li:first-child { border-top: 0; }
+.hist time { color: var(--color-muted); font-size: 12px; line-height: 20px; }
+.hist .what { color: var(--color-text-2); line-height: 20px; overflow-wrap: anywhere; }
+.hist .what b { font-weight: 400; color: var(--color-text); }
+.hist .what .bad { color: var(--color-bad-text); }
+.hist .meta { color: var(--color-muted); font-size: 12px; line-height: 20px; text-align: right; white-space: nowrap; }
+.hist .empty { grid-column: 1 / -1; display: block; color: var(--color-muted); padding: 8px 0; }
+
+/* ---------- activity ---------- */
+.log { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.log li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-line); }
+.log li:first-child { border-top: 0; }
+.log time { color: var(--color-muted); font-size: 12px; line-height: 20px; }
+.log span { color: var(--color-text-2); line-height: 20px; }
+.log .lv-bad { color: var(--color-bad); }
+.log .lv-warn { color: var(--color-accent); }
+.log .lv-good { color: var(--color-good); }
+.log .empty { grid-column: 1 / -1; display: block; color: var(--color-muted); padding: 8px 0; }
+
+/* ---------- map view ---------- */
+.mapview { position: absolute; z-index: 2; inset: 104px 32px 156px 32px; width: calc(100% - 64px); height: calc(100% - 260px); }
+.mapview[hidden] { display: none; }
+.stage[data-view="map"] .rig, .stage[data-view="map"] canvas { display: none; }
+.mapview .room-shape { fill: var(--color-room-1); stroke: var(--color-panel); stroke-width: 3; stroke-linejoin: round; cursor: pointer; transition: fill var(--dur-short) var(--ease), stroke var(--dur-short) var(--ease); }
+.mapview .room-shape.c2 { fill: var(--color-room-2); }
+.mapview .room-shape.c3 { fill: var(--color-room-3); }
+.mapview .room-shape.c4 { fill: var(--color-room-4); }
+.mapview .room-shape.c5 { fill: var(--color-room-5); }
+.mapview .room-shape:hover { filter: brightness(1.25); }
+.mapview .room-shape.sel { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 2; }
+.mapview .room-label { fill: var(--color-text-2); font-size: 12px; text-anchor: middle; pointer-events: none; }
+.mapview .dock-mark { fill: var(--color-panel); stroke: var(--color-text-2); stroke-width: 1.5; }
+.mapview .trail { fill: none; stroke: var(--color-accent); stroke-opacity: 0.4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mapview .bot { fill: var(--color-accent); }
+.mapview .bot-dir { stroke: var(--color-accent-ink); stroke-width: 2; stroke-linecap: round; }
+.mapview #bot { transition: transform 700ms linear, opacity var(--dur-short) var(--ease); }
+.mapview .none-text { fill: var(--color-muted); font-size: 14px; text-anchor: middle; }
+
+/* ---------- schedule and options ---------- */
+.pane { display: grid; gap: 16px; align-content: start; }
+.pane[hidden] { display: none; }
+.sched { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--color-line); }
+.sched:last-child { border-bottom: 0; padding-bottom: 0; }
+.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; }
+.days { display: flex; gap: 4px; }
+.day {
+  font: inherit; font-size: 13px; color: var(--color-text-2); flex: 1 1 0; min-height: 36px; padding: 0; border-radius: 8px;
+  background: var(--color-raised); border: 1px solid var(--color-line); cursor: pointer;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+.day:hover { border-color: var(--color-line-2); color: var(--color-text); }
+.day[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-text); }
+.sched-row { display: flex; gap: 8px; align-items: center; }
+.time {
+  font: inherit; font-size: 14px; color: var(--color-text); background: var(--color-raised); border: 1px solid var(--color-line);
+  border-radius: var(--r-control); min-height: 44px; padding: 0 12px; color-scheme: dark; font-variant-numeric: tabular-nums;
+}
+.time:hover { border-color: var(--color-line-2); }
+.sched-row .btn { margin-left: auto; }
+.opt { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.opt b { font-size: 14px; font-weight: 500; }
+.opt .hint { margin-top: 4px; max-width: 24ch; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 10;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  background: var(--color-text); color: var(--color-on-light);
+  padding: 12px 16px; border-radius: 10px; font-size: 14px; max-width: calc(100vw - 32px);
+  box-shadow: 0 8px 24px var(--color-shadow-soft);
+  transition: opacity var(--dur-short) var(--ease), transform var(--dur-short) var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* one entrance on load */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.enter { animation: rise var(--dur-enter) var(--ease) both; }
+.enter-2 { animation-delay: 60ms; }
+.enter-3 { animation-delay: 120ms; }
+
+/* ---------- desktop: dashboard ---------- */
+@media (min-width: 1024px) {
+  .shell { padding: 24px 32px 32px; gap: 24px; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; }
+  .main-col { grid-template-rows: 1fr auto; }
+  .stage { height: auto; min-height: 420px; }
+  .readout { top: 32px; left: 32px; right: 32px; }
+  .phase { font-size: 36px; letter-spacing: -0.02em; }
+  .phase-sub { font-size: 15px; margin-top: 8px; }
+  .batt-fig { font-size: 44px; }
+  .stage-foot { left: 32px; right: 32px; bottom: 28px; }
+  .rig { transform: scale(1.25); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--color-panel);
+              border: 1px solid var(--color-line); border-radius: var(--r-panel); }
+  .controls .btn.danger { margin-left: auto; }
+  .side-col { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; }
+  .panel.activity { display: flex; flex-direction: column; min-height: 0; }
+  .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -8px; padding-right: 8px; }
+}
+/* tall enough: the dashboard fits the window exactly, the stage takes what is left */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .shell { height: 100vh; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+  .layout, .main-col, .side-col { min-height: 0; }
+  .main-col { grid-template-rows: minmax(0, 1fr) auto; }
+  .stage { min-height: 0; }
+  .side-col { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; }
+  .controls .btn { padding: 0 12px; }
+}
+@media (min-width: 1440px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 400px; }
+  .rig { transform: scale(1.4); }
+}
+@media (max-width: 1023.98px) {
+  .shell { max-width: 600px; }
+  /* phone: the stage stacks its parts in flow so nothing lies on anything else */
+  .stage { height: auto; padding: 88px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .readout { top: 16px; left: 16px; right: 16px; }
+  .rig { position: relative; left: auto; top: auto; margin: -24px 0 -16px; transform: scale(0.8); }
+  .stage-foot { position: relative; left: auto; right: auto; bottom: auto; width: 100%; z-index: 3; }
+  .controls .btn.primary { grid-column: span 3; }
+  .activity .log, .activity .hist, .activity .pane { max-height: 420px; overflow-y: auto; }
+  .mapview { position: relative; inset: auto; width: 100%; height: 280px; }
+}
+@media (max-width: 380px) {
+  .rig { transform: scale(0.72); margin: -40px 0 -32px; }
+  .phase { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter { animation: none; }
+  .stage[data-mode="run"] .brush { animation: none; }
+  .robot, .base, .ring-arc, .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M5.6 7.5a8 8 0 0 1 12.8 0"/><circle cx="12" cy="12" r="2.5"/>
+      </svg>
+      <h1 id="name">Snuffer</h1>
+    </div>
+    <div class="top-right">
+      <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
+      <button class="linkbtn" id="notifBtn" type="button">Enable notifications</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="main-col">
+      <section class="stage enter" id="stage" data-mode="away" aria-label="Snuffer status">
+        <canvas id="dust" aria-hidden="true"></canvas>
+        <svg class="mapview" id="mapSvg" hidden aria-label="Floor map"></svg>
+        <div class="readout">
+          <div style="min-width:0">
+            <p class="phase" id="phase">Connecting</p>
+            <p class="phase-sub" id="sub"></p>
+          </div>
+          <div class="batt">
+            <div class="batt-fig num" id="batt"><small>…</small></div>
+            <div class="batt-label">Battery</div>
+          </div>
+        </div>
+
+        <div class="rig" aria-hidden="true">
+          <svg class="base" viewBox="0 0 168 76">
+            <defs>
+              <linearGradient id="baseFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#232326"/><stop offset="1" stop-color="#18181a"/>
+              </linearGradient>
+            </defs>
+            <rect x="1" y="1" width="166" height="74" rx="22" fill="url(#baseFill)" stroke="rgba(237,237,237,0.10)"/>
+            <rect x="52" y="14" width="64" height="22" rx="11" fill="#111113" stroke="rgba(237,237,237,0.06)"/>
+            <rect x="60" y="22" width="48" height="6" rx="3" fill="#2b2b2e"/>
+            <path d="M30 62h108" stroke="rgba(237,237,237,0.08)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <svg class="robot" viewBox="0 0 200 200">
+            <defs>
+              <radialGradient id="shell" cx="40%" cy="32%" r="75%">
+                <stop offset="0" stop-color="var(--color-shell-hi)"/><stop offset="1" stop-color="var(--color-shell-lo)"/>
+              </radialGradient>
+              <radialGradient id="plate" cx="45%" cy="38%" r="70%">
+                <stop offset="0" stop-color="#232326"/><stop offset="1" stop-color="var(--color-plate)"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="94" fill="url(#shell)" stroke="rgba(237,237,237,0.10)"/>
+            <path d="M28 64 A80 80 0 0 1 172 64" fill="none" stroke="var(--color-trim)" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="100" cy="100" r="84" fill="none" class="ring-track" stroke-width="3"/>
+            <circle cx="100" cy="100" r="84" fill="none" class="ring-arc" id="ringArc" stroke-width="3" stroke-linecap="round"
+                    stroke-dasharray="0 528" transform="rotate(-90 100 100)"/>
+            <circle cx="100" cy="100" r="66" fill="url(#plate)" stroke="rgba(237,237,237,0.07)"/>
+            <rect x="88" y="44" width="24" height="9" rx="4.5" fill="#0d0d0f" stroke="rgba(237,237,237,0.10)"/>
+            <circle cx="100" cy="104" r="17" fill="#262629" stroke="rgba(237,237,237,0.12)"/>
+            <circle cx="100" cy="104" r="11" fill="none" stroke="rgba(237,237,237,0.18)" stroke-width="1.5"/>
+            <g class="brush">
+              <g transform="translate(36 44)">
+                <circle r="4" fill="#3a3a3e"/>
+                <path d="M0 0 L-2 -18 M0 0 L16 8 M0 0 L-14 11" stroke="rgba(237,237,237,0.35)" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stage-foot">
+          <div class="seg" id="viewSeg" role="tablist" aria-label="Stage view">
+            <button type="button" role="tab" aria-selected="true" data-view="robot">Robot</button>
+            <button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
+          </div>
+          <dl class="facts" id="facts"></dl>
+          <div class="chip alarm" id="alert" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            <span><b id="alertTitle"></b> <span id="alertText"></span></span>
+          </div>
+          <div class="chip up" id="upChip" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>
+            <span>Upstairs mode on</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls enter enter-2" aria-label="Controls">
+        <button class="btn primary" data-cmd="start" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span id="startLbl">Clean</span>
+        </button>
+        <button class="btn" data-cmd="pause" id="pauseBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span>
+        </button>
+        <button class="btn" data-cmd="dock" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dock
+        </button>
+        <button class="btn" id="evacBtn" type="button" title="Quick clean of one small room; the base empties on its own schedule" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Empty bin
+        </button>
+        <button class="btn" data-cmd="find" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg>Find
+        </button>
+        <button class="btn danger" data-cmd="stop" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>Stop
+        </button>
+      </section>
+    </div>
+
+    <aside class="side-col">
+      <section class="panel enter enter-2" id="roomsCard">
+        <div class="panel-head"><h2>Rooms</h2><div class="seg" id="mapSeg" role="tablist" aria-label="Map" hidden></div></div>
+        <div class="rooms" id="rooms"><span class="none">Loading rooms</span></div>
+        <button class="btn full" id="roomGo" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Clean selected</span>
+        </button>
+      </section>
+
+      <section class="panel enter enter-2" id="upCard">
+        <div class="up-row">
+          <div>
+            <h2 id="upLabel">Upstairs mode</h2>
+            <p class="hint" style="margin-top:4px">There is no base upstairs, so Snuffer keeps cleaning instead of heading home to empty</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="upToggle" aria-labelledby="upLabel" disabled><span></span></label>
+        </div>
+        <div class="up-info" id="upInfo"></div>
+        <div class="up-action">
+          <button class="btn full" id="upStart" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Clean upstairs now
+          </button>
+        </div>
+      </section>
+
+      <section class="panel activity enter enter-3">
+        <div class="panel-head">
+          <div class="seg" id="logTabs" role="tablist" aria-label="Activity">
+            <button type="button" role="tab" aria-selected="true" data-tab="log">Log</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="hist">History</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="sched">Schedule</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="opts">Options</button>
+          </div>
+        </div>
+        <ul class="log" id="log"><li><span class="empty">Waiting for Snuffer</span></li></ul>
+        <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
+        <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
+        <div class="pane" id="opts" hidden>
+          <div class="opt">
+            <div><b>Suction</b><p class="hint">Used for cleans you start here. Your schedule keeps its own settings.</p></div>
+            <div class="seg" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
+          </div>
+          <div class="opt">
+            <div><b>Carpet boost</b><p class="hint">More suction when it detects carpet.</p></div>
+            <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" disabled><span></span></label>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  // Token: from ?token=… on first visit, then remembered.
+  const qs = new URLSearchParams(location.search);
+  let token = qs.get("token");
+  try {
+    if (token) { localStorage.setItem("snufferToken", token); history.replaceState(null, "", location.pathname + location.hash); }
+    else token = localStorage.getItem("snufferToken");
+  } catch (_) {}
+  const $ = id => document.getElementById(id);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let state = null;
+  let lastPhase;
+  let sseOpen = false;
+  let toggleBusy = false;
+  let lastNotified = Date.now() / 1000;
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show");
+                         clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400); };
+
+  async function api(path, body) {
+    const r = await fetch("/api/" + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "X-Token": token || "", "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    return r.json();
+  }
+
+  const fmtTime = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  // ---------- battery figure + light ring ----------
+  const RING = 2 * Math.PI * 84;
+  let battShown = null;
+  function setBattery(b) {
+    $("ringArc").setAttribute("stroke-dasharray", `${(RING * (b || 0)) / 100} ${RING}`);
+    const el = $("batt");
+    if (b === null) { el.innerHTML = "<small>…</small>"; battShown = null; return; }
+    const from = battShown ?? b;
+    battShown = b;
+    if (reduceMotion || from === b) { el.innerHTML = `${b}<small>%</small>`; return; }
+    const t0 = performance.now(), dur = 700;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.innerHTML = `${Math.round(from + (b - from) * e)}<small>%</small>`;
+      if (k < 1 && battShown === b) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function stageMode(s, robotOff) {
+    if (robotOff || !s.connected) return "offline";
+    if (s.phase === "evac") return "evac";
+    if (s.phase === "charge") return "dock";
+    if (s.phase === "run") return "run";
+    if (s.phase === "stuck") return "stuck";
+    return "away";
+  }
+
+  function render(s) {
+    state = s;
+    $("name").textContent = s.name || "Snuffer";
+    const live = sseOpen && s.connected;
+    const robotOff = s.robotOnline === false;
+    const dot = $("dot");
+    dot.classList.toggle("on", live && !robotOff);
+    dot.classList.toggle("bad", !live || robotOff);
+    $("conn").textContent = !sseOpen ? "App reconnecting" : !s.connected ? "No cloud connection"
+      : robotOff ? "Snuffer offline" : "Live";
+    $("phase").textContent = robotOff ? "Offline" : (s.phaseText || "Unknown");
+    const sub = [];
+    if (robotOff) sub.push(`Last seen ${(s.phaseText || "unknown").toLowerCase()} at ${s.battery ?? "unknown"}%`);
+    if (s.phase === "run" && s.sqm) sub.push(`${s.sqm} m² so far`);
+    $("sub").textContent = sub.join(", ");
+    setBattery(typeof s.battery === "number" ? s.battery : null);
+
+    const stage = $("stage");
+    const mode = stageMode(s, robotOff);
+    stage.dataset.mode = mode;
+    const showAlert = !!(s.error && s.error !== 0);
+    stage.dataset.alarm = showAlert || s.phase === "stuck" ? "1" : "0";
+    if (!location.hash.startsWith("#preview-")) dust.setMode(mode); else stage.dataset.mode = location.hash.slice(9);
+
+    $("alert").hidden = !showAlert;
+    if (showAlert) { $("alertTitle").textContent = s.errorTitle || `Error ${s.error}`; $("alertText").textContent = s.errorText || ""; }
+    $("upChip").hidden = !s.upstairs;
+
+    const running = s.phase === "run";
+    const paused = s.phase === "stop" && s.cycle && s.cycle !== "none";
+    const pb = $("pauseBtn");
+    pb.dataset.cmd = paused ? "resume" : "pause";
+    pb.querySelector("svg").innerHTML = paused
+      ? '<polygon points="6 3 20 12 6 21 6 3"/>'
+      : '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>';
+    pb.querySelector("span").textContent = paused ? "Resume" : "Pause";
+    const ok = live && !robotOff;
+    document.querySelectorAll("button[data-cmd]").forEach(btn => { btn.disabled = !ok; });
+    pb.disabled = !ok || !(running || paused);
+    $("evacBtn").disabled = !ok || s.phase !== "charge";
+    const idle = !s.phase || s.phase === "charge" || (s.phase === "stop" && (!s.cycle || s.cycle === "none"));
+    $("upStart").disabled = !ok || !idle;
+    renderRooms(s, ok && idle);
+    lastIdle = ok && idle;
+    { const map = (s.maps || []).find(m => m.id === selMap), n = selRooms.size;
+      const names = map ? map.rooms.filter(r => selRooms.has(r.id)).map(r => r.name) : [];
+      $("startLbl").textContent = n && ok && idle ? (n === 1 ? `Clean ${names[0]}` : `Clean ${n} rooms`) : "Clean"; }
+    renderOptions(s, ok);
+    if (s.position !== undefined && !livePos && s.position) onPosition(s.position);
+    if (s.phase !== lastPhase) { if (s.phase === "run" && lastPhase === "charge") trail = []; lastPhase = s.phase; if (tab === "hist") loadHistory(true); }
+    if (view === "map") renderMap();
+
+    $("upToggle").disabled = !live;
+    if (!toggleBusy) $("upToggle").checked = !!s.upstairs;
+    $("upInfo").textContent = s.upstairs
+      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Turns off by itself once Snuffer is back on its base")
+      : "";
+
+    const st = s.settings || {};
+    const facts = [
+      ["Bin", s.binPresent === false ? "Missing" : s.binPresent ? "In place" : "Unknown", s.binPresent === false],
+      ["Connection", s.robotOnline === false ? "Offline" : s.robotOnline ? "Online" : "Unknown", s.robotOnline === false],
+      ["Missions", s.missions ?? "Unknown"],
+      ["Runtime", s.runtimeHours != null ? `${s.runtimeHours} h` : "Unknown"],
+      ["Suction", st.suctionLevel ?? "Unknown"],
+      ["Carpet boost", st.carpetBoost ? "On" : "Off"],
+    ];
+    $("facts").innerHTML = facts.map(([k, v, warn]) =>
+      `<div><dt>${esc(k)}</dt><dd class="${warn ? "warn" : ""}">${esc(v)}</dd></div>`).join("");
+
+    $("log").innerHTML = (s.events || []).map(e =>
+      `<li><time class="num">${fmtTime(e.t)}</time><span class="lv-${esc(e.level)}">${esc(e.text)}</span></li>`
+    ).join("") || '<li><span class="empty">Nothing yet</span></li>';
+  }
+
+  // ---------- dust field: the room's dust reacts to what Snuffer does ----------
+  const dust = (() => {
+    const canvas = $("dust"), ctx = canvas.getContext("2d");
+    const stage = $("stage"), robotEl = document.querySelector(".robot"), baseEl = document.querySelector(".base");
+    let W = 0, H = 0, dpr = 1, parts = [], mode = "away", raf = 0, mouse = null, t = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    function make(edge) {
+      // dust lies thicker low in the room: bias y toward the floor
+      const big = Math.random() < 0.18;
+      const p = { x: rnd(0, W), y: H * Math.pow(Math.random(), 0.6), vx: rnd(-0.08, 0.08), vy: rnd(-0.08, 0.08),
+                  r: big ? rnd(1.6, 3.2) : rnd(0.5, 1.3), a: big ? rnd(0.05, 0.14) : rnd(0.1, 0.38),
+                  ph: rnd(0, 6.28), stream: false };
+      if (edge) { // enter from a random edge
+        const side = Math.floor(Math.random() * 4);
+        if (side === 0) p.y = -4; else if (side === 1) p.y = H + 4; else if (side === 2) p.x = -4; else p.x = W + 4;
+      }
+      return p;
+    }
+    function resize() {
+      const r = stage.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const want = Math.round(Math.min(520, (W * H) / 1500));
+      while (parts.length < want) parts.push(make(false));
+      parts.length = want;
+      if (reduceMotion || !raf) draw();
+    }
+    function centre(el) {
+      const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+      return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, rad: r.width / 2 };
+    }
+    function step() {
+      t += 1;
+      const rb = centre(robotEl), bs = centre(baseEl);
+      const speed = mode === "offline" ? 0 : mode === "stuck" ? 0.25 : 1;
+      for (const p of parts) {
+        p.ph += 0.01;
+        // ambient air: slow drift with a little wander
+        p.vx += Math.cos(p.ph + p.y * 0.01) * 0.004;
+        p.vy += Math.sin(p.ph + p.x * 0.01) * 0.004;
+        const dx = rb.x - p.x, dy = rb.y - p.y, d = Math.hypot(dx, dy) || 1;
+        if (mode === "run") { // drawn in, swirling round the brush, then gone
+          const pull = Math.min(0.12, 30 / (d * d) + 0.012);
+          p.vx += (dx / d) * pull - (dy / d) * 0.035;
+          p.vy += (dy / d) * pull + (dx / d) * 0.035;
+          if (d < rb.rad * 0.7) Object.assign(p, make(true));
+        } else if (mode === "evac") { // from the robot up into the base
+          if (p.stream) {
+            const ex = bs.x - p.x, ey = bs.y - p.y, e = Math.hypot(ex, ey) || 1;
+            p.vx += (ex / e) * 0.25; p.vy += (ey / e) * 0.25;
+            if (e < 10) { Object.assign(p, make(false)); p.stream = false; }
+          } else if (Math.random() < 0.004) {
+            p.x = rb.x + rnd(-rb.rad * 0.3, rb.rad * 0.3); p.y = rb.y + rnd(-rb.rad * 0.2, 0);
+            p.vx = 0; p.vy = -1; p.stream = true;
+          }
+        } else if (d < rb.rad * 0.95) { // dust settles round the robot, never on it
+          p.vx -= (dx / d) * 0.02; p.vy -= (dy / d) * 0.02;
+        }
+        if (mouse) { // a hand through the air pushes dust aside
+          const mx = p.x - mouse.x, my = p.y - mouse.y, m = Math.hypot(mx, my);
+          if (m < 90 && m > 0.1) { const f = (1 - m / 90) * 0.18; p.vx += (mx / m) * f; p.vy += (my / m) * f; }
+        }
+        const damp = mode === "run" ? 0.94 : mode === "evac" && p.stream ? 0.9 : 0.97;
+        p.vx *= damp; p.vy *= damp;
+        const cap = mode === "run" ? 2.6 : p.stream ? 4 : 0.6;
+        const v = Math.hypot(p.vx, p.vy); if (v > cap) { p.vx *= cap / v; p.vy *= cap / v; }
+        p.x += p.vx * speed; p.y += p.vy * speed;
+        if (p.x < -6) p.x = W + 6; else if (p.x > W + 6) p.x = -6;
+        if (p.y < -6) p.y = H + 6; else if (p.y > H + 6) p.y = -6;
+      }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const dim = mode === "offline" ? 0.4 : 1;
+      for (const p of parts) {
+        const tw = 0.8 + 0.2 * Math.sin(p.ph * 1.3);
+        const a = p.a * tw * dim;
+        if (p.r > 1.5) { // a soft fluff: faint halo round a denser core
+          ctx.fillStyle = `rgba(${DUST}, ${(a * 0.5).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.8, 0, 6.2832); ctx.fill();
+        }
+        ctx.fillStyle = `rgba(${DUST}, ${a.toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+      }
+    }
+    const DUST = getComputedStyle(document.documentElement).getPropertyValue("--color-dust").trim() || "222,214,200";
+    function loop() {
+      if (document.hidden) { raf = 0; return; }
+      step(); draw(); raf = requestAnimationFrame(loop);
+    }
+    function start() { if (!reduceMotion && !raf) raf = requestAnimationFrame(loop); }
+    new ResizeObserver(resize).observe(stage);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+    stage.addEventListener("pointermove", e => { const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+    stage.addEventListener("pointerleave", () => { mouse = null; });
+    resize(); start();
+    return {
+      setMode(m) { mode = m; if (reduceMotion) draw(); },
+      stats() { const rb = centre(robotEl); return { mode, n: parts.length, raf: !!raf, t, rb,
+        near: parts.filter(p => Math.hypot(p.x - rb.x, p.y - rb.y) < rb.rad * 2).length, stream: parts.filter(p => p.stream).length }; },
+    };
+  })();
+  // console helpers: preview a stage state, read the dust field's numbers
+  window.snufferPreview = m => { $("stage").dataset.mode = m; dust.setMode(m); return dust.stats(); };
+  window.snufferDust = () => dust.stats();
+  if (/^#preview-(run|evac|dock|stuck|offline|away)$/.test(location.hash)) setTimeout(() => snufferPreview(location.hash.slice(9)), 300);
+
+  // ---------- rooms ----------
+  let selMap = null, selRooms = new Set(), roomsSig = "";
+  function renderRooms(s, idle) {
+    const maps = (s.maps || []).filter(m => (m.rooms || []).length);
+    if (!maps.length) { if (roomsSig !== "none") { $("rooms").innerHTML = '<span class="none">No rooms found</span>'; roomsSig = "none"; } $("roomGo").disabled = true; return; }
+    if (!maps.some(m => m.id === selMap)) { selMap = maps[0].id; selRooms.clear(); }
+    const map = maps.find(m => m.id === selMap);
+    selRooms = new Set([...selRooms].filter(id => map.rooms.some(r => r.id === id)));
+    const sig = JSON.stringify([maps.map(m => [m.id, m.name, m.rooms.map(r => r.id)]), selMap, [...selRooms], idle]);
+    if (sig !== roomsSig) {
+      roomsSig = sig;
+      const seg = $("mapSeg");
+      seg.hidden = maps.length < 2;
+      seg.innerHTML = maps.map(m => `<button type="button" role="tab" aria-selected="${m.id === selMap}" data-map="${esc(m.id)}">${esc(m.name)}</button>`).join("");
+      $("rooms").innerHTML = map.rooms.map(r =>
+        `<button type="button" class="room" aria-pressed="${selRooms.has(r.id)}" data-room="${esc(r.id)}"${idle ? "" : " disabled"}>${esc(r.name)}<small>${r.area} m²</small></button>`).join("");
+    }
+    const go = $("roomGo");
+    go.disabled = !idle || !selRooms.size;
+    go.querySelector("span").textContent = selRooms.size ? `Clean ${selRooms.size} selected` : "Clean selected";
+  }
+  $("mapSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-map]"); if (!b) return;
+    selMap = b.dataset.map; selRooms.clear(); roomsSig = ""; state && render(state);
+  });
+  $("rooms").addEventListener("click", e => {
+    const b = e.target.closest("button[data-room]"); if (!b || b.disabled) return;
+    const id = b.dataset.room; selRooms.has(id) ? selRooms.delete(id) : selRooms.add(id);
+    roomsSig = ""; state && render(state);
+  });
+  $("roomGo").addEventListener("click", async () => {
+    const go = $("roomGo"); go.disabled = true; go.setAttribute("aria-busy", "true");
+    try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? "Cleaning started" : "Snuffer did not acknowledge"); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
+    catch (e) { toast("Failed: " + e.message); }
+    finally { go.removeAttribute("aria-busy"); state && render(state); }
+  });
+
+  // ---------- bottom tabs: log, history, schedule, options ----------
+  let histLoaded = 0, tab = "log", lastIdle = false;
+  const dayFmt = t => { const d = new Date(t * 1000), n = new Date();
+    return d.toDateString() === n.toDateString() ? fmtTime(t) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+  async function loadHistory(force) {
+    if (!force && Date.now() - histLoaded < 20000) return;
+    histLoaded = Date.now();
+    try {
+      const rows = await api("history");
+      $("hist").innerHTML = rows.map(h =>
+        `<li><time class="num">${esc(dayFmt(h.t))}</time><span class="what"><b>${esc(h.what)}</b> <span class="${h.ok ? "" : "bad"}">${esc(h.result)}</span> · ${esc(h.by)}</span>` +
+        `<span class="meta num">${h.min ?? 0} min · ${h.sqm} m²</span></li>`).join("") || '<li><span class="empty">No cleans yet</span></li>';
+    } catch (e) { $("hist").innerHTML = `<li><span class="empty">${esc(e.message)}</span></li>`; histLoaded = 0; }
+  }
+
+  // schedules (day 0 is Sunday)
+  const DAYS = [["Mo", 1], ["Tu", 2], ["We", 3], ["Th", 4], ["Fr", 5], ["Sa", 6], ["Su", 0]];
+  const pad2 = n => String(n).padStart(2, "0");
+  let sched = [], schedEdits = {};
+  const schedTime = x => `${pad2(x.hour ?? 0)}:${pad2(x.min ?? 0)}`;
+  function renderSched() {
+    const el = $("sched");
+    if (!sched.length) { el.innerHTML = '<p class="hint">No schedules yet. Create one in the iRobot app.</p>'; return; }
+    el.innerHTML = sched.map(x => {
+      const e = schedEdits[x.id] || {};
+      const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
+      return `<div class="sched" data-id="${esc(x.id)}"><div class="sched-head"><span>${esc(x.name)}</span>` +
+        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label></div>` +
+        `<div class="days" role="group" aria-label="Days">${DAYS.map(([l, n]) => `<button type="button" class="day" data-day="${n}" aria-pressed="${days.includes(n)}">${l}</button>`).join("")}</div>` +
+        `<div class="sched-row"><input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
+        `<button type="button" class="btn" data-save${Object.keys(e).length ? "" : " disabled"}>Save</button></div>` +
+        `<p class="hint">${esc(x.rooms.join(", "))}</p></div>`;
+    }).join("");
+  }
+  async function loadSched() {
+    try { sched = await api("schedules"); schedEdits = {}; renderSched(); }
+    catch (e) { $("sched").innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+  }
+  function schedEdit(id, key, value) {
+    const x = sched.find(q => q.id === id); if (!x) return;
+    const e = schedEdits[id] = schedEdits[id] || {};
+    const orig = { enabled: x.enabled, days: x.days, time: schedTime(x) }[key];
+    if (JSON.stringify(value) === JSON.stringify(orig)) delete e[key]; else e[key] = value;
+    if (!Object.keys(e).length) delete schedEdits[id];
+    renderSched();
+  }
+  $("sched").addEventListener("click", async e => {
+    const card = e.target.closest(".sched"); if (!card) return;
+    const id = card.dataset.id, x = sched.find(q => q.id === id);
+    const day = e.target.closest("button[data-day]");
+    if (day && x) {
+      const cur = (schedEdits[id] || {}).days ?? x.days, n = Number(day.dataset.day);
+      const next = cur.includes(n) ? cur.filter(d => d !== n) : [...cur, n].sort();
+      if (!next.length) { toast("Pick at least one day"); return; }
+      schedEdit(id, "days", next);
+    }
+    const save = e.target.closest("button[data-save]");
+    if (save && !save.disabled) {
+      save.disabled = true; save.setAttribute("aria-busy", "true");
+      try { sched = await api("schedule/" + encodeURIComponent(id), schedEdits[id] || {}); delete schedEdits[id]; toast("Schedule saved"); }
+      catch (err) { toast("Failed: " + err.message); }
+      renderSched();
+    }
+  });
+  $("sched").addEventListener("change", e => {
+    const card = e.target.closest(".sched"); if (!card || !e.target.dataset.f) return;
+    schedEdit(card.dataset.id, e.target.dataset.f, e.target.dataset.f === "enabled" ? e.target.checked : e.target.value);
+  });
+
+  // options
+  const SUCTION = [[1, "Low"], [2, "Medium"], [3, "High"], [4, "Turbo"]];
+  let carpetBusy = false;
+  function renderOptions(s, ok) {
+    const st = s.settings || {};
+    $("suctionSeg").innerHTML = SUCTION.map(([n, l]) =>
+      `<button type="button" role="radio" aria-checked="${st.suctionLevel === n}" data-suction="${n}"${ok ? "" : " disabled"}>${l}</button>`).join("");
+    if (!carpetBusy) $("carpetToggle").checked = !!st.carpetBoost;
+    $("carpetToggle").disabled = !ok;
+  }
+  $("suctionSeg").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-suction]"); if (!b || b.disabled) return;
+    try { const r = await api("setting", { key: "suctionLevel", value: Number(b.dataset.suction) }); toast(r.ok ? "Suction changed" : "Robot did not confirm"); }
+    catch (err) { toast("Failed: " + err.message); }
+  });
+  $("carpetToggle").addEventListener("change", async e => {
+    carpetBusy = true;
+    try { const r = await api("setting", { key: "carpetBoost", value: e.target.checked }); if (!r.ok) throw new Error("Robot did not confirm"); }
+    catch (err) { toast("Failed: " + err.message); e.target.checked = !e.target.checked; }
+    finally { carpetBusy = false; }
+  });
+
+  $("logTabs").addEventListener("click", e => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    tab = b.dataset.tab;
+    $("logTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    for (const [name, id] of [["log", "log"], ["hist", "hist"], ["sched", "sched"], ["opts", "opts"]]) $(id).hidden = tab !== name;
+    if (tab === "hist") loadHistory(true);
+    if (tab === "sched") loadSched();
+  });
+
+  // ---------- map view: rooms, base and the robot while it works ----------
+  let view = "robot", mapSig = "", mapFrame = null, trail = [], livePos = null;
+  const geoCache = {};
+  async function geoFor(id) {
+    if (!(id in geoCache)) { try { geoCache[id] = await api("map/" + encodeURIComponent(id)); } catch (_) { geoCache[id] = null; } }
+    return geoCache[id];
+  }
+  // Douglas-Peucker on a closed ring: split at the two farthest-apart points, simplify each half.
+  function simplify(ring, tol) {
+    if (ring.length < 5) return ring;
+    const dist = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      return L ? Math.abs(dx * (a[1] - q[1]) - dy * (a[0] - q[0])) / L : Math.hypot(q[0] - a[0], q[1] - a[1]); };
+    const dp = pts => { if (pts.length < 3) return pts;
+      let mi = 0, md = 0; for (let i = 1; i < pts.length - 1; i++) { const d = dist(pts[i], pts[0], pts[pts.length - 1]); if (d > md) { md = d; mi = i; } }
+      if (md <= tol) return [pts[0], pts[pts.length - 1]];
+      return dp(pts.slice(0, mi + 1)).slice(0, -1).concat(dp(pts.slice(mi))); };
+    let j = 0, far = 0; for (let i = 1; i < ring.length; i++) { const d = Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]); if (d > far) { far = d; j = i; } }
+    const a = dp(ring.slice(0, j + 1)), b = dp(ring.slice(j).concat([ring[0]]));
+    return a.slice(0, -1).concat(b.slice(0, -1));
+  }
+  // Straight edges with small rounded corners: simplify, then cut each corner back and join with a quadratic.
+  function softPath(raw, r = 6) {
+    let p = raw.filter((q, i) => { const n = raw[(i + 1) % raw.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > 0.5; });
+    p = simplify(p, 3.2);
+    const n = p.length; if (n < 3) return "";
+    const f = v => v.toFixed(1);
+    const cut = (from, to) => { const L = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, t = Math.min(r, L / 2) / L;
+      return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]; };
+    let d = "";
+    for (let i = 0; i < n; i++) {
+      const prev = p[(i + n - 1) % n], cur = p[i], next = p[(i + 1) % n], a = cut(cur, prev), b = cut(cur, next);
+      d += `${i ? "L" : "M"}${f(a[0])} ${f(a[1])}Q${f(cur[0])} ${f(cur[1])} ${f(b[0])} ${f(b[1])}`;
+    }
+    return d + "Z";
+  }
+  // Label spot: the point inside the room farthest from its edges (grid search), plus that clearance.
+  function labelSpot(poly) {
+    const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), N = 36;
+    const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const edge = (x, y) => { let m = Infinity; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length];
+      const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2));
+      m = Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); } return m; };
+    let best = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, d: 0 };
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * j / N;
+      if (!inside(x, y)) continue; const d = edge(x, y); if (d > best.d) best = { x, y, d }; }
+    return best;
+  }
+  async function renderMap(force) {
+    if (view !== "map" || !state) return;
+    const svg = $("mapSvg"), box = svg.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(box.height);
+    const sig = JSON.stringify([selMap, [...selRooms], W, H]);
+    if (!force && sig === mapSig) { placeBot(); return; }
+    mapSig = sig;
+    const g = selMap ? await geoFor(selMap) : null;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    if (!g || !g.rooms.length || W < 60 || H < 60) { mapFrame = null; svg.innerHTML = `<text class="none-text" x="${W / 2}" y="${H / 2}">No map yet</text>`; return; }
+    const pts = g.rooms.flatMap(r => r.poly).concat(g.dock ? [[g.dock.x, g.dock.y]] : []);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+    const pad = 12, sc = Math.min((W - 2 * pad) / (maxx - minx), (H - 2 * pad) / (maxy - miny));
+    const ox = (W - (maxx - minx) * sc) / 2, oy = (H - (maxy - miny) * sc) / 2;
+    const fx = x => ox + (x - minx) * sc, fy = y => oy + (maxy - y) * sc;
+    mapFrame = { fx, fy, minx, maxx, miny, maxy };
+    const shapes = g.rooms.map((r, ri) => `<path class="room-shape c${ri % 5 + 1}${r.id && selRooms.has(r.id) ? " sel" : ""}" data-room="${esc(r.id ?? "")}" d="` +
+      softPath(r.poly.map(([x, y]) => [fx(x), fy(y)])) + '"/>').join("");
+    const fs = Math.max(9, Math.min(12, sc * 0.4));
+    const labels = g.rooms.map(r => { const sp = labelSpot(r.poly.map(([x, y]) => [fx(x), fy(y)]));
+      const fit = Math.max(3, Math.floor(sp.d * 1.8 / (fs * 0.55)));
+      const name = r.name.length > fit ? r.name.slice(0, fit - 1).trimEnd() + "…" : r.name;
+      return `<text class="room-label" style="font-size:${fs.toFixed(1)}px" x="${sp.x.toFixed(1)}" y="${(sp.y + fs * 0.35).toFixed(1)}">${esc(name)}</text>`; }).join("");
+    const dock = g.dock ? `<circle class="dock-mark" cx="${fx(g.dock.x).toFixed(1)}" cy="${fy(g.dock.y).toFixed(1)}" r="6"/>` : "";
+    svg.innerHTML = shapes + labels + dock + '<polyline class="trail" id="trail" points=""/>' +
+      '<g id="bot" style="opacity:0"><circle class="bot" r="7"/><path class="bot-dir" d="M0 0 L12 0"/></g>';
+    placeBot();
+  }
+  function placeBot() {
+    const bot = $("bot"); if (!bot || !mapFrame) return;
+    const f = mapFrame, p = livePos;
+    if (!p || p.x < f.minx - 3 || p.x > f.maxx + 3 || p.y < f.miny - 3 || p.y > f.maxy + 3) { bot.style.opacity = "0"; $("trail").setAttribute("points", ""); return; }
+    bot.style.opacity = "1";
+    bot.style.transform = `translate(${f.fx(p.x).toFixed(1)}px, ${f.fy(p.y).toFixed(1)}px) rotate(${(-p.a * 180 / Math.PI).toFixed(0)}deg)`;
+    $("trail").setAttribute("points", trail.map(t => `${f.fx(t.x).toFixed(1)},${f.fy(t.y).toFixed(1)}`).join(" "));
+  }
+  function onPosition(pos) {
+    livePos = pos;
+    if (pos) { trail.push(pos); if (trail.length > 600) trail.shift(); } else trail = [];
+    if (view === "map") placeBot();
+  }
+  $("viewSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-view]"); if (!b) return;
+    view = b.dataset.view;
+    $("viewSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    $("stage").dataset.view = view; $("mapSvg").toggleAttribute("hidden", view !== "map");
+    if (view === "map") requestAnimationFrame(() => renderMap(true));
+  });
+  $("mapSvg").addEventListener("click", e => {
+    const r = e.target.closest("path[data-room]"); if (!r || !r.dataset.room || !lastIdle) return;
+    const id = r.dataset.room; selRooms.has(id) ? selRooms.delete(id) : selRooms.add(id);
+    roomsSig = ""; state && render(state);
+  });
+  new ResizeObserver(() => { if (view === "map") renderMap(); }).observe($("stage"));
+  if (location.hash === "#map") $("viewSeg").querySelector("[data-view=map]").click();  // deep link to the map view
+
+  function notify(ev) {
+    if (!ev.notify || ev.t <= lastNotified) return;
+    lastNotified = ev.t;
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      new Notification("Snuffer", { body: ev.text });
+    }
+  }
+
+  document.querySelectorAll("button[data-cmd]").forEach(btn => btn.addEventListener("click", async () => {
+    const cmd = btn.dataset.cmd;
+    if (cmd === "start" && selRooms.size && lastIdle) { $("roomGo").click(); return; }  // rooms are selected: clean those, not the whole house
+    if (cmd === "stop" && !confirm("Stop the current cleaning job?")) return;
+    btn.disabled = true; btn.setAttribute("aria-busy", "true");
+    try { const r = await api("cmd/" + cmd, {}); toast(r.ok ? `Sent ${btn.textContent.trim().toLowerCase()}` : "Snuffer did not acknowledge"); }
+    catch (e) { toast("Failed: " + e.message); }
+    finally { btn.removeAttribute("aria-busy"); setTimeout(() => state && render(state), 800); }
+  }));
+
+  $("evacBtn").addEventListener("click", async () => {
+    if (!confirm("This robot cannot empty on command. Snuffer will clean one small room and come home, and the base empties by itself on its own schedule after finished jobs, so emptying is not guaranteed. Go?")) return;
+    const b = $("evacBtn"); b.disabled = true; b.setAttribute("aria-busy", "true");
+    try { const r = await api("emptybin", {}); toast(r.ok ? `Cleaning ${r.room}, the base may empty on return` : "Snuffer did not acknowledge"); }
+    catch (e) { toast("Failed: " + e.message); }
+    finally { b.removeAttribute("aria-busy"); }
+  });
+
+  $("upToggle").addEventListener("change", async e => {
+    toggleBusy = true;
+    try { await api("upstairs", { on: e.target.checked }); }
+    catch (err) { toast("Failed: " + err.message); e.target.checked = !e.target.checked; }
+    finally { toggleBusy = false; }
+  });
+  $("upStart").addEventListener("click", async () => {
+    try { await api("upstairs", { on: true, start: true }); toast("Upstairs clean started"); }
+    catch (err) { toast("Failed: " + err.message); }
+  });
+
+  const nb = $("notifBtn");
+  const updNb = () => { if (!("Notification" in window)) { nb.textContent = "No browser notifications"; return; }
+                        const pm = Notification.permission;
+                        nb.textContent = pm === "granted" ? "Notifications on" : pm === "denied" ? "Notifications blocked" : "Enable notifications"; };
+  nb.addEventListener("click", async () => {
+    if (!("Notification" in window)) { toast("This browser has no notifications here. The Mac still shows them."); return; }
+    if (!window.isSecureContext) { toast("Needs https or localhost. Open http://localhost:8799 on the Mac, or rely on Mac notifications."); updNb(); return; }
+    if (Notification.permission === "denied") { toast("Blocked. Allow notifications for this site in the browser settings."); return; }
+    if (Notification.permission === "granted") { new Notification("Snuffer", { body: "Notifications work" }); return; }
+    try { await Notification.requestPermission(); } catch (_) {}
+    updNb();
+    if (Notification.permission === "granted") new Notification("Snuffer", { body: "Notifications on" });
+  });
+  updNb();
+
+  function connect() {
+    if (!token) { $("conn").textContent = "Missing token, open the link from the terminal"; return; }
+    const es = new EventSource("/api/events?token=" + encodeURIComponent(token));
+    es.onopen = () => { sseOpen = true; };
+    es.onmessage = m => {
+      sseOpen = true;
+      const msg = JSON.parse(m.data);
+      if (msg.type === "state") render(msg.state);
+      else if (msg.type === "event") notify(msg.event);
+      else if (msg.type === "pos") onPosition(msg.pos);
+    };
+    es.onerror = () => {
+      sseOpen = false;
+      if (state) render(state);
+      if (es.readyState === EventSource.CLOSED) {
+        // Usually a wrong/old token (401). Check, then retry in a bit.
+        fetch("/api/state", { headers: { "X-Token": token } }).then(r => {
+          if (r.status === 401) { $("conn").textContent = "Wrong token, open the link from the terminal"; }
+          else setTimeout(connect, 5000);
+        }).catch(() => setTimeout(connect, 5000));
+      }
+    };
+  }
+  connect();
+  setInterval(() => state && render(state), 30000);
+})();
+</script>
+</body>
+</html>
