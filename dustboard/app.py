@@ -211,6 +211,8 @@ class Dustboard:
         self.last_update = 0.0
         self.events: deque[dict[str, Any]] = deque(maxlen=50)
         self.listeners: set[asyncio.Queue] = set()
+        self.notify_gate: Any = None          # a feature may veto the built-in desktop/ntfy channels: fn(event) -> bool
+        self._run_started: float | None = None
         self.subscribers: list[Any] = []      # features: fn(kind, data); kinds: event, phase, mission_end, position, state
 
         self.upstairs = False
@@ -339,9 +341,9 @@ class Dustboard:
         online = bool(rep.get("connected"))
         if self.robot_online is not None and online != self.robot_online:
             if online:
-                self.event("good", "The robot is back online")
+                self.event("good", "The robot is back online", kind="online")
             else:
-                self.event("warn", "The robot went offline (no Wi-Fi/cloud connection)")
+                self.event("warn", "The robot went offline (no Wi-Fi/cloud connection)", kind="offline")
         self.robot_online = online
 
     async def _load_maps(self) -> None:
@@ -481,18 +483,25 @@ class Dustboard:
             if prev == "run" and phase in ("hmPostMsn", "charge", "stuck", "stop", "hmMidMsn"):
                 self.emit("mission_end", {"phase": phase, "mission": dict(mission)})
             if phase == "run" and prev in ("charge", "evac", None):
-                self.event("info", "Cleaning started" + (" (upstairs mode)" if self.upstairs else ""))
+                self._run_started = time.time()
+                self.event("info", "Cleaning started" + (" (non-stop clean)" if self.upstairs else ""), kind="started")
             elif phase == "hmPostMsn" or (prev == "run" and phase == "charge"):
                 sqft = mission.get("sqft")
-                self.event("good", "Cleaning finished" + (f" - {round(sqft * 0.0929)} m²" if sqft else ""))
+                mins = round((time.time() - self._run_started) / 60) if self._run_started else None
+                bits = [f"{round(sqft * 0.0929, 1)} m²"] if sqft else []
+                if mins:
+                    bits.append(f"{mins} min")
+                self._run_started = None
+                self.event("good", "Cleaning finished" + (f": {', '.join(bits)}" if bits else ""), kind="done")
             elif phase == "stuck":
-                self.event("bad", "The robot is stuck and needs help")
+                where = self.room_at(self.position)
+                self.event("bad", "The robot is stuck" + (f" in {where}" if where else "") + " and needs help", kind="stuck")
             elif phase == "evac":
                 self.event("info", "Emptying the bin", notify=False)
             elif prev == "evac":
                 self.event("good", "Bin emptied", notify=False)
             if phase in ("chargingerror", "chgerr"):
-                self.event("bad", "Charging error - check the dock contacts")
+                self.event("bad", "Charging error - check the dock contacts", kind="error")
 
             if phase in ON_DOCK_PHASES and self.upstairs:
                 # Being on a dock contradicts "upstairs, no dock": stand down.
@@ -503,15 +512,16 @@ class Dustboard:
 
         if self._seen_first_state and error != self._prev_error and error:
             info = vendor_error(error, "en") or {}
-            self.event("bad", f"{info.get('title') or 'Error'} (error {error})")
+            title = (info.get("title") or "Error").replace("@val", "The robot").replace("\xa0", " ")
+            self.event("bad", f"{title} (error {error})", kind="error")
 
         if bin_present is False and self._prev_bin_present is True:
-            self.event("bad", "Bin is missing - put it back")
+            self.event("bad", "Bin is missing - put it back", kind="bin")
 
         if isinstance(bat, (int, float)):
             if bat <= 15 and not self._low_batt_warned and phase not in ON_DOCK_PHASES:
                 self._low_batt_warned = True
-                self.event("warn", f"Battery low ({bat}%)")
+                self.event("warn", f"Battery low ({bat}%)", kind="battery")
             elif bat > 30:
                 self._low_batt_warned = False
 
@@ -573,11 +583,12 @@ class Dustboard:
             except Exception:
                 log.exception("feature subscriber failed on %s", kind)
 
-    def event(self, level: str, text: str, notify: bool = True) -> None:
-        ev = {"t": time.time(), "level": level, "text": text, "notify": notify}
+    def event(self, level: str, text: str, notify: bool = True, kind: str = "info") -> None:
+        """kind groups events for the notification settings: done, stuck, error, bin, battery, offline, online, info, test."""
+        ev = {"t": time.time(), "level": level, "text": text, "notify": notify, "kind": kind}
         self.events.appendleft(ev)
         log.info("[%s] %s", level, text)
-        if notify:
+        if notify and (self.notify_gate is None or self.notify_gate(ev)):
             self._notify(text, level)
         self._push({"type": "event", "event": ev})
         self.emit("event", ev)
@@ -684,6 +695,27 @@ class Dustboard:
 
     def map_geometry(self, map_id: str) -> dict[str, Any] | None:
         return next((v for k, v in self._geo.items() if k.startswith(map_id + "@")), None)
+
+    def room_at(self, pos: dict[str, Any] | None) -> str | None:
+        """Name of the room a position is in, from the floor plans. Prefers maps with a base unless non-stop clean is
+        on (that is the floor without one). Two floors can share coordinates, so this is a best guess."""
+        if not pos or pos.get("x") is None:
+            return None
+        order = sorted(self.maps, key=lambda m: (m.get("hasDock") is not False) == self.upstairs)
+        for m in order:
+            geo = self.map_geometry(m["id"])
+            for room in (geo or {}).get("rooms") or []:
+                poly = room.get("poly") or []
+                inside = False
+                j = len(poly) - 1
+                for i in range(len(poly)):
+                    xi, yi, xj, yj = poly[i][0], poly[i][1], poly[j][0], poly[j][1]
+                    if (yi > pos["y"]) != (yj > pos["y"]) and pos["x"] < (xj - xi) * (pos["y"] - yi) / (yj - yi) + xi:
+                        inside = not inside
+                    j = i
+                if inside:
+                    return room.get("name")
+        return None
 
     def _manage_position(self, phase: str | None) -> None:
         """The live-map stream keeps a REST keep-alive running, so it only runs while a mission does."""

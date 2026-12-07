@@ -374,7 +374,7 @@ def make_app(ctx: Context) -> web.Application:
         return resp
 
     async def post_notify_test(_):
-        sn.event("info", "Test notification from Dustboard", True)
+        sn.event("info", "Test notification from Dustboard", True, kind="test")
         return web.json_response({"ok": True})
 
     async def get_about(_):
