@@ -31,8 +31,8 @@ from .features import load_features, public_prefixes
 STATIC = __import__("pathlib").Path(__file__).resolve().parent / "static"
 log = logging.getLogger("dustboard")
 
-SETUP_PAGES = {"/setup", "/theme.css", "/logo.svg"}
-PUBLIC_PAGES = {"/login", "/theme.css", "/logo.svg"}
+SETUP_PAGES = {"/setup", "/theme.css", "/logo.svg", "/dust.js"}
+PUBLIC_PAGES = {"/login", "/theme.css", "/logo.svg", "/dust.js"}
 SETUP_TTL = 15 * 60
 
 
@@ -512,9 +512,13 @@ def make_app(ctx: Context) -> web.Application:
     async def theme(_):
         return page("theme.css")
 
+    async def dust_js(_):
+        return page("dust.js")
+
     app.router.add_get("/features.js", features_js)
     app.router.add_get("/logo.svg", logo)
     app.router.add_get("/theme.css", theme)
+    app.router.add_get("/dust.js", dust_js)
     app.router.add_static("/fonts/", STATIC / "fonts")  # public font files, no secrets
     app.router.add_get("/api/state", get_state)
     app.router.add_post("/api/cmd/{name}", post_cmd)

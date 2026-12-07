@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="/theme.css">
 </head>
 <body>
-<main class="gate">
+<main class="gate" id="gate">
+  <canvas id="dust" class="dust-bg" aria-hidden="true"></canvas>
   <div class="gate-card">
     <div class="gate-brand"><img src="/logo.svg" alt=""><span>Dustboard</span></div>
     <ol class="steps" id="steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
@@ -124,5 +125,7 @@ $("back4").onclick = () => show(3);
 function esc(v) { return String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 show(1);
 </script>
+<script src="/dust.js"></script>
+<script>new DustField(document.getElementById("dust"), document.getElementById("gate"), { reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });</script>
 </body>
 </html>

@@ -19,7 +19,7 @@
   const panel = document.createElement("section");
   panel.className = "panel quick"; panel.hidden = true;
   panel.innerHTML = '<div class="panel-head"><h2>Quick clean</h2></div><div class="quick-grid" id="quickGrid"></div>';
-  D.addPanel(panel, "main");
+  D.addPanel(panel, "side-top");
 
   let idle = false;
   const isIdle = s => !!s && s.connected && !s.error && (s.phase === "charge" || (s.phase === "stop" && s.cycle === "none"));

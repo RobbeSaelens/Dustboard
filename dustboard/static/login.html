@@ -15,7 +15,8 @@
 </style>
 </head>
 <body>
-<main class="gate">
+<main class="gate" id="gate">
+  <canvas id="dust" class="dust-bg" aria-hidden="true"></canvas>
   <form class="gate-card" id="form" autocomplete="on">
     <div class="gate-brand"><img src="/logo.svg" alt=""><span>Dustboard</span></div>
     <h1>Sign in</h1>
@@ -50,5 +51,7 @@ $("form").addEventListener("submit", async e => {
   $("go").disabled = false; $("code").select();
 });
 </script>
+<script src="/dust.js"></script>
+<script>new DustField(document.getElementById("dust"), document.getElementById("gate"), { reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });</script>
 </body>
 </html>

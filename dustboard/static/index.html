@@ -392,29 +392,21 @@ svg { display: block; }
 /* ---------- desktop: dashboard ---------- */
 @media (min-width: 1024px) {
   .shell { padding: 24px 32px 32px; gap: 24px; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr; }
-  .layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; }
-  .main-col { grid-template-rows: 1fr auto; }
-  .stage { height: auto; min-height: 420px; }
-  .readout { top: 32px; left: 32px; right: 32px; }
-  .phase { font-size: 36px; letter-spacing: -0.02em; }
+  .layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .main-col { grid-template-rows: auto auto auto; }
+  .stage { height: clamp(300px, 38vh, 380px); }
+  .readout { top: 28px; left: 32px; right: 32px; }
+  .phase { font-size: 32px; letter-spacing: -0.02em; }
   .phase-sub { font-size: 15px; margin-top: 8px; }
-  .batt-fig { font-size: 44px; }
-  .stage-foot { left: 32px; right: 32px; bottom: 28px; }
-  .rig { transform: scale(1.25); }
+  .batt-fig { font-size: 40px; }
+  .stage-foot { left: 32px; right: 32px; bottom: 24px; }
+  .rig { transform: scale(0.95); }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--color-panel);
               border: 1px solid var(--color-line); border-radius: var(--r-panel); }
   .controls .btn.danger { margin-left: auto; }
-  .side-col { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; }
-  .panel.activity { display: flex; flex-direction: column; min-height: 0; }
+  /* the activity panel gets the wide column: tabs, history and schedules need room */
+  .panel.activity { display: flex; flex-direction: column; height: clamp(380px, 56vh, 680px); }
   .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -8px; padding-right: 8px; }
-}
-/* tall enough: the dashboard fits the window exactly, the stage takes what is left */
-@media (min-width: 1024px) and (min-height: 700px) {
-  .shell { height: 100vh; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
-  .layout, .main-col, .side-col { min-height: 0; }
-  .main-col { grid-template-rows: minmax(0, 1fr) auto; }
-  .stage { min-height: 0; }
-  .side-col { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; }
 }
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .layout { grid-template-columns: minmax(0, 1fr) 320px; }
@@ -422,10 +414,13 @@ svg { display: block; }
 }
 @media (min-width: 1440px) {
   .layout { grid-template-columns: minmax(0, 1fr) 400px; }
-  .rig { transform: scale(1.4); }
+  .rig { transform: scale(1.05); }
 }
 @media (max-width: 1023.98px) {
   .shell { max-width: 600px; }
+  .layout { display: flex; flex-direction: column; gap: 16px; }
+  .main-col, .side-col { display: contents; }
+  .stage { order: 1; } .controls { order: 2; } .quick { order: 3; } #roomsCard { order: 4; } #upCard { order: 5; } .panel.activity { order: 6; }
   /* phone: the stage stacks its parts in flow so nothing lies on anything else */
   .stage { height: auto; padding: 88px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .readout { top: 16px; left: 16px; right: 16px; }
@@ -587,6 +582,31 @@ svg { display: block; }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>Stop
         </button>
       </section>
+
+      <section class="panel activity enter enter-3">
+        <div class="panel-head">
+          <div class="seg wide" id="logTabs" role="tablist" aria-label="Activity">
+            <button type="button" role="tab" aria-selected="true" data-tab="log">Log</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="hist">History</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="sched">Schedule</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="opts">Options</button>
+          </div>
+        </div>
+        <ul class="log" id="log"><li><span class="empty">Waiting for the robot</span></li></ul>
+        <p class="hist-sum" id="histSum" hidden></p>
+        <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
+        <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
+        <div class="pane" id="opts" hidden>
+          <div class="opt">
+            <div><b>Suction</b><p class="hint">Used for cleans you start here. Your schedule keeps its own settings.</p></div>
+            <div class="seg" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
+          </div>
+          <div class="opt">
+            <div><b>Carpet boost</b><p class="hint">More suction when it detects carpet.</p></div>
+            <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" disabled><span></span></label>
+          </div>
+        </div>
+      </section>
     </div>
 
     <aside class="side-col">
@@ -618,30 +638,6 @@ svg { display: block; }
         </div>
       </section>
 
-      <section class="panel activity enter enter-3">
-        <div class="panel-head">
-          <div class="seg wide" id="logTabs" role="tablist" aria-label="Activity">
-            <button type="button" role="tab" aria-selected="true" data-tab="log">Log</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="hist">History</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="sched">Schedule</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="opts">Options</button>
-          </div>
-        </div>
-        <ul class="log" id="log"><li><span class="empty">Waiting for the robot</span></li></ul>
-        <p class="hist-sum" id="histSum" hidden></p>
-        <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
-        <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
-        <div class="pane" id="opts" hidden>
-          <div class="opt">
-            <div><b>Suction</b><p class="hint">Used for cleans you start here. Your schedule keeps its own settings.</p></div>
-            <div class="seg" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
-          </div>
-          <div class="opt">
-            <div><b>Carpet boost</b><p class="hint">More suction when it detects carpet.</p></div>
-            <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" disabled><span></span></label>
-          </div>
-        </div>
-      </section>
     </aside>
   </div>
 </div>
@@ -708,6 +704,7 @@ svg { display: block; }
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/dust.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -847,111 +844,8 @@ svg { display: block; }
     ).join("") || '<li><span class="empty">Nothing yet</span></li>';
   }
 
-  // ---------- dust field: the room's dust reacts to what the robot does ----------
-  const dust = (() => {
-    const canvas = $("dust"), ctx = canvas.getContext("2d");
-    const stage = $("stage"), robotEl = document.querySelector(".robot"), baseEl = document.querySelector(".base");
-    let W = 0, H = 0, dpr = 1, parts = [], mode = "away", raf = 0, mouse = null, t = 0;
-    const rnd = (a, b) => a + Math.random() * (b - a);
-
-    function make(edge) {
-      // dust lies thicker low in the room: bias y toward the floor
-      const big = Math.random() < 0.18;
-      const p = { x: rnd(0, W), y: H * Math.pow(Math.random(), 0.6), vx: rnd(-0.08, 0.08), vy: rnd(-0.08, 0.08),
-                  r: big ? rnd(1.6, 3.2) : rnd(0.5, 1.3), a: big ? rnd(0.05, 0.14) : rnd(0.1, 0.38),
-                  ph: rnd(0, 6.28), stream: false };
-      if (edge) { // enter from a random edge
-        const side = Math.floor(Math.random() * 4);
-        if (side === 0) p.y = -4; else if (side === 1) p.y = H + 4; else if (side === 2) p.x = -4; else p.x = W + 4;
-      }
-      return p;
-    }
-    function resize() {
-      const r = stage.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = r.width; H = r.height;
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const want = Math.round(Math.min(520, (W * H) / 1500));
-      while (parts.length < want) parts.push(make(false));
-      parts.length = want;
-      if (reduceMotion || !raf) draw();
-    }
-    function centre(el) {
-      const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
-      return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, rad: r.width / 2 };
-    }
-    function step() {
-      t += 1;
-      const rb = centre(robotEl), bs = centre(baseEl);
-      const speed = mode === "offline" ? 0 : mode === "stuck" ? 0.25 : 1;
-      for (const p of parts) {
-        p.ph += 0.01;
-        // ambient air: slow drift with a little wander
-        p.vx += Math.cos(p.ph + p.y * 0.01) * 0.004;
-        p.vy += Math.sin(p.ph + p.x * 0.01) * 0.004;
-        const dx = rb.x - p.x, dy = rb.y - p.y, d = Math.hypot(dx, dy) || 1;
-        if (mode === "run") { // drawn in, swirling round the brush, then gone
-          const pull = Math.min(0.12, 30 / (d * d) + 0.012);
-          p.vx += (dx / d) * pull - (dy / d) * 0.035;
-          p.vy += (dy / d) * pull + (dx / d) * 0.035;
-          if (d < rb.rad * 0.7) Object.assign(p, make(true));
-        } else if (mode === "evac") { // from the robot up into the base
-          if (p.stream) {
-            const ex = bs.x - p.x, ey = bs.y - p.y, e = Math.hypot(ex, ey) || 1;
-            p.vx += (ex / e) * 0.25; p.vy += (ey / e) * 0.25;
-            if (e < 10) { Object.assign(p, make(false)); p.stream = false; }
-          } else if (Math.random() < 0.004) {
-            p.x = rb.x + rnd(-rb.rad * 0.3, rb.rad * 0.3); p.y = rb.y + rnd(-rb.rad * 0.2, 0);
-            p.vx = 0; p.vy = -1; p.stream = true;
-          }
-        } else if (d < rb.rad * 0.95) { // dust settles round the robot, never on it
-          p.vx -= (dx / d) * 0.02; p.vy -= (dy / d) * 0.02;
-        }
-        if (mouse) { // a hand through the air pushes dust aside
-          const mx = p.x - mouse.x, my = p.y - mouse.y, m = Math.hypot(mx, my);
-          if (m < 90 && m > 0.1) { const f = (1 - m / 90) * 0.18; p.vx += (mx / m) * f; p.vy += (my / m) * f; }
-        }
-        const damp = mode === "run" ? 0.94 : mode === "evac" && p.stream ? 0.9 : 0.97;
-        p.vx *= damp; p.vy *= damp;
-        const cap = mode === "run" ? 2.6 : p.stream ? 4 : 0.6;
-        const v = Math.hypot(p.vx, p.vy); if (v > cap) { p.vx *= cap / v; p.vy *= cap / v; }
-        p.x += p.vx * speed; p.y += p.vy * speed;
-        if (p.x < -6) p.x = W + 6; else if (p.x > W + 6) p.x = -6;
-        if (p.y < -6) p.y = H + 6; else if (p.y > H + 6) p.y = -6;
-      }
-    }
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-      const dim = mode === "offline" ? 0.4 : 1;
-      for (const p of parts) {
-        const tw = 0.8 + 0.2 * Math.sin(p.ph * 1.3);
-        const a = p.a * tw * dim;
-        if (p.r > 1.5) { // a soft fluff: faint halo round a denser core
-          ctx.fillStyle = `rgba(${DUST}, ${(a * 0.5).toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.8, 0, 6.2832); ctx.fill();
-        }
-        ctx.fillStyle = `rgba(${DUST}, ${a.toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
-      }
-    }
-    const DUST = getComputedStyle(document.documentElement).getPropertyValue("--color-dust").trim() || "222,214,200";
-    function loop() {
-      if (document.hidden) { raf = 0; return; }
-      step(); draw(); raf = requestAnimationFrame(loop);
-    }
-    function start() { if (!reduceMotion && !raf) raf = requestAnimationFrame(loop); }
-    new ResizeObserver(resize).observe(stage);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
-    stage.addEventListener("pointermove", e => { const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
-    stage.addEventListener("pointerleave", () => { mouse = null; });
-    resize(); start();
-    return {
-      setMode(m) { mode = m; if (reduceMotion) draw(); },
-      stats() { const rb = centre(robotEl); return { mode, n: parts.length, raf: !!raf, t, rb,
-        near: parts.filter(p => Math.hypot(p.x - rb.x, p.y - rb.y) < rb.rad * 2).length, stream: parts.filter(p => p.stream).length }; },
-    };
-  })();
+  // ---------- dust field: the room's dust reacts to what the robot does (see dust.js) ----------
+  const dust = window.DustField($("dust"), $("stage"), { robotEl: document.querySelector(".robot"), baseEl: document.querySelector(".base"), reduceMotion });
   // console helpers: preview a stage state, read the dust field's numbers
   window.dustboardPreview = m => { $("stage").dataset.mode = m; dust.setMode(m); return dust.stats(); };
   window.dustboardDust = () => dust.stats();
@@ -1440,7 +1334,11 @@ svg { display: block; }
       h.textContent = title; sec.append(h, el); $("sxExtra").appendChild(sec);
       if (onOpen) settingsOpeners.push(onOpen);
     },
-    addPanel(el, where) { (where === "main" ? document.querySelector(".main-col") : document.querySelector(".side-col")).insertBefore(el, where === "main" ? null : $("upCard")); },
+    // where: "main" (end of the wide column), "side-top" (above Rooms), anything else (below Rooms)
+    addPanel(el, where) {
+      if (where === "main") document.querySelector(".main-col").appendChild(el);
+      else document.querySelector(".side-col").insertBefore(el, where === "side-top" ? $("roomsCard") : $("upCard"));
+    },
   };
 
   function connect() {
