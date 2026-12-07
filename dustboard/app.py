@@ -123,6 +123,51 @@ def desktop_notify(text: str) -> None:
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+class RawJson:
+    """The library wants objects with to_json(); this sends a dict as it is."""
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.data = data
+
+    def to_json(self) -> dict[str, Any]:
+        return self.data
+
+
+MAX_SCHEDULES = 20
+DEFAULT_REGION_PARAMS = {"carpetBoost": False, "operatingMode": 2, "padWetness": {"padPlate": 1},
+                         "suctionLevel": 3, "swScrub": 0, "twoPass": False}
+
+
+def parse_clock(value: Any) -> tuple[int, int]:
+    try:
+        hh, mm = str(value).split(":")
+        hour, minute = int(hh), int(mm)
+    except ValueError:
+        raise web.HTTPBadRequest(text="time must be HH:MM")
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise web.HTTPBadRequest(text="time must be HH:MM")
+    return hour, minute
+
+
+def clean_days(days: Any) -> list[int]:
+    ok = isinstance(days, list) and days and all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6 for d in days)
+    if not ok:
+        raise web.HTTPBadRequest(text="days must be a list of 0 (Sunday) to 6 (Saturday)")
+    return sorted(set(days))
+
+
+def build_schedule_options(*, name: str, blid: str, map_id: str, map_version: str | None, room_ids: list[str],
+                           days: list[int], hour: int, minute: int, enabled: bool, params: dict[str, Any]) -> dict[str, Any]:
+    """A weekly room schedule in the shape iRobot's own app stores (copied from a real schedule on this account)."""
+    command: dict[str, Any] = {"command": "start", "p2map_id": map_id, "params": {},
+                               "regions": [{"params": dict(params), "region_id": str(r), "type": "rid"} for r in room_ids]}
+    if map_version:
+        command["user_p2mapv_id"] = map_version
+    return {"name": name, "enabled": enabled, "frequency": "WEEKLY", "robot_id": blid,
+            "start": {"day": days, "hour": hour, "min": minute}, "is_smart_clean_fav": False,
+            "commands": [{"command": command}]}
+
+
 class Dustboard:
     def __init__(self, cfg: Config):
         self.cfg = cfg
@@ -682,18 +727,10 @@ class Dustboard:
         and the schedules as they were are saved to backups/ first."""
         if enabled is not None and not isinstance(enabled, bool):
             raise web.HTTPBadRequest(text="enabled must be true or false")
-        day_ok = isinstance(days, list) and days and all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6 for d in days)
-        if days is not None and not day_ok:
-            raise web.HTTPBadRequest(text="days must be a list of 0 (Sunday) to 6 (Saturday)")
+        days = clean_days(days) if days is not None else None
         hour = minute = None
         if time_str is not None:
-            try:
-                hh, mm = str(time_str).split(":")
-                hour, minute = int(hh), int(mm)
-                if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                    raise ValueError
-            except ValueError:
-                raise web.HTTPBadRequest(text="time must be HH:MM")
+            hour, minute = parse_clock(time_str)
         rest = self.account.prime_rest()
         hh_id = await self._household_id()
         raw = await rest.get_schedules_raw(hh_id)
@@ -701,9 +738,7 @@ class Dustboard:
                       if sc.get("schedule_id") == schedule_id), None)
         if found is None:
             raise web.HTTPNotFound(text="Unknown schedule")
-        backups = home() / "backups"
-        backups.mkdir(exist_ok=True)
-        (backups / f"schedules-{int(time.time())}.json").write_text(json.dumps(raw, indent=1))
+        self._backup_schedules(raw)
         hs, sc = found
         o = sc["options"]
         if enabled is not None:
@@ -713,14 +748,8 @@ class Dustboard:
         if hour is not None:
             o.setdefault("start", {})["hour"], o["start"]["min"] = hour, minute
 
-        class _Raw:  # the library wants objects with to_json(); this sends the schedule back as the cloud gave it
-            def __init__(self, d: dict[str, Any]) -> None:
-                self.d = d
-            def to_json(self) -> dict[str, Any]:
-                return self.d
-
         try:
-            await rest.update_schedules(hh_id, hs["household_schedule_id"], [_Raw(x) for x in hs["schedules"]])
+            await rest.update_schedules(hh_id, hs["household_schedule_id"], [RawJson(x) for x in hs["schedules"]])
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Schedule not saved: {exc}")
         self.event("info", f"Schedule '{o.get('name')}' updated", notify=False)
@@ -778,6 +807,81 @@ class Dustboard:
         names = ", ".join(by_id[i]["name"] for i in chosen)
         self.event("info", f"Cleaning {names} on {m['name']}" + ("" if ok else " (not acknowledged)"), notify=False)
         return ok
+
+    def _backup_schedules(self, raw: Any) -> None:
+        backups = home() / "backups"
+        backups.mkdir(exist_ok=True)
+        (backups / f"schedules-{int(time.time())}.json").write_text(json.dumps(raw, indent=1))
+
+    async def create_schedule(self, body: dict[str, Any]) -> list[dict[str, Any]]:
+        """Adds one weekly room routine. The cloud only accepts one schedule per call, so this sends exactly one;
+        the schedules as they were are saved to backups/ first."""
+        if not self.connected or self.robot is None:
+            raise web.HTTPServiceUnavailable(text="Not connected to the robot yet")
+        name = " ".join(str(body.get("name") or "").split())[:40]
+        if not name:
+            raise web.HTTPBadRequest(text="Give the routine a name")
+        days = clean_days(body.get("days"))
+        hour, minute = parse_clock(body.get("time"))
+        enabled = body.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise web.HTTPBadRequest(text="enabled must be true or false")
+        map_ = next((m for m in self.maps if m["id"] == body.get("map")), None)
+        if map_ is None:
+            raise web.HTTPBadRequest(text="Pick a map")
+        wanted = [str(r) for r in body.get("rooms") or []]
+        valid = {str(r["id"]) for r in map_["rooms"]}
+        if not wanted or not set(wanted) <= valid:
+            raise web.HTTPBadRequest(text="Pick at least one room from that map")
+        rest = self.account.prime_rest()
+        hh_id = await self._household_id()
+        raw = await rest.get_schedules_raw(hh_id)
+        existing = [sc for hs in raw.get("household_schedules") or [] for sc in hs.get("schedules") or []]
+        if len(existing) >= MAX_SCHEDULES:
+            raise web.HTTPConflict(text=f"There are already {MAX_SCHEDULES} routines. Delete one first.")
+        params = dict(DEFAULT_REGION_PARAMS)
+        params["suctionLevel"] = self.settings.get("suctionLevel") or params["suctionLevel"]
+        params["carpetBoost"] = bool(self.settings.get("carpetBoost"))
+        for sc in existing:  # same per-room settings the app uses on this robot, when there is a routine to copy from
+            for c in (sc.get("options") or {}).get("commands") or []:
+                regions = (c.get("command", c) if isinstance(c, dict) else {}).get("regions") or []
+                if regions and isinstance(regions[0], dict) and isinstance(regions[0].get("params"), dict):
+                    params = {**regions[0]["params"], "suctionLevel": params["suctionLevel"], "carpetBoost": params["carpetBoost"]}
+                    break
+            else:
+                continue
+            break
+        version = next((m.get("p2mapv_id") for m in self.state.get("p2maps") or []
+                        if isinstance(m, dict) and m.get("p2map_id") == map_["id"]), None)
+        options = build_schedule_options(name=name, blid=self.cfg["blid"], map_id=map_["id"], map_version=version, room_ids=wanted,
+                                         days=days, hour=hour, minute=minute, enabled=enabled, params=params)
+        self._backup_schedules(raw)
+        try:
+            await rest.create_schedules(hh_id, [RawJson(options)])
+        except Exception as exc:
+            raise web.HTTPServiceUnavailable(text=f"Routine not saved: {exc}")
+        self.event("info", f"Routine '{name}' added", notify=False)
+        return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
+
+    async def delete_schedule(self, schedule_id: str) -> list[dict[str, Any]]:
+        if not self.connected or self.robot is None:
+            raise web.HTTPServiceUnavailable(text="Not connected to the robot yet")
+        rest = self.account.prime_rest()
+        hh_id = await self._household_id()
+        raw = await rest.get_schedules_raw(hh_id)
+        found = next(((hs, sc) for hs in raw.get("household_schedules") or [] for sc in hs.get("schedules") or []
+                      if sc.get("schedule_id") == schedule_id), None)
+        if found is None:
+            raise web.HTTPNotFound(text="Unknown routine")
+        if len(found[0].get("schedules") or []) != 1:
+            raise web.HTTPConflict(text="This routine shares a group with others. Delete it in the iRobot app.")
+        self._backup_schedules(raw)
+        try:
+            await rest.delete_schedule(hh_id, found[0]["household_schedule_id"])
+        except Exception as exc:
+            raise web.HTTPServiceUnavailable(text=f"Routine not deleted: {exc}")
+        self.event("info", f"Routine '{(found[1].get('options') or {}).get('name')}' deleted", notify=False)
+        return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
 
     async def history(self) -> list[dict[str, Any]]:
         """Recent cleans from iRobot's cloud (REST only, safe next to the live connection)."""

@@ -70,10 +70,11 @@ The **Settings** button (top right) holds everything that used to be a hand-edit
 - **Map**: switch the stage from Robot to Map for the floor plan of the selected map, with the base and
   The robot's live position and trail while it works. Click rooms on the map to select them. The position
   comes from iRobot's live-map stream, which is only opened during a mission (it needs a keep-alive).
-- **History** tab: the last 15 jobs with room names, result, duration and area.
-- **Schedule** tab: switch your iRobot schedule on or off, change its days and start time. Day 0 is Sunday.
-  Only enabled, days and time are changed; everything else is sent back as the cloud gave it, and the
-  schedules as they were are saved to `backups/` first. Create new schedules in the iRobot app.
+- **History** tab: the last 15 cleans grouped by day, with room names, result, who started it, duration and area.
+- **Schedule** tab: switch a routine on or off, change its days and start time, **add a routine** (name, map, rooms,
+  days, time) or delete one. Day 0 is Sunday. Edits send everything else back as the cloud gave it, and your routines as
+  they were are saved to `backups/` first. New routines use your current suction and carpet boost, and are limited to
+  20 routines. Routines that share a group with others can only be deleted in the iRobot app.
 - **Options** tab: suction level (Low to Turbo) and carpet boost. These apply to cleans started here
   (rooms, Empty bin); a schedule keeps its own per-room settings.
 - **Empty bin**: this robot cannot empty on command (see "Things learned"). The button runs a quick vacuum

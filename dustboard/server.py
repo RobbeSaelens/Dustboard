@@ -429,6 +429,12 @@ def make_app(ctx: Context) -> web.Application:
     async def get_schedules(_):
         return web.json_response(await sn.schedules())
 
+    async def post_schedule_new(request):
+        return web.json_response(await sn.create_schedule(await _json(request)))
+
+    async def delete_schedule(request):
+        return web.json_response(await sn.delete_schedule(request.match_info["id"]))
+
     async def post_schedule(request):
         body = await request.json()
         return web.json_response(await sn.update_schedule(
@@ -497,6 +503,8 @@ def make_app(ctx: Context) -> web.Application:
     app.router.add_post("/api/setting", post_setting)
     app.router.add_get("/api/schedules", get_schedules)
     app.router.add_post("/api/schedule/{id}", post_schedule)
+    app.router.add_post("/api/schedules", post_schedule_new)
+    app.router.add_delete("/api/schedule/{id}", delete_schedule)
     app.router.add_get("/api/map/{id}", get_map)
     app.router.add_get("/api/history", get_history)
     app.router.add_get("/api/events", events)
@@ -574,7 +582,7 @@ def main() -> None:
     host, port = cfg["host"], cfg["port"]
     shown = lan_ip() if host == "0.0.0.0" else ("localhost" if host in ("127.0.0.1", "::1") else host)
     print(f"\n  Dustboard {__version__}:  http://{shown}:{port}/   (settings in {home()})\n", flush=True)
-    web.run_app(make_app(ctx), host=host, port=port, print=None)
+    web.run_app(make_app(ctx), host=host, port=port, print=None, shutdown_timeout=3)  # open browser streams must not hold up a restart
 
 
 if __name__ == "__main__":

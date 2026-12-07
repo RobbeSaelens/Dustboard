@@ -269,7 +269,7 @@ svg { display: block; }
 .seg button:hover:not(:disabled) { color: var(--color-text); }
 .seg button[aria-selected="true"], .seg button[aria-checked="true"] { background: var(--color-raised-2); color: var(--color-text); }
 .seg button:disabled { cursor: not-allowed; color: var(--color-muted); }
-.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-bottom: 12px; min-height: 36px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; min-height: 36px; max-height: 248px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
 .room-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .room-tools input { flex: 1; min-width: 0; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-sunk); color: var(--color-text); font: inherit; font-size: 13px; }
 .room-tools input::placeholder { color: var(--color-muted); }
@@ -278,11 +278,11 @@ svg { display: block; }
 .mapsel[hidden], .room-tools[hidden], .seg[hidden] { display: none; }
 .room {
   font: inherit; font-size: 14px; color: var(--color-text-2); display: inline-flex; align-items: center; gap: 8px;
-  min-height: 36px; min-width: 0; justify-content: space-between; padding: 0 12px; border-radius: 10px; background: var(--color-raised);
+  min-height: 52px; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 8px 12px; border-radius: 10px; background: var(--color-raised); text-align: left;
   border: 1px solid var(--color-line); cursor: pointer; user-select: none; -webkit-user-select: none;
   transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
-.room .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.room .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; line-height: 20px; }
 .room small { flex: none; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .room:hover:not(:disabled) { border-color: var(--color-line-2); color: var(--color-text); }
 .room[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-text); }
@@ -290,17 +290,20 @@ svg { display: block; }
 .rooms .none { color: var(--color-muted); font-size: 13px; line-height: 36px; }
 
 /* ---------- recent cleans ---------- */
+.hist-sum { margin: 0 0 4px; color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-.hist li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-line); align-items: baseline; }
-.hist li:first-child { border-top: 0; }
+.hist .day-h { display: block; padding: 12px 0 8px; color: var(--color-muted); font-size: 12px; border-top: 0; }
+.hist li.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-line); align-items: center; }
+.hist li.day-h + li.row { border-top: 0; }
 .hist time { color: var(--color-muted); font-size: 12px; line-height: 20px; }
-.hist .what { color: var(--color-text-2); line-height: 20px; overflow-wrap: anywhere; }
-.hist .what b { font-weight: 400; color: var(--color-text); }
-.hist .what .bad { color: var(--color-bad-text); }
-.hist .meta { color: var(--color-muted); font-size: 12px; line-height: 20px; text-align: right; white-space: nowrap; }
+.hist .what { display: grid; min-width: 0; line-height: 20px; }
+.hist .what b { font-weight: 400; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist .sub { color: var(--color-muted); font-size: 12px; }
+.hist .sub .st { color: var(--color-good); }
+.hist .sub .st.bad { color: var(--color-bad-text); }
+.hist .sub .st.warn { color: var(--color-accent); }
+.hist .meta { color: var(--color-text-2); font-size: 13px; line-height: 20px; text-align: right; white-space: nowrap; }
 .hist .empty { grid-column: 1 / -1; display: block; color: var(--color-muted); padding: 8px 0; }
-
-/* ---------- activity ---------- */
 .log { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .log li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-line); }
 .log li:first-child { border-top: 0; }
@@ -336,6 +339,18 @@ svg { display: block; }
 .sched { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--color-line); }
 .sched:last-child { border-bottom: 0; padding-bottom: 0; }
 .sched-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; }
+.seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.sched-head .sched-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-tools { display: flex; align-items: center; gap: 12px; }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--color-muted); cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
+.icon-btn:hover { color: var(--color-bad-text); background: var(--color-bad-soft); }
+.icon-btn svg { width: 16px; height: 16px; }
+.sched-add { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--color-line-2); border-radius: var(--r-control); background: var(--color-sunk); }
+.sched-add label { font-size: 13px; color: var(--color-text-2); display: grid; gap: 8px; }
+.sched-add input[type=text], .sched-add select { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-line-2); background: var(--color-panel); color: var(--color-text); font: inherit; font-size: 14px; }
+.sched-add .rooms { max-height: 168px; margin-bottom: 0; }
+.sched-actions { display: flex; gap: 8px; }
+.sched-actions .btn { flex: 1; }
 .days { display: flex; gap: 4px; }
 .day {
   font: inherit; font-size: 13px; color: var(--color-text-2); flex: 1 1 0; min-height: 36px; padding: 0; border-radius: 8px;
@@ -601,7 +616,7 @@ svg { display: block; }
 
       <section class="panel activity enter enter-3">
         <div class="panel-head">
-          <div class="seg" id="logTabs" role="tablist" aria-label="Activity">
+          <div class="seg wide" id="logTabs" role="tablist" aria-label="Activity">
             <button type="button" role="tab" aria-selected="true" data-tab="log">Log</button>
             <button type="button" role="tab" aria-selected="false" data-tab="hist">History</button>
             <button type="button" role="tab" aria-selected="false" data-tab="sched">Schedule</button>
@@ -609,6 +624,7 @@ svg { display: block; }
           </div>
         </div>
         <ul class="log" id="log"><li><span class="empty">Waiting for the robot</span></li></ul>
+        <p class="hist-sum" id="histSum" hidden></p>
         <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
         <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
         <div class="pane" id="opts" hidden>
@@ -987,30 +1003,63 @@ svg { display: block; }
     histLoaded = Date.now();
     try {
       const rows = await api("history");
-      $("hist").innerHTML = rows.map(h =>
-        `<li><time class="num">${esc(dayFmt(h.t))}</time><span class="what"><b>${esc(h.what)}</b> <span class="${h.ok ? "" : "bad"}">${esc(h.result)}</span> · ${esc(h.by)}</span>` +
-        `<span class="meta num">${h.min ?? 0} min · ${h.sqm} m²</span></li>`).join("") || '<li><span class="empty">No cleans yet</span></li>';
+      const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+      const dayLabel = t => { const d = new Date(t * 1000), k = d.toDateString();
+        return k === today ? "Today" : k === yest ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }); };
+      let html = "", last = "";
+      for (const h of rows) {
+        const d = dayLabel(h.t);
+        if (d !== last) { html += `<li class="day-h">${esc(d)}</li>`; last = d; }
+        const cls = h.ok ? "" : h.result === "Cancelled" ? "warn" : "bad";
+        html += `<li class="row"><time class="num">${esc(fmtTime(h.t))}</time><span class="what"><b>${esc(h.what)}</b>` +
+          `<span class="sub"><span class="st ${cls}">${esc(h.result)}</span> · ${esc(h.by)} · ${h.min ?? 0} min</span></span>` +
+          `<span class="meta num">${h.sqm} m²</span></li>`;
+      }
+      const done = rows.filter(h => h.ok).length, area = rows.reduce((t, h) => t + (+h.sqm || 0), 0);
+      $("histSum").textContent = rows.length ? `${rows.length} cleans · ${done} finished · ${Math.round(area)} m²` : "";
+      $("hist").innerHTML = html || '<li><span class="empty">No cleans yet</span></li>';
     } catch (e) { $("hist").innerHTML = `<li><span class="empty">${esc(e.message)}</span></li>`; histLoaded = 0; }
   }
 
   // schedules (day 0 is Sunday)
   const DAYS = [["Mo", 1], ["Tu", 2], ["We", 3], ["Th", 4], ["Fr", 5], ["Sa", 6], ["Su", 0]];
   const pad2 = n => String(n).padStart(2, "0");
-  let sched = [], schedEdits = {};
+  let sched = [], schedEdits = {}, draft = null;
   const schedTime = x => `${pad2(x.hour ?? 0)}:${pad2(x.min ?? 0)}`;
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+  const dayButtons = (days, attr) => DAYS.map(([l, n]) => `<button type="button" class="day" ${attr}="${n}" aria-pressed="${days.includes(n)}">${l}</button>`).join("");
+  const routineMaps = () => (state && state.maps || []).filter(m => (m.rooms || []).length);
+  const newDraft = () => { const m = routineMaps()[0]; return m ? { name: "Routine", map: m.id, rooms: new Set(), days: [1, 3, 5], time: "09:00" } : null; };
+
+  function draftHtml() {
+    const maps = routineMaps(), m = maps.find(x => x.id === draft.map) || maps[0];
+    return `<form class="sched-add" id="schedForm" novalidate>` +
+      `<label>Name<input type="text" data-d="name" maxlength="40" value="${esc(draft.name)}" autocomplete="off"></label>` +
+      (maps.length > 1 ? `<label>Map<select data-d="map">${maps.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : "") +
+      `<div><div class="hint" style="margin-bottom:6px">Rooms <button type="button" class="linkbtn" data-dall>All</button><button type="button" class="linkbtn" data-dnone>None</button></div>` +
+      `<div class="rooms">${m.rooms.map(r => `<button type="button" class="room" aria-pressed="${draft.rooms.has(r.id)}" data-droom="${esc(r.id)}" title="${esc(r.name)}"><span class="rn">${esc(r.name)}</span><small>${r.area} m²</small></button>`).join("")}</div></div>` +
+      `<div class="days" role="group" aria-label="Days">${dayButtons(draft.days, "data-dday")}</div>` +
+      `<label>Start time<input type="time" class="time" data-d="time" value="${esc(draft.time)}"></label>` +
+      `<p class="hint">Uses your current suction and carpet boost. You can switch it off or delete it afterwards.</p>` +
+      `<div class="sched-actions"><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn" data-create>Add routine</button></div></form>`;
+  }
   function renderSched() {
     const el = $("sched");
-    if (!sched.length) { el.innerHTML = '<p class="hint">No schedules yet. Create one in the iRobot app.</p>'; return; }
-    el.innerHTML = sched.map(x => {
+    const canAdd = routineMaps().length > 0;
+    let html = draft ? draftHtml() : canAdd ? `<button type="button" class="btn full" data-add>Add routine</button>` : "";
+    if (!sched.length && !draft) html += '<p class="hint">No routines yet.</p>';
+    html += sched.map(x => {
       const e = schedEdits[x.id] || {};
       const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
-      return `<div class="sched" data-id="${esc(x.id)}"><div class="sched-head"><span>${esc(x.name)}</span>` +
-        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label></div>` +
-        `<div class="days" role="group" aria-label="Days">${DAYS.map(([l, n]) => `<button type="button" class="day" data-day="${n}" aria-pressed="${days.includes(n)}">${l}</button>`).join("")}</div>` +
+      return `<div class="sched" data-id="${esc(x.id)}"><div class="sched-head"><span class="sched-name">${esc(x.name)}</span>` +
+        `<span class="sched-tools"><button type="button" class="icon-btn" data-del aria-label="Delete ${esc(x.name)}" title="Delete">${TRASH}</button>` +
+        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label></span></div>` +
+        `<div class="days" role="group" aria-label="Days">${dayButtons(days, "data-day")}</div>` +
         `<div class="sched-row"><input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
         `<button type="button" class="btn" data-save${Object.keys(e).length ? "" : " disabled"}>Save</button></div>` +
         `<p class="hint">${esc(x.rooms.join(", "))}</p></div>`;
     }).join("");
+    el.innerHTML = html;
   }
   async function loadSched() {
     try { sched = await api("schedules"); schedEdits = {}; renderSched(); }
@@ -1025,8 +1074,35 @@ svg { display: block; }
     renderSched();
   }
   $("sched").addEventListener("click", async e => {
+    if (e.target.closest("[data-add]")) { draft = newDraft(); renderSched(); return; }
+    if (e.target.closest("[data-cancel]")) { draft = null; renderSched(); return; }
+    if (draft) {
+      const dr = e.target.closest("button[data-droom]"), dd = e.target.closest("button[data-dday]");
+      const m = routineMaps().find(x => x.id === draft.map);
+      if (dr) { const id = dr.dataset.droom; draft.rooms.has(id) ? draft.rooms.delete(id) : draft.rooms.add(id); renderSched(); return; }
+      if (e.target.closest("[data-dall]")) { m.rooms.forEach(r => draft.rooms.add(r.id)); renderSched(); return; }
+      if (e.target.closest("[data-dnone]")) { draft.rooms.clear(); renderSched(); return; }
+      if (dd) { const n = Number(dd.dataset.dday); draft.days = draft.days.includes(n) ? draft.days.filter(d => d !== n) : [...draft.days, n].sort(); renderSched(); return; }
+    }
+    const create = e.target.closest("[data-create]");
+    if (create && draft) {
+      e.preventDefault();
+      if (!draft.name.trim()) { toast("Give the routine a name"); return; }
+      if (!draft.rooms.size) { toast("Pick at least one room"); return; }
+      if (!draft.days.length) { toast("Pick at least one day"); return; }
+      create.disabled = true;
+      try { sched = await api("schedules", { name: draft.name, map: draft.map, rooms: [...draft.rooms], days: draft.days, time: draft.time }); draft = null; schedEdits = {}; toast("Routine added"); }
+      catch (err) { toast("Failed: " + err.message); }
+      renderSched(); return;
+    }
     const card = e.target.closest(".sched"); if (!card) return;
     const id = card.dataset.id, x = sched.find(q => q.id === id);
+    if (e.target.closest("[data-del]") && x) {
+      if (!confirm(`Delete the routine "${x.name}"? A copy of your routines is saved first.`)) return;
+      try { sched = await api("schedule/" + encodeURIComponent(id), undefined, "DELETE"); delete schedEdits[id]; toast("Routine deleted"); }
+      catch (err) { toast("Failed: " + err.message); }
+      renderSched(); return;
+    }
     const day = e.target.closest("button[data-day]");
     if (day && x) {
       const cur = (schedEdits[id] || {}).days ?? x.days, n = Number(day.dataset.day);
@@ -1042,10 +1118,16 @@ svg { display: block; }
       renderSched();
     }
   });
+  $("sched").addEventListener("input", e => {
+    if (draft && e.target.dataset.d === "name") draft.name = e.target.value;
+    if (draft && e.target.dataset.d === "time") draft.time = e.target.value;
+  });
   $("sched").addEventListener("change", e => {
+    if (draft && e.target.dataset.d === "map") { draft.map = e.target.value; draft.rooms.clear(); renderSched(); return; }
     const card = e.target.closest(".sched"); if (!card || !e.target.dataset.f) return;
     schedEdit(card.dataset.id, e.target.dataset.f, e.target.dataset.f === "enabled" ? e.target.checked : e.target.value);
   });
+  $("sched").addEventListener("submit", e => e.preventDefault());
 
   // options
   const SUCTION = [[1, "Low"], [2, "Medium"], [3, "High"], [4, "Turbo"]];
@@ -1074,6 +1156,7 @@ svg { display: block; }
     tab = b.dataset.tab;
     $("logTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
     for (const [name, id] of [["log", "log"], ["hist", "hist"], ["sched", "sched"], ["opts", "opts"]]) $(id).hidden = tab !== name;
+    $("histSum").hidden = tab !== "hist" || !$("histSum").textContent;
     if (tab === "hist") loadHistory(true);
     if (tab === "sched") loadSched();
   });
