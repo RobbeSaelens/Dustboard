@@ -1,4 +1,4 @@
-# Snuffer
+# Dustboard
 
 **An unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / "Prime" models).**
 
@@ -19,14 +19,14 @@ Newer firmware switched local control off, so the app goes through iRobot's clou
 ## Setup (once)
 
 ```bash
-cd ~/projects/snuffer
+cd ~/projects/dustboard
 .venv/bin/python setup_login.py   # you type your iRobot login; the password goes in the macOS Keychain
 ```
 
 ## Run
 
 ```bash
-cd ~/projects/snuffer && .venv/bin/python app.py
+cd ~/projects/dustboard && .venv/bin/python app.py
 ```
 
 Open the link it prints. It also works on your phone on the same Wi-Fi; on an iPhone use Share → Add to Home Screen.
@@ -38,7 +38,7 @@ The `?token=` in the link is the app's password, so don't share the link.
 - **Rooms**: pick one or more rooms (per map: Huis, Boven) and clean just those. Room ids are read from
   the cloud on every map change, so a remap in iRobot's app needs no change here.
 - **Map**: switch the stage from Robot to Map for the floor plan of the selected map, with the base and
-  Snuffer's live position and trail while it works. Click rooms on the map to select them. The position
+  The robot's live position and trail while it works. Click rooms on the map to select them. The position
   comes from iRobot's live-map stream, which is only opened during a mission (it needs a keep-alive).
 - **History** tab: the last 15 jobs with room names, result, duration and area.
 - **Schedule** tab: switch your iRobot schedule on or off, change its days and start time. Day 0 is Sunday.
@@ -50,7 +50,7 @@ The `?token=` in the link is the app's password, so don't share the link.
   of one small room (default: Inkom on map Huis); the base empties by itself on its own schedule after
   finished jobs, so emptying is not guaranteed. The room is looked up by name on every press.
 - Live status, battery, and errors shown in plain text
-- **Upstairs mode** (also switches on by itself when you clean rooms on a map without a base, such as Boven; "Clean upstairs now" cleans all rooms of that map): if Snuffer heads home mid-clean with 25% battery or more (to empty its bin at a dock that isn't upstairs), it gets sent straight back to cleaning. At most 6 times per mission. Switches itself off when the robot is on a dock again, or after 4 hours.
+- **Upstairs mode** (also switches on by itself when you clean rooms on a map without a base, such as Boven; "Clean upstairs now" cleans all rooms of that map): if the robot heads home mid-clean with 25% battery or more (to empty its bin at a dock that isn't upstairs), it gets sent straight back to cleaning. At most 6 times per mission. Switches itself off when the robot is on a dock again, or after 4 hours.
 - Notifications: macOS notifications from the server, browser notifications ("Enable notifications"),
   and optional phone push via [ntfy](https://ntfy.sh): set `"ntfy_topic"` in `config.json` (off by default).
 
@@ -77,27 +77,27 @@ first one offline.
 ### Set up the Pi (once)
 
 1. **SD card.** In Raspberry Pi Imager choose Raspberry Pi 3, Raspberry Pi OS Lite (64-bit).
-   Under Edit settings set the hostname `snuffer`, a username and password, your Wi-Fi, country BE,
+   Under Edit settings set the hostname `dustboard`, a username and password, your Wi-Fi, country BE,
    time zone Europe/Brussels, and tick Enable SSH. Write the card, put it in the Pi, power it on.
 2. **Copy the app** from the Mac (keeps `config.json`, so the same token works; the password is not copied):
-   `rsync -a --exclude .venv --exclude __pycache__ ~/projects/snuffer/ youruser@snuffer.local:snuffer/`
-3. **Install** on the Pi: `ssh youruser@snuffer.local`, then `cd snuffer && ./install_pi.sh`.
+   `rsync -a --exclude .venv --exclude __pycache__ ~/projects/dustboard/ youruser@dustboard.local:dustboard/`
+3. **Install** on the Pi: `ssh youruser@dustboard.local`, then `cd dustboard && ./install_pi.sh`.
    It installs Python packages and a systemd service that starts on boot and restarts if it stops.
 4. **Log in to iRobot** on the Pi: `.venv/bin/python setup_login.py`. You type the password yourself.
-   With no Keychain on the Pi it goes in `~/.config/snuffer/password` (mode 600). `SNUFFER_PASSWORD`
+   With no Keychain on the Pi it goes in `~/.config/dustboard/password` (mode 600). `DUSTBOARD_PASSWORD`
    in the environment overrides it.
-5. **Stop the copy on the Mac**, then on the Pi: `sudo systemctl start snuffer`.
-   Logs: `journalctl -u snuffer -f`. Restart after a change: `sudo systemctl restart snuffer`.
+5. **Stop the copy on the Mac**, then on the Pi: `sudo systemctl start dustboard`.
+   Logs: `journalctl -u dustboard -f`. Restart after a change: `sudo systemctl restart dustboard`.
 
 ### Reach it from anywhere with Tailscale
 
 On the Pi: `curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up` and sign in
 with the link it prints. Install Tailscale on your phone and Mac with the same account. The app is
-then at `http://snuffer:8799/?token=...` from anywhere. Keep the token private.
+then at `http://dustboard:8799/?token=...` from anywhere. Keep the token private.
 
 ### Update the Pi after changing the app
 
-Run the rsync line from step 2 again, then `ssh youruser@snuffer.local sudo systemctl restart snuffer`.
+Run the rsync line from step 2 again, then `ssh youruser@dustboard.local sudo systemctl restart dustboard`.
 
 ## Things learned about this robot
 
@@ -131,12 +131,12 @@ room cleaning, map with live position, history, schedule editing, suction and ca
 short clean, Pi install files (`install_pi.sh`, `creds.py`; not yet run on a Pi).
 
 Upstairs mode: the guard logic passes its offline tests, and on the real robot `resume` was confirmed to
-bring Snuffer back from "heading home" to cleaning within 3 seconds (tested from `hmUsrDock`; the real
+bring the robot back from "heading home" to cleaning within 3 seconds (tested from `hmUsrDock`; the real
 trigger is `hmMidMsn`). Not yet tested with the robot actually upstairs on Boven.
 
 Open:
 - Raspberry Pi 3 B+ is found; flash it, run `install_pi.sh`, then Tailscale (steps above).
-- Carry Snuffer upstairs and run "Clean upstairs now" once to see the whole flow.
+- Carry the robot upstairs and run "Clean upstairs now" once to see the whole flow.
 - Ideas: ntfy phone push, a short 'tid' zone next to the base for a faster Empty bin (only useful if the
   base empties after it; depends on `autoevacFreq`, which this robot does not expose).
 

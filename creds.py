@@ -2,7 +2,7 @@
 
 Mac: the Keychain. A headless Linux box such as a Raspberry Pi has no keychain,
 so there the password goes in a private file (mode 600) outside the project folder.
-SNUFFER_PASSWORD in the environment overrides both.
+DUSTBOARD_PASSWORD in the environment overrides both.
 """
 
 import os
@@ -10,24 +10,31 @@ from pathlib import Path
 
 import keyring
 
-SERVICE = "snuffer-irobot"
-FALLBACK = Path.home() / ".config" / "snuffer" / "password"
+SERVICE = "dustboard-irobot"
+OLD_SERVICE = "snuffer-irobot"  # earlier name, still read so existing installs keep working
+FALLBACK = Path.home() / ".config" / "dustboard" / "password"
+OLD_FALLBACK = Path.home() / ".config" / "snuffer" / "password"
 
 
 def get_password(email: str) -> str | None:
-    env = os.environ.get("SNUFFER_PASSWORD")
+    env = os.environ.get("DUSTBOARD_PASSWORD") or os.environ.get("SNUFFER_PASSWORD")
     if env:
         return env
     try:
-        pw = keyring.get_password(SERVICE, email)
-        if pw:
-            return pw
+        for service in (SERVICE, OLD_SERVICE):
+            pw = keyring.get_password(service, email)
+            if pw:
+                return pw
     except Exception:
         pass  # no keychain on this machine
-    try:
-        return FALLBACK.read_text().strip() or None
-    except OSError:
-        return None
+    for path in (FALLBACK, OLD_FALLBACK):
+        try:
+            pw = path.read_text().strip()
+            if pw:
+                return pw
+        except OSError:
+            pass
+    return None
 
 
 def set_password(email: str, password: str) -> str:

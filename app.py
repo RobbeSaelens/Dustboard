@@ -1,4 +1,4 @@
-"""Snuffer: a small, fast control app for an iRobot Roomba (V4 / cloud robots).
+"""Dustboard: a small, fast, unofficial control app for iRobot Roomba robots (V4 / cloud robots).
 
 Run:   .venv/bin/python app.py
 Open:  the URL it prints (works on your phone too, same Wi-Fi).
@@ -31,10 +31,10 @@ from roombapy_prime.vendor_errors import vendor_error
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "config.json"
-KEYCHAIN_SERVICE = "snuffer-irobot"
+KEYCHAIN_SERVICE = "dustboard-irobot"
 BACKUPS = Path(__file__).resolve().parent / "backups"
 
-log = logging.getLogger("snuffer")
+log = logging.getLogger("dustboard")
 
 # Commands the UI may send, mapped to the wire value the robot expects.
 COMMANDS = {
@@ -125,7 +125,7 @@ def deep_merge(dst: dict, src: dict) -> None:
             dst[k] = v
 
 
-class Snuffer:
+class Dustboard:
     def __init__(self, cfg: dict[str, Any]):
         self.cfg = cfg
         self.state: dict[str, Any] = {}       # merged ro-* shadows (reported only)
@@ -225,7 +225,7 @@ class Snuffer:
             raise RuntimeError("could not read robot state after connecting")
         self.connected = True
         await self._load_maps()
-        self.event("info", "Connected to Snuffer via iRobot cloud", notify=False)
+        self.event("info", "Connected to your robot via iRobot cloud", notify=False)
         self.broadcast()
 
     async def refresh(self) -> bool:
@@ -265,9 +265,9 @@ class Snuffer:
         online = bool(rep.get("connected"))
         if self.robot_online is not None and online != self.robot_online:
             if online:
-                self.event("good", "Snuffer is back online")
+                self.event("good", "The robot is back online")
             else:
-                self.event("warn", "Snuffer went offline (no Wi-Fi/cloud connection)")
+                self.event("warn", "The robot went offline (no Wi-Fi/cloud connection)")
         self.robot_online = online
 
     async def _load_maps(self) -> None:
@@ -409,7 +409,7 @@ class Snuffer:
                 sqft = mission.get("sqft")
                 self.event("good", "Cleaning finished" + (f" - {round(sqft * 0.0929)} m²" if sqft else ""))
             elif phase == "stuck":
-                self.event("bad", "Snuffer is stuck and needs help")
+                self.event("bad", "The robot is stuck and needs help")
             elif phase == "evac":
                 self.event("info", "Emptying the bin", notify=False)
             elif prev == "evac":
@@ -420,7 +420,7 @@ class Snuffer:
             if phase in ON_DOCK_PHASES and self.upstairs:
                 # Being on a dock contradicts "upstairs, no dock": stand down.
                 self.upstairs = False
-                self.event("info", "Snuffer is on a dock - upstairs mode switched off", notify=False)
+                self.event("info", "The robot is on a dock - upstairs mode switched off", notify=False)
             elif self.upstairs and prev == "run" and phase == "hmMidMsn":
                 self.spawn(self._upstairs_guard())
 
@@ -462,7 +462,7 @@ class Snuffer:
             self.event("warn", f"Upstairs mode: going home with {bat}% battery - not interfering (it needs charge)")
             return
         if self.upstairs_interventions >= UPSTAIRS_MAX_INTERVENTIONS:
-            self.event("bad", "Upstairs mode: Snuffer keeps trying to go home - stopped interfering, please check it")
+            self.event("bad", "Upstairs mode: the robot keeps trying to go home - stopped interfering, please check it")
             return
         self.upstairs_interventions += 1
         await asyncio.sleep(1.5)
@@ -475,14 +475,14 @@ class Snuffer:
             self.event("bad", f"Upstairs mode could not send resume: {exc}")
             return
         if ok:
-            self.event("warn", f"Upstairs mode: Snuffer tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)")
+            self.event("warn", f"Upstairs mode: the robot tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)")
         else:
             self.event("bad", "Upstairs mode: resume was not acknowledged by the cloud")
         self.broadcast()
         # Did it take? Look again shortly after.
         await asyncio.sleep(20)
         if self.upstairs and self._phase() == "hmMidMsn":
-            self.event("warn", "Upstairs mode: Snuffer is still heading home - resume may not have worked", notify=False)
+            self.event("warn", "Upstairs mode: the robot is still heading home - resume may not have worked", notify=False)
 
     def event(self, level: str, text: str, notify: bool = True) -> None:
         ev = {"t": time.time(), "level": level, "text": text, "notify": notify}
@@ -496,7 +496,7 @@ class Snuffer:
         if self.cfg.get("mac_notifications"):
             safe = text.replace("\\", "").replace('"', "'")
             subprocess.Popen(
-                ["osascript", "-e", f'display notification "{safe}" with title "Snuffer"'],
+                ["osascript", "-e", f'display notification "{safe}" with title "Dustboard"'],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         topic = self.cfg.get("ntfy_topic")
@@ -508,7 +508,7 @@ class Snuffer:
         try:
             await self._session.post(
                 f"https://ntfy.sh/{topic}", data=text.encode(),
-                headers={"Title": "Snuffer", "Priority": prio},
+                headers={"Title": "Dustboard", "Priority": prio},
                 timeout=aiohttp.ClientTimeout(total=10),
             )
         except Exception as exc:
@@ -522,14 +522,14 @@ class Snuffer:
         return {
             "connected": self.connected,
             "lastUpdate": self.last_update,
-            "name": self.settings.get("name") or "Snuffer",
+            "name": self.settings.get("name") or "Robot",
             "battery": s.get("batPct"),
             "phase": mission.get("phase"),
             "phaseText": PHASE_TEXT.get(mission.get("phase"), mission.get("phase") or "Unknown"),
             "cycle": mission.get("cycle"),
             "error": err,
             "errorTitle": (err_info or {}).get("title"),
-            "errorText": ((err_info or {}).get("content") or "").replace("@val", "Snuffer").replace("\xa0", " "),
+            "errorText": ((err_info or {}).get("content") or "").replace("@val", "your robot").replace("\xa0", " "),
             "sqm": round((mission.get("sqft") or 0) * 0.0929, 1),
             "missions": mission.get("nMssn"),
             "binPresent": (s.get("bin") or {}).get("present"),
@@ -761,7 +761,7 @@ class Snuffer:
         mission = self.state.get("cleanMissionStatus") or {}
         phase, cycle = mission.get("phase"), mission.get("cycle")
         if not (phase in (None, "charge") or (phase == "stop" and cycle in (None, "none"))):
-            raise web.HTTPConflict(text="Snuffer is busy, stop or dock it first")
+            raise web.HTTPConflict(text="The robot is busy, stop or dock it first")
 
     async def clean_rooms(self, map_id: str, room_ids: list[Any]) -> bool:
         self._require_idle()
@@ -840,10 +840,10 @@ class Snuffer:
         if not self.connected or self.robot is None:
             raise web.HTTPServiceUnavailable(text="Not connected to the robot yet")
         if self._phase() not in ("charge", None):
-            raise web.HTTPConflict(text="Snuffer must be on its base to empty the bin")
+            raise web.HTTPConflict(text="The robot must be on its base to empty the bin")
         room = await self._resolve_empty_bin_room()
         ok = await self._start_regions(room["map_id"], [{"region_id": str(room["room_id"]), "type": room.get("type", "rid")}])
-        self.event("info", f"Empty bin: quick clean of {room['name']}, the base empties when Snuffer returns"
+        self.event("info", f"Empty bin: quick clean of {room['name']}, the base empties when the robot returns"
                    + ("" if ok else " (not acknowledged)"), notify=False)
         return ok
 
@@ -855,7 +855,7 @@ class Snuffer:
 
 
 # ---------------- web ----------------
-def make_app(sn: Snuffer) -> web.Application:
+def make_app(sn: Dustboard) -> web.Application:
     token = sn.cfg["token"].encode()
 
     @web.middleware
@@ -1003,10 +1003,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     cfg = load_config()
-    sn = Snuffer(cfg)
+    sn = Dustboard(cfg)
     host, port = cfg["host"], cfg["port"]
     shown = lan_ip() if host == "0.0.0.0" else host
-    print(f"\n  Snuffer app:  http://{shown}:{port}/?token={cfg['token']}\n", flush=True)
+    print(f"\n  Dustboard:  http://{shown}:{port}/?token={cfg['token']}\n", flush=True)
     web.run_app(make_app(sn), host=host, port=port, print=None)
 
 

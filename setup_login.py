@@ -2,13 +2,13 @@
 
 Run it yourself in a terminal:
 
-    cd ~/projects/snuffer
+    cd ~/projects/dustboard
     .venv/bin/python setup_login.py
 
 - Your email and country go into config.json (this folder).
-- Your password goes into the macOS Keychain (service "snuffer-irobot"),
+- Your password goes into the macOS Keychain (service "dustboard-irobot"),
   never into a file.
-- It then reads Snuffer's current state and settings (read-only, the robot
+- It then reads the robot's current state and settings (read-only, the robot
   does not move) and writes them to probe.json so the app can be tuned to
   your exact model.
 """
@@ -26,7 +26,7 @@ from roombapy_prime import CloudAccount
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "config.json"
 PROBE = HERE / "probe.json"
-KEYCHAIN_SERVICE = "snuffer-irobot"
+KEYCHAIN_SERVICE = "dustboard-irobot"
 
 
 def _reported(payload):
@@ -66,7 +66,7 @@ async def main() -> None:
         robot = await account.prime_robot(blid)
         await robot.connect()
         try:
-            print("Connected to Snuffer via iRobot cloud. Reading state (robot will not move)...")
+            print("Connected to your robot via iRobot cloud. Reading state (robot will not move)...")
             for name, call in (
                 ("state", robot.get_state),
                 ("settings", robot.get_settings),

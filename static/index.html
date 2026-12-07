@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#111112">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Control and watch Snuffer, the robot vacuum">
-<title>Snuffer</title>
+<meta name="description" content="Dustboard: an unofficial dashboard for iRobot Roomba robots">
+<title>Dustboard</title>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom
  * paper: oklch(0.19 0.003 286) · accent: oklch(0.80 0.13 72) · display: IBM Plex Sans · body: IBM Plex Sans
- * nav: top bar, wordmark and connection · signature: Snuffer's light ring, battery drawn as the ring around the robot
+ * nav: top bar, wordmark and connection · signature: the robot's light ring, battery drawn as the ring around the robot
  * states: connecting, live, cloud lost, robot offline, error, docked, cleaning, emptying, stuck
  * axes: graphite/plex/amber · posture: stage left, panels right · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the stage is the only rich surface; every panel stays graphite */
@@ -427,7 +427,7 @@ svg { display: block; }
       <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <circle cx="12" cy="12" r="9"/><path d="M5.6 7.5a8 8 0 0 1 12.8 0"/><circle cx="12" cy="12" r="2.5"/>
       </svg>
-      <h1 id="name">Snuffer</h1>
+      <h1 id="name">Dustboard</h1>
     </div>
     <div class="top-right">
       <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
@@ -437,7 +437,7 @@ svg { display: block; }
 
   <div class="layout">
     <div class="main-col">
-      <section class="stage enter" id="stage" data-mode="away" aria-label="Snuffer status">
+      <section class="stage enter" id="stage" data-mode="away" aria-label="Robot status">
         <canvas id="dust" aria-hidden="true"></canvas>
         <svg class="mapview" id="mapSvg" hidden aria-label="Floor map"></svg>
         <div class="readout">
@@ -542,7 +542,7 @@ svg { display: block; }
         <div class="up-row">
           <div>
             <h2 id="upLabel">Upstairs mode</h2>
-            <p class="hint" style="margin-top:4px">There is no base upstairs, so Snuffer keeps cleaning instead of heading home to empty</p>
+            <p class="hint" style="margin-top:4px">There is no base upstairs, so the robot keeps cleaning instead of heading home to empty</p>
           </div>
           <label class="switch"><input type="checkbox" id="upToggle" aria-labelledby="upLabel" disabled><span></span></label>
         </div>
@@ -563,7 +563,7 @@ svg { display: block; }
             <button type="button" role="tab" aria-selected="false" data-tab="opts">Options</button>
           </div>
         </div>
-        <ul class="log" id="log"><li><span class="empty">Waiting for Snuffer</span></li></ul>
+        <ul class="log" id="log"><li><span class="empty">Waiting for the robot</span></li></ul>
         <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
         <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
         <div class="pane" id="opts" hidden>
@@ -588,8 +588,8 @@ svg { display: block; }
   const qs = new URLSearchParams(location.search);
   let token = qs.get("token");
   try {
-    if (token) { localStorage.setItem("snufferToken", token); history.replaceState(null, "", location.pathname + location.hash); }
-    else token = localStorage.getItem("snufferToken");
+    if (token) { localStorage.setItem("dustboardToken", token); history.replaceState(null, "", location.pathname + location.hash); }
+    else token = localStorage.getItem("dustboardToken");
   } catch (_) {}
   const $ = id => document.getElementById(id);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -645,14 +645,13 @@ svg { display: block; }
 
   function render(s) {
     state = s;
-    $("name").textContent = s.name || "Snuffer";
     const live = sseOpen && s.connected;
     const robotOff = s.robotOnline === false;
     const dot = $("dot");
     dot.classList.toggle("on", live && !robotOff);
     dot.classList.toggle("bad", !live || robotOff);
     $("conn").textContent = !sseOpen ? "App reconnecting" : !s.connected ? "No cloud connection"
-      : robotOff ? "Snuffer offline" : "Live";
+      : robotOff ? "Robot offline" : "Live";
     $("phase").textContent = robotOff ? "Offline" : (s.phaseText || "Unknown");
     const sub = [];
     if (robotOff) sub.push(`Last seen ${(s.phaseText || "unknown").toLowerCase()} at ${s.battery ?? "unknown"}%`);
@@ -698,7 +697,7 @@ svg { display: block; }
     $("upToggle").disabled = !live;
     if (!toggleBusy) $("upToggle").checked = !!s.upstairs;
     $("upInfo").textContent = s.upstairs
-      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Turns off by itself once Snuffer is back on its base")
+      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Turns off by itself once the robot is back on its base")
       : "";
 
     const st = s.settings || {};
@@ -718,7 +717,7 @@ svg { display: block; }
     ).join("") || '<li><span class="empty">Nothing yet</span></li>';
   }
 
-  // ---------- dust field: the room's dust reacts to what Snuffer does ----------
+  // ---------- dust field: the room's dust reacts to what the robot does ----------
   const dust = (() => {
     const canvas = $("dust"), ctx = canvas.getContext("2d");
     const stage = $("stage"), robotEl = document.querySelector(".robot"), baseEl = document.querySelector(".base");
@@ -824,9 +823,9 @@ svg { display: block; }
     };
   })();
   // console helpers: preview a stage state, read the dust field's numbers
-  window.snufferPreview = m => { $("stage").dataset.mode = m; dust.setMode(m); return dust.stats(); };
-  window.snufferDust = () => dust.stats();
-  if (/^#preview-(run|evac|dock|stuck|offline|away)$/.test(location.hash)) setTimeout(() => snufferPreview(location.hash.slice(9)), 300);
+  window.dustboardPreview = m => { $("stage").dataset.mode = m; dust.setMode(m); return dust.stats(); };
+  window.dustboardDust = () => dust.stats();
+  if (/^#preview-(run|evac|dock|stuck|offline|away)$/.test(location.hash)) setTimeout(() => dustboardPreview(location.hash.slice(9)), 300);
 
   // ---------- rooms ----------
   let selMap = null, selRooms = new Set(), roomsSig = "";
@@ -860,7 +859,7 @@ svg { display: block; }
   });
   $("roomGo").addEventListener("click", async () => {
     const go = $("roomGo"); go.disabled = true; go.setAttribute("aria-busy", "true");
-    try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? "Cleaning started" : "Snuffer did not acknowledge"); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
+    try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? "Cleaning started" : "Robot did not acknowledge"); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
     catch (e) { toast("Failed: " + e.message); }
     finally { go.removeAttribute("aria-busy"); state && render(state); }
   });
@@ -1074,7 +1073,7 @@ svg { display: block; }
     if (!ev.notify || ev.t <= lastNotified) return;
     lastNotified = ev.t;
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-      new Notification("Snuffer", { body: ev.text });
+      new Notification("Dustboard", { body: ev.text });
     }
   }
 
@@ -1083,15 +1082,15 @@ svg { display: block; }
     if (cmd === "start" && selRooms.size && lastIdle) { $("roomGo").click(); return; }  // rooms are selected: clean those, not the whole house
     if (cmd === "stop" && !confirm("Stop the current cleaning job?")) return;
     btn.disabled = true; btn.setAttribute("aria-busy", "true");
-    try { const r = await api("cmd/" + cmd, {}); toast(r.ok ? `Sent ${btn.textContent.trim().toLowerCase()}` : "Snuffer did not acknowledge"); }
+    try { const r = await api("cmd/" + cmd, {}); toast(r.ok ? `Sent ${btn.textContent.trim().toLowerCase()}` : "Robot did not acknowledge"); }
     catch (e) { toast("Failed: " + e.message); }
     finally { btn.removeAttribute("aria-busy"); setTimeout(() => state && render(state), 800); }
   }));
 
   $("evacBtn").addEventListener("click", async () => {
-    if (!confirm("This robot cannot empty on command. Snuffer will clean one small room and come home, and the base empties by itself on its own schedule after finished jobs, so emptying is not guaranteed. Go?")) return;
+    if (!confirm("This robot cannot empty on command. The robot will clean one small room and come home, and the base empties by itself on its own schedule after finished jobs, so emptying is not guaranteed. Go?")) return;
     const b = $("evacBtn"); b.disabled = true; b.setAttribute("aria-busy", "true");
-    try { const r = await api("emptybin", {}); toast(r.ok ? `Cleaning ${r.room}, the base may empty on return` : "Snuffer did not acknowledge"); }
+    try { const r = await api("emptybin", {}); toast(r.ok ? `Cleaning ${r.room}, the base may empty on return` : "Robot did not acknowledge"); }
     catch (e) { toast("Failed: " + e.message); }
     finally { b.removeAttribute("aria-busy"); }
   });
@@ -1115,10 +1114,10 @@ svg { display: block; }
     if (!("Notification" in window)) { toast("This browser has no notifications here. The Mac still shows them."); return; }
     if (!window.isSecureContext) { toast("Needs https or localhost. Open http://localhost:8799 on the Mac, or rely on Mac notifications."); updNb(); return; }
     if (Notification.permission === "denied") { toast("Blocked. Allow notifications for this site in the browser settings."); return; }
-    if (Notification.permission === "granted") { new Notification("Snuffer", { body: "Notifications work" }); return; }
+    if (Notification.permission === "granted") { new Notification("Dustboard", { body: "Notifications work" }); return; }
     try { await Notification.requestPermission(); } catch (_) {}
     updNb();
-    if (Notification.permission === "granted") new Notification("Snuffer", { body: "Notifications on" });
+    if (Notification.permission === "granted") new Notification("Dustboard", { body: "Notifications on" });
   });
   updNb();
 

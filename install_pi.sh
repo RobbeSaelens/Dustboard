@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once on the Raspberry Pi, inside the copied snuffer folder:  ./install_pi.sh
+# Run once on the Raspberry Pi, inside the copied dustboard folder:  ./install_pi.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -10,9 +10,9 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
 # Start on boot, restart if it ever stops.
-sudo tee /etc/systemd/system/snuffer.service >/dev/null <<UNIT
+sudo tee /etc/systemd/system/dustboard.service >/dev/null <<UNIT
 [Unit]
-Description=Snuffer robot control
+Description=Dustboard robot control
 After=network-online.target
 Wants=network-online.target
 
@@ -27,10 +27,10 @@ RestartSec=5
 WantedBy=multi-user.target
 UNIT
 sudo systemctl daemon-reload
-sudo systemctl enable snuffer
+sudo systemctl enable dustboard
 
 echo
 echo "Installed. Next:"
 echo "  1. .venv/bin/python setup_login.py     (you type your iRobot login)"
-echo "  2. sudo systemctl start snuffer"
-echo "  3. journalctl -u snuffer -f            (watch it start; Ctrl+C to leave)"
+echo "  2. sudo systemctl start dustboard"
+echo "  3. journalctl -u dustboard -f            (watch it start; Ctrl+C to leave)"
