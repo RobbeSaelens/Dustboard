@@ -1,0 +1,41 @@
+import time
+
+from dustboard import auth
+
+
+def test_code_hash_roundtrip():
+    stored = auth.hash_code("correct horse")
+    assert auth.verify_code("correct horse", stored)
+    assert not auth.verify_code("wrong", stored)
+    assert not auth.verify_code("", stored)
+    assert not auth.verify_code("x", None)
+    assert "correct" not in str(stored)
+
+
+def test_code_strength():
+    assert auth.check_code_strength("short") is not None
+    assert auth.check_code_strength("aaaaaaaaaa") is not None
+    assert auth.check_code_strength("a decent code") is None
+
+
+def test_cookie_signature_and_expiry():
+    cookie = auth.make_cookie("secret")
+    assert auth.cookie_valid("secret", cookie)
+    assert not auth.cookie_valid("other-secret", cookie)       # changing the code logs everyone out
+    assert not auth.cookie_valid("secret", cookie + "0")
+    assert not auth.cookie_valid("secret", "garbage")
+    assert not auth.cookie_valid("", cookie)
+    assert not auth.cookie_valid("secret", cookie, now=time.time() + auth.SESSION_SECONDS + 10)
+
+
+def test_rate_limiter_window():
+    rl = auth.RateLimiter(limit=3, window=60)
+    t = 1000.0
+    for _ in range(3):
+        rl.fail("ip", now=t)
+    assert rl.blocked("ip", now=t + 1)
+    assert not rl.blocked("other", now=t + 1)
+    assert not rl.blocked("ip", now=t + 61)
+    rl.fail("ip", now=t + 62)
+    rl.reset("ip")
+    assert not rl.blocked("ip", now=t + 62)

@@ -14,7 +14,6 @@ import platform
 import re
 import secrets
 import socket
-import sys
 import time
 from typing import Any
 
@@ -23,11 +22,10 @@ from aiohttp import web
 from roombapy_prime import AuthCredentialsError, CloudAccount
 from roombapy_prime.auth import AuthRateLimitedError, is_prime_sku
 
-from . import __version__
-from . import auth
-from .app import Dustboard, desktop_notifier
+from . import __version__, auth
+from .app import COMMANDS, Dustboard, desktop_notifier
 from .config import Config, home, load_config
-from .creds import forget_password, get_password, set_password
+from .creds import forget_password, set_password
 
 STATIC = __import__("pathlib").Path(__file__).resolve().parent / "static"
 log = logging.getLogger("dustboard")
@@ -222,7 +220,8 @@ def make_app(ctx: Context) -> web.Application:
         try:
             return await CloudAccount.login(ctx.http, email, password, country)
         except AuthCredentialsError:
-            fail(401, "iRobot says the email or password is wrong. If you sign in to the iRobot app with Apple or Google, set a password in the iRobot app first.")
+            fail(401, "iRobot says the email or password is wrong. If you sign in to the iRobot app with Apple or Google, "
+                      "set a password in the iRobot app first.")
         except AuthRateLimitedError:
             fail(429, "iRobot is limiting sign-ins. Wait a few minutes and try again.")
         except Exception as exc:
@@ -366,7 +365,8 @@ def make_app(ctx: Context) -> web.Application:
                   for e in list(ctx.sn.events)[:20]] if ctx.sn else []
         diag = "\n".join([
             f"Dustboard {__version__}", f"Python {platform.python_version()} on {platform.system()} {platform.machine()}",
-            f"Robot model {cfg.get('robot_sku') or 'unknown'}", f"Connected {state.get('connected')}  Robot online {state.get('robotOnline')}",
+            f"Robot model {cfg.get('robot_sku') or 'unknown'}",
+            f"Connected {state.get('connected')}  Robot online {state.get('robotOnline')}",
             f"Phase {state.get('phase')}  Battery {state.get('battery')}", "Recent events:", *events])
         return web.json_response({"version": __version__, "diagnostics": diag})
 
@@ -478,8 +478,14 @@ def make_app(ctx: Context) -> web.Application:
     app.router.add_post("/api/connection/forget", post_forget)
     app.router.add_post("/api/notify/test", post_notify_test)
     app.router.add_get("/api/about", get_about)
-    app.router.add_get("/logo.svg", lambda r: page("logo.svg"))
-    app.router.add_get("/theme.css", lambda r: page("theme.css"))
+    async def logo(_):
+        return page("logo.svg")
+
+    async def theme(_):
+        return page("theme.css")
+
+    app.router.add_get("/logo.svg", logo)
+    app.router.add_get("/theme.css", theme)
     app.router.add_static("/fonts/", STATIC / "fonts")  # public font files, no secrets
     app.router.add_get("/api/state", get_state)
     app.router.add_post("/api/cmd/{name}", post_cmd)

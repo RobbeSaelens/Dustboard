@@ -19,7 +19,6 @@ import sys
 import tarfile
 import time
 from collections import deque
-from pathlib import Path
 from typing import Any
 
 import aiohttp
@@ -29,7 +28,6 @@ from roombapy_prime.vendor_errors import vendor_error
 
 from .config import Config, home
 from .creds import get_password
-
 
 log = logging.getLogger("dustboard")
 
@@ -684,7 +682,8 @@ class Dustboard:
         and the schedules as they were are saved to backups/ first."""
         if enabled is not None and not isinstance(enabled, bool):
             raise web.HTTPBadRequest(text="enabled must be true or false")
-        if days is not None and not (isinstance(days, list) and days and all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6 for d in days)):
+        day_ok = isinstance(days, list) and days and all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6 for d in days)
+        if days is not None and not day_ok:
             raise web.HTTPBadRequest(text="days must be a list of 0 (Sunday) to 6 (Saturday)")
         hour = minute = None
         if time_str is not None:

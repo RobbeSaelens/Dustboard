@@ -1,0 +1,9 @@
+.venv
+.git
+__pycache__
+*.pyc
+backups
+config.json
+probe.json
+tests
+docs

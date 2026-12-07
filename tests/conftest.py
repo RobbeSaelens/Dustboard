@@ -1,0 +1,30 @@
+import pytest
+
+from dustboard import auth
+from dustboard.config import DEFAULTS, Config
+
+
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path, monkeypatch):
+    """Every test gets its own empty Dustboard home and never touches the real Keychain."""
+    monkeypatch.setenv("DUSTBOARD_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("DUSTBOARD_NO_MIGRATE", "1")
+    monkeypatch.delenv("DUSTBOARD_HOST", raising=False)
+    monkeypatch.delenv("DUSTBOARD_PORT", raising=False)
+    import dustboard.creds as creds
+
+    monkeypatch.setattr(creds.keyring, "get_password", lambda *a, **k: None)
+    monkeypatch.setattr(creds.keyring, "set_password", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no keychain")))
+    monkeypatch.setattr(creds.keyring, "delete_password", lambda *a, **k: None)
+    monkeypatch.setattr(creds, "OLD_FALLBACKS", ())
+
+
+@pytest.fixture
+def configured(tmp_path):
+    from dustboard.config import home
+
+    cfg = Config(home() / "config.json", dict(DEFAULTS))
+    cfg.update({"email": "me@example.com", "country": "BE", "blid": "ABC123", "robot_name": "Robo",
+                "robot_sku": "Y351040", "access": auth.hash_code("correct horse"), "session_secret": auth.new_secret()})
+    cfg.save()
+    return cfg

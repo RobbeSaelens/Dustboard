@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dustboard"
+version = "0.1.0"
+description = "Unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / Prime)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "aiohttp>=3.9,<4",
+  "keyring>=24",
+  "paho-mqtt>=2,<3",
+  "roombapy-prime==0.9.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-aiohttp>=1.0", "ruff>=0.5"]
+
+[project.scripts]
+dustboard = "dustboard.server:main"
+
+[tool.setuptools]
+packages = ["dustboard"]
+
+[tool.setuptools.package-data]
+dustboard = ["static/*", "static/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 140
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["B904"]

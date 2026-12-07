@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" width="96" alt="Dustboard logo"></p>
+<p align="center"><img src="dustboard/static/logo.svg" width="96" alt="Dustboard logo"></p>
 
 # Dustboard
 
@@ -18,21 +18,49 @@ tweaks on others.
 Newer firmware switched local control off, so the app goes through iRobot's cloud using
 [roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
 
-## Setup (once)
+## Quick start
+
+Pick one. After any of them, open the address it shows and follow the **setup wizard** (about two minutes):
+a one-time setup code is printed where you started Dustboard, then you sign in to iRobot, pick your robot,
+and choose an access code.
+
+**Docker** (a NAS, a server, a Raspberry Pi):
 
 ```bash
-cd ~/projects/dustboard
-.venv/bin/python setup_login.py   # you type your iRobot login; the password goes in the macOS Keychain
+docker compose up -d --build
+docker compose logs dustboard      # shows the setup code
 ```
 
-## Run
+Then open `http://localhost:8799/` (or the machine's address). Settings live in the `dustboard-data` volume.
+
+**pipx** (a Mac or Linux computer):
 
 ```bash
-cd ~/projects/dustboard && .venv/bin/python app.py
+pipx install .                     # from this folder; use the PyPI name once published
+dustboard
 ```
 
-Open the link it prints. It also works on your phone on the same Wi-Fi; on an iPhone use Share → Add to Home Screen.
-The `?token=` in the link is the app's password, so don't share the link.
+Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`). By default Dustboard only answers
+on this computer (`127.0.0.1`). To open it from your phone, turn on "other devices on my network" in
+Settings and restart, or start it with `DUSTBOARD_HOST=0.0.0.0 dustboard`.
+
+**Raspberry Pi / always on**: see [Running it all the time](#running-it-all-the-time-on-a-raspberry-pi-and-reaching-it-from-anywhere).
+
+Requirements: an iRobot **Prime / V4** robot (older "Classic" robots are not supported yet), an iRobot account
+with a **password** (if you sign in to the iRobot app with Apple or Google, set a password in the iRobot app
+first), and Python 3.11 or newer for the pipx route. Only **one** Dustboard may be signed in to the same iRobot
+account at a time: a second copy kicks the first one offline.
+
+## Settings
+
+The **Settings** button (top right) holds everything that used to be a hand-edited file:
+
+- **Connection**: who you are signed in as, update the iRobot password (for example after changing it in the iRobot app).
+- **Access**: change the access code (signs out every other device), sign out this device, allow other devices on your network.
+- **Notifications**: desktop notifications (macOS or Linux, when available), phone push with ntfy, and a test button.
+- **Robot**: the room used by the Empty bin button.
+- **About**: version and a diagnostics block that hides your email, robot id and codes, for bug reports.
+- **Reset**: forget the robot and password and return to first-run setup.
 
 ## Features
 
@@ -49,22 +77,26 @@ The `?token=` in the link is the app's password, so don't share the link.
 - **Options** tab: suction level (Low to Turbo) and carpet boost. These apply to cleans started here
   (rooms, Empty bin); a schedule keeps its own per-room settings.
 - **Empty bin**: this robot cannot empty on command (see "Things learned"). The button runs a quick vacuum
-  of one small room (default: Inkom on map Huis); the base empties by itself on its own schedule after
+  of one small room (you choose it in Settings, Robot); the base empties by itself on its own schedule after
   finished jobs, so emptying is not guaranteed. The room is looked up by name on every press.
 - Live status, battery, and errors shown in plain text
 - **Upstairs mode** (also switches on by itself when you clean rooms on a map without a base, such as Boven; "Clean upstairs now" cleans all rooms of that map): if the robot heads home mid-clean with 25% battery or more (to empty its bin at a dock that isn't upstairs), it gets sent straight back to cleaning. At most 6 times per mission. Switches itself off when the robot is on a dock again, or after 4 hours.
-- Notifications: macOS notifications from the server, browser notifications ("Enable notifications"),
-  and optional phone push via [ntfy](https://ntfy.sh): set `"ntfy_topic"` in `config.json` (off by default).
+- Notifications: desktop notifications from the computer running Dustboard, browser notifications
+  ("Enable notifications", needs https or `http://localhost`), and optional phone push via
+  [ntfy](https://ntfy.sh) (set a topic in Settings, off by default).
 
-## Config (`config.json`)
+## Files and environment
 
-| key | default | |
-|---|---|---|
-| `host` / `port` | `0.0.0.0` / `8799` | where the app listens |
-| `token` | random | app password, put in the link |
-| `mac_notifications` | `true` | |
-| `ntfy_topic` | `""` | ntfy topic name for phone push; pick a long random one |
-| `empty_bin_room` | `{"map": "Huis", "room": "Inkom"}` | room cleaned by Empty bin (names as in iRobot's app) |
+| What | Where |
+|---|---|
+| Settings (no password) | `$DUSTBOARD_HOME/config.json`, mode 600 |
+| iRobot password | macOS Keychain, or `$DUSTBOARD_HOME/password` (mode 600) when there is no keychain |
+| Schedule backups | `$DUSTBOARD_HOME/backups/` |
+
+`DUSTBOARD_HOME` defaults to `~/.config/dustboard` (`/data` in Docker). `DUSTBOARD_HOST` and `DUSTBOARD_PORT`
+override the address Dustboard listens on. The access code is stored only as a hash. If you used an earlier
+version that kept `config.json` next to the app, it is moved to the new home automatically on first start
+and your old links and bookmarks keep working.
 
 ## Running it all the time on a Raspberry Pi (and reaching it from anywhere)
 
@@ -81,13 +113,12 @@ first one offline.
 1. **SD card.** In Raspberry Pi Imager choose Raspberry Pi 3, Raspberry Pi OS Lite (64-bit).
    Under Edit settings set the hostname `dustboard`, a username and password, your Wi-Fi, country BE,
    time zone Europe/Brussels, and tick Enable SSH. Write the card, put it in the Pi, power it on.
-2. **Copy the app** from the Mac (keeps `config.json`, so the same token works; the password is not copied):
+2. **Copy the app** from your computer to the Pi (this folder only; your settings and password stay behind):
    `rsync -a --exclude .venv --exclude __pycache__ ~/projects/dustboard/ youruser@dustboard.local:dustboard/`
 3. **Install** on the Pi: `ssh youruser@dustboard.local`, then `cd dustboard && ./install_pi.sh`.
    It installs Python packages and a systemd service that starts on boot and restarts if it stops.
-4. **Log in to iRobot** on the Pi: `.venv/bin/python setup_login.py`. You type the password yourself.
-   With no Keychain on the Pi it goes in `~/.config/dustboard/password` (mode 600). `DUSTBOARD_PASSWORD`
-   in the environment overrides it.
+4. **Set up**: open `http://dustboard.local:8799/` and follow the wizard. The setup code is in `journalctl -u dustboard -n 20`.
+   With no Keychain on the Pi the iRobot password goes in `~/.config/dustboard/password` (mode 600).
 5. **Stop the copy on the Mac**, then on the Pi: `sudo systemctl start dustboard`.
    Logs: `journalctl -u dustboard -f`. Restart after a change: `sudo systemctl restart dustboard`.
 
@@ -95,7 +126,9 @@ first one offline.
 
 On the Pi: `curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up` and sign in
 with the link it prints. Install Tailscale on your phone and Mac with the same account. The app is
-then at `http://dustboard:8799/?token=...` from anywhere. Keep the token private.
+then at `http://dustboard:8799/` from anywhere. You sign in with your access code. For https, run
+`sudo tailscale serve --bg 8799` on the Pi and use the `https://` address it prints; that also makes
+browser notifications work on your phone.
 
 ### Update the Pi after changing the app
 
@@ -146,13 +179,21 @@ Open:
 ## Security
 
 The app can drive a physical robot. Keep it on your home network or behind Tailscale. Do not expose it
-to the open internet. Requests need the random token from `config.json`. Your iRobot password lives in
-the macOS Keychain (or a mode-600 file on a Pi), never in the repo.
+to the open internet.
+
+- By default it only answers on the computer it runs on. LAN access is an explicit switch in Settings.
+- You sign in with an access code (stored only as a scrypt hash). Login cookies are HttpOnly, SameSite=Strict
+  and signed; changing the code signs every device out. Wrong codes are rate-limited.
+- Writes from other websites are refused (Origin check). First-run setup needs a one-time code that is only
+  printed where you started Dustboard.
+- Your iRobot password lives in the macOS Keychain (or a mode-600 file), never in `config.json` or the repo.
+- Plain http on a home network is readable by anyone on that network. Use Tailscale (or a reverse proxy
+  with https) for anything beyond your own Wi-Fi.
 
 ## Your data stays yours
 
-`config.json`, `probe.json` and `backups/` hold your login email, robot id, token and schedules. They
-are in `.gitignore`. Don't commit them, and don't post screenshots that show your floor plan or
+Your settings folder (`~/.config/dustboard`, or the Docker volume) holds your login email, robot id, access-code
+hash and schedule backups. It lives outside the project, and `config.json` is also in `.gitignore`. Don't commit it, and don't post screenshots that show your floor plan or
 robot id.
 
 ## Licence

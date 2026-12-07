@@ -1,0 +1,13 @@
+services:
+  dustboard:
+    build: .
+    # image: ghcr.io/OWNER/dustboard:latest   # once published
+    restart: unless-stopped
+    ports:
+      - "8799:8799"
+    volumes:
+      - dustboard-data:/data
+    # Only ONE Dustboard may be signed in to the same iRobot account at a time.
+
+volumes:
+  dustboard-data:
