@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-aiohttp>=1.0", "ruff>=0.5"]
+push = ["pywebpush>=2"]
 
 [project.scripts]
 dustboard = "dustboard.server:main"
@@ -27,7 +28,7 @@ dustboard = "dustboard.server:main"
 packages = ["dustboard"]
 
 [tool.setuptools.package-data]
-dustboard = ["static/*", "static/fonts/*"]
+dustboard = ["static/*", "static/fonts/*", "static/icons/*", "static/features/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
