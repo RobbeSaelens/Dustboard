@@ -102,3 +102,14 @@ async def test_mark_as_replaced_uses_the_prime_client_and_needs_confirmation(con
     r = await client.post("/api/parts/67/reset", json={"confirm": True})
     assert r.status == 200 and rest.resets == [(configured["blid"], ["67"])]
     await client.close()
+
+
+def test_shop_links_work_in_a_browser():
+    cat = {"sku": "4837322", "part_name_id": "care_side_brush_dmc",
+           "buy_url": "https://directory.irobotapi.com/v1/ecom/pdp-app/BE/4837322?utm_source=app"}
+    assert ins.shop_url(cat, "Side brush", "BE") == "https://www.irobot.be/nl_BE/search?q=4837322"          # not the app-only link
+    assert ins.shop_url(cat, "Side brush", "de").startswith("https://www.google.com/search?q=iRobot+4837322+Side+brush")
+    assert ins.shop_url({"buy_url": "https://shop.example/x"}, "x", "BE") == "https://shop.example/x"        # no part number: old link
+    assert ins.shop_url({"sku": "../x?", "buy_url": "javascript:1"}, "x", "BE") is None
+    v = ins.part_view({"part_id": 67, "counter": 10}, cat, "BE")
+    assert v["sku"] == "4837322" and v["buy_url"].startswith("https://www.irobot.be/")

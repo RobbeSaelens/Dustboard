@@ -7,10 +7,12 @@ confirm from the browser and is only ever called by a person pressing "Mark as r
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import quote_plus
 
 from aiohttp import web
 
@@ -41,7 +43,19 @@ def safe_url(url: Any) -> str | None:
     return url if isinstance(url, str) and url.startswith("https://") and len(url) <= 500 else None
 
 
-def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None) -> dict[str, Any] | None:
+def shop_url(cat: dict[str, Any], name: str, country: str) -> str | None:
+    """Where to buy the part. iRobot's own link in the catalogue is meant for its phone app and lands on the shop's front
+    page in a browser, so build one that works: the shop's search for the part number (Belgium, checked), otherwise a web
+    search for that number. Falls back to the catalogue link only when there is no part number."""
+    sku = str(cat.get("sku") or "")
+    if not re.fullmatch(r"[A-Za-z0-9-]{3,20}", sku):
+        return safe_url(cat.get("buy_url"))
+    if country.upper() == "BE":
+        return f"https://www.irobot.be/nl_BE/search?q={sku}"
+    return f"https://www.google.com/search?q={quote_plus(f'iRobot {sku} {name}')}"
+
+
+def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None, country: str = "") -> dict[str, Any] | None:
     """One consumable, ready for the browser. `counter` is percent used (0 = new)."""
     cat = catalog or {}
     if cat.get("counter_enabled") is False:
@@ -58,8 +72,9 @@ def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None) -> dict[s
         status = "replace"
     elif used is not None and used >= 80:
         status = "soon"
-    return {"id": str(counter.get("part_id")), "name": part_name(cat.get("part_name_id") or ""), "used": used, "left": left,
-            "unit": UNIT_LABEL.get(count_type, count_type), "status": status, "buy_url": safe_url(cat.get("buy_url"))}
+    name = part_name(cat.get("part_name_id") or "")
+    return {"id": str(counter.get("part_id")), "name": name, "used": used, "left": left, "sku": str(cat.get("sku") or "") or None,
+            "unit": UNIT_LABEL.get(count_type, count_type), "status": status, "buy_url": shop_url(cat, name, country)}
 
 
 def pick_estimate(raw: dict[str, Any], map_id: str, room_ids: list[str], suction: int | None) -> dict[str, Any]:
@@ -173,7 +188,7 @@ def routes(ctx):
         raw = await cached("parts", PARTS_TTL, lambda: rest.get_robot_parts_raw(blid))
         cat = await cached("catalog", CATALOG_TTL, lambda: rest.get_parts_catalog_raw(sku, "en-US", sn.cfg.get("country") or "US"))
         by_id = {str(p.get("part_id")): p for p in (cat or {}).get("parts") or []}
-        views = [part_view(c, by_id.get(str(c.get("part_id")))) for c in (raw or {}).get("parts") or []]
+        views = [part_view(c, by_id.get(str(c.get("part_id"))), sn.cfg.get("country") or "") for c in (raw or {}).get("parts") or []]
         return [v for v in views if v and v["used"] is not None]
 
     async def get_parts(request):

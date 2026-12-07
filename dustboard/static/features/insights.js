@@ -126,9 +126,9 @@
     try {
       const parts = await api("parts");
       care.innerHTML = parts.map(p => `<div class="part" data-status="${esc(p.status)}" data-id="${esc(p.id)}">` +
-        `<div class="part-top"><b>${esc(p.name)}</b><span>${p.status === "replace" ? "Replace now" : p.left == null ? "" : `${p.left} ${esc(p.unit)} left`}</span></div>` +
+        `<div class="part-top"><b>${esc(p.name)}${p.sku ? ` <small style="font-weight:400;color:var(--color-muted)">part ${esc(p.sku)}</small>` : ""}</b><span>${p.status === "replace" ? "Replace now" : p.left == null ? "" : `${p.left} ${esc(p.unit)} left`}</span></div>` +
         `<div class="meter" role="img" aria-label="${p.used}% used"><i style="width:${p.used}%"></i></div>` +
-        `<div class="part-actions">${p.buy_url ? `<a class="mini" href="${esc(p.buy_url)}" target="_blank" rel="noopener noreferrer">Buy</a>` : ""}` +
+        `<div class="part-actions">${p.buy_url ? `<a class="mini" href="${esc(p.buy_url)}" target="_blank" rel="noopener noreferrer">Find in shop</a>` : ""}` +
         `<button type="button" class="mini" data-reset>Mark as replaced</button></div></div>`).join("") || '<p class="hint">No parts reported.</p>';
     } catch (e) { care.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
   }
