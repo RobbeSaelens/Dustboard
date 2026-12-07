@@ -68,7 +68,7 @@ New "Settings" view, reachable from the header. Sections:
 - **Access**: show or regenerate the access code, QR code for the phone, sign out other devices.
 - **Notifications**: browser permission (with the https hint), native desktop (macOS/Linux/none,
   detected), ntfy topic with a "send test" button, per-event toggles (done, stuck, offline, bin full).
-- **Robot behaviour**: Upstairs thresholds, Empty bin helper room (picked from the live map, with a
+- **Robot behaviour**: Non-stop clean thresholds, Empty bin helper room (picked from the live map, with a
   plain explanation of what it does), default suction and carpet boost.
 - **Display**: units, language, 12/24 h.
 - **About and diagnostics**: version, update check, a "copy diagnostics" button that redacts ids,
@@ -78,7 +78,7 @@ New "Settings" view, reachable from the header. Sections:
 
 ### Phase 3: capability-driven UI
 - On connect, read SKU, generation and `cap` flags and store a **capabilities profile**.
-- Show features only when supported: Empty bin helper only for robots without dock evac; Upstairs only
+- Show features only when supported: Empty bin helper only for robots without dock evac; Non-stop clean only
   when a map has no base; maps and live position only when the robot reports maps; bin sensor only when
   `binFullDetect` exists.
 - Classic robots: show a clear "read-only, limited support" mode (history and maps via REST) or a

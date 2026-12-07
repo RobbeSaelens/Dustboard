@@ -65,10 +65,10 @@ PHASE_TEXT = {
 # Phases that prove the robot is sitting on a dock.
 ON_DOCK_PHASES = {"charge", "evac"}
 
-# Upstairs guard tuning.
+# Non-stop clean guard tuning (internal name: upstairs).
 UPSTAIRS_MIN_BATTERY = 25          # below this a mid-mission "go home" is left alone (it needs charge)
 UPSTAIRS_MAX_INTERVENTIONS = 6     # per mission
-UPSTAIRS_EXPIRY_S = 4 * 3600       # upstairs mode switches itself off after 4 hours
+UPSTAIRS_EXPIRY_S = 4 * 3600       # non-stop clean switches itself off after 4 hours
 POLL_INTERVAL_S = 60
 POLL_FAILS_BEFORE_RECONNECT = 3
 
@@ -422,7 +422,7 @@ class Dustboard:
             if phase in ON_DOCK_PHASES and self.upstairs:
                 # Being on a dock contradicts "upstairs, no dock": stand down.
                 self.upstairs = False
-                self.event("info", "The robot is on a dock - upstairs mode switched off", notify=False)
+                self.event("info", "The robot is on a dock - non-stop clean switched off", notify=False)
             elif self.upstairs and prev == "run" and phase == "hmMidMsn":
                 self.spawn(self._upstairs_guard())
 
@@ -452,7 +452,7 @@ class Dustboard:
     def _expire_upstairs(self) -> None:
         if self.upstairs and time.time() - self.upstairs_since > UPSTAIRS_EXPIRY_S:
             self.upstairs = False
-            self.event("info", "Upstairs mode expired after 4 hours", notify=False)
+            self.event("info", "Non-stop clean expired after 4 hours", notify=False)
             self.broadcast()
 
     async def _upstairs_guard(self) -> None:
@@ -461,10 +461,10 @@ class Dustboard:
         that isn't there, so send it back to cleaning."""
         bat = self.state.get("batPct") or 0
         if bat < UPSTAIRS_MIN_BATTERY:
-            self.event("warn", f"Upstairs mode: going home with {bat}% battery - not interfering (it needs charge)")
+            self.event("warn", f"Non-stop clean: going home with {bat}% battery - not interfering (it needs charge)")
             return
         if self.upstairs_interventions >= UPSTAIRS_MAX_INTERVENTIONS:
-            self.event("bad", "Upstairs mode: the robot keeps trying to go home - stopped interfering, please check it")
+            self.event("bad", "Non-stop clean: the robot keeps trying to go home - stopped interfering, please check it")
             return
         self.upstairs_interventions += 1
         await asyncio.sleep(1.5)
@@ -474,17 +474,17 @@ class Dustboard:
         try:
             ok = await self.robot.send_simple_command("resume")
         except Exception as exc:
-            self.event("bad", f"Upstairs mode could not send resume: {exc}")
+            self.event("bad", f"Non-stop clean could not send resume: {exc}")
             return
         if ok:
-            self.event("warn", f"Upstairs mode: the robot tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)")
+            self.event("warn", f"Non-stop clean: the robot tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)")
         else:
-            self.event("bad", "Upstairs mode: resume was not acknowledged by the cloud")
+            self.event("bad", "Non-stop clean: resume was not acknowledged by the cloud")
         self.broadcast()
         # Did it take? Look again shortly after.
         await asyncio.sleep(20)
         if self.upstairs and self._phase() == "hmMidMsn":
-            self.event("warn", "Upstairs mode: the robot is still heading home - resume may not have worked", notify=False)
+            self.event("warn", "Non-stop clean: the robot is still heading home - resume may not have worked", notify=False)
 
     def event(self, level: str, text: str, notify: bool = True) -> None:
         ev = {"t": time.time(), "level": level, "text": text, "notify": notify}
@@ -853,4 +853,4 @@ class Dustboard:
         self.upstairs = on
         self.upstairs_since = time.time()
         self.upstairs_interventions = 0
-        self.event("info", f"Upstairs mode {'ON' if on else 'OFF'}", notify=False)
+        self.event("info", f"Non-stop clean {'ON' if on else 'OFF'}", notify=False)

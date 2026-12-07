@@ -4,7 +4,7 @@
 
 **An unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / "Prime" models).**
 
-Clean rooms, empty-bin helper, Upstairs mode, live map and position, schedule editing, suction and
+Clean rooms, empty-bin helper, Non-stop clean, live map and position, schedule editing, suction and
 carpet-boost switches, clean history and reliable notifications, in one small self-hosted web app.
 Built because the official app was slow. It was developed on one robot (SKU Y351040) and may need
 tweaks on others.
@@ -80,7 +80,12 @@ The **Settings** button (top right) holds everything that used to be a hand-edit
   of one small room (you choose it in Settings, Robot); the base empties by itself on its own schedule after
   finished jobs, so emptying is not guaranteed. The room is looked up by name on every press.
 - Live status, battery, and errors shown in plain text
-- **Upstairs mode** (also switches on by itself when you clean rooms on a map without a base, such as Boven; "Clean upstairs now" cleans all rooms of that map): if the robot heads home mid-clean with 25% battery or more (to empty its bin at a dock that isn't upstairs), it gets sent straight back to cleaning. At most 6 times per mission. Switches itself off when the robot is on a dock again, or after 4 hours.
+- **Non-stop clean** (formerly "Upstairs mode"): for floors without a base. Normally the robot heads home mid-clean to
+  empty its bin, which is useless when the base is on another floor. With this on, if the robot heads home with 25%
+  battery or more it is sent straight back to cleaning, so it keeps going until the job is done or it needs to charge.
+  At most 6 times per mission. It switches on by itself when you clean rooms on a map without a base (such as Boven),
+  "Start non-stop clean" cleans all rooms of that map, and it switches itself off when the robot is on a dock again
+  or after 4 hours.
 - Notifications: desktop notifications from the computer running Dustboard, browser notifications
   ("Enable notifications", needs https or `http://localhost`), and optional phone push via
   [ntfy](https://ntfy.sh) (set a topic in Settings, off by default).
@@ -165,13 +170,13 @@ Working: live status and dashboard (desktop and phone), notifications, Find / Cl
 room cleaning, map with live position, history, schedule editing, suction and carpet boost, Empty bin as a
 short clean, Pi install files (`install_pi.sh`, `creds.py`; not yet run on a Pi).
 
-Upstairs mode: the guard logic passes its offline tests, and on the real robot `resume` was confirmed to
+Non-stop clean: the guard logic passes its offline tests, and on the real robot `resume` was confirmed to
 bring the robot back from "heading home" to cleaning within 3 seconds (tested from `hmUsrDock`; the real
 trigger is `hmMidMsn`). Not yet tested with the robot actually upstairs on Boven.
 
 Open:
 - Raspberry Pi 3 B+ is found; flash it, run `install_pi.sh`, then Tailscale (steps above).
-- Carry the robot upstairs and run "Clean upstairs now" once to see the whole flow.
+- Carry the robot upstairs and run "Start non-stop clean" once to see the whole flow.
 - Ideas: ntfy phone push, a short 'tid' zone next to the base for a faster Empty bin (only useful if the
   base empties after it; depends on `autoevacFreq`, which this robot does not expose).
 

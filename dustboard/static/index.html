@@ -233,7 +233,7 @@ svg { display: block; }
 }
 .linkbtn:hover { color: var(--color-text); background: var(--color-raised); }
 
-/* ---------- upstairs ---------- */
+/* ---------- non-stop clean (internal name: upstairs) ---------- */
 .up-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .switch { position: relative; width: 44px; height: 26px; flex: none; margin-top: 2px; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -536,7 +536,7 @@ svg { display: block; }
           </div>
           <div class="chip up" id="upChip" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>
-            <span>Upstairs mode on</span>
+            <span>Non-stop clean on</span>
           </div>
         </div>
       </section>
@@ -575,15 +575,15 @@ svg { display: block; }
       <section class="panel enter enter-2" id="upCard">
         <div class="up-row">
           <div>
-            <h2 id="upLabel">Upstairs mode</h2>
-            <p class="hint" style="margin-top:4px">There is no base upstairs, so the robot keeps cleaning instead of heading home to empty</p>
+            <h2 id="upLabel">Non-stop clean</h2>
+            <p class="hint" style="margin-top:4px">For floors without a base. The robot keeps cleaning instead of heading home to empty, until the job is done or it needs to charge</p>
           </div>
           <label class="switch"><input type="checkbox" id="upToggle" aria-labelledby="upLabel" disabled><span></span></label>
         </div>
         <div class="up-info" id="upInfo"></div>
         <div class="up-action">
           <button class="btn full" id="upStart" type="button" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Clean upstairs now
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Start non-stop clean
           </button>
         </div>
       </section>
@@ -787,7 +787,7 @@ svg { display: block; }
     $("upToggle").disabled = !live;
     if (!toggleBusy) $("upToggle").checked = !!s.upstairs;
     $("upInfo").textContent = s.upstairs
-      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Turns off by itself once the robot is back on its base")
+      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Switches off by itself once the robot is back on its base")
       : "";
 
     const st = s.settings || {};
