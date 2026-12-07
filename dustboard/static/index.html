@@ -269,14 +269,21 @@ svg { display: block; }
 .seg button:hover:not(:disabled) { color: var(--color-text); }
 .seg button[aria-selected="true"], .seg button[aria-checked="true"] { background: var(--color-raised-2); color: var(--color-text); }
 .seg button:disabled { cursor: not-allowed; color: var(--color-muted); }
-.rooms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 36px; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-bottom: 12px; min-height: 36px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.room-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.room-tools input { flex: 1; min-width: 0; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-sunk); color: var(--color-text); font: inherit; font-size: 13px; }
+.room-tools input::placeholder { color: var(--color-muted); }
+.room-tools .linkbtn { height: 32px; }
+.mapsel { max-width: 150px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-sunk); color: var(--color-text); font: inherit; font-size: 13px; }
+.mapsel[hidden], .room-tools[hidden], .seg[hidden] { display: none; }
 .room {
   font: inherit; font-size: 14px; color: var(--color-text-2); display: inline-flex; align-items: center; gap: 8px;
-  min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--color-raised);
+  min-height: 36px; min-width: 0; justify-content: space-between; padding: 0 12px; border-radius: 10px; background: var(--color-raised);
   border: 1px solid var(--color-line); cursor: pointer; user-select: none; -webkit-user-select: none;
   transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
-.room small { font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.room .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.room small { flex: none; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .room:hover:not(:disabled) { border-color: var(--color-line-2); color: var(--color-text); }
 .room[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-text); }
 .room:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
@@ -565,7 +572,11 @@ svg { display: block; }
 
     <aside class="side-col">
       <section class="panel enter enter-2" id="roomsCard">
-        <div class="panel-head"><h2>Rooms</h2><div class="seg" id="mapSeg" role="tablist" aria-label="Map" hidden></div></div>
+        <div class="panel-head"><h2>Rooms</h2><div class="seg" id="mapSeg" role="tablist" aria-label="Map" hidden></div><select class="mapsel" id="mapSel" aria-label="Map" hidden></select></div>
+        <div class="room-tools" id="roomTools" hidden>
+          <input id="roomFilter" type="search" placeholder="Filter rooms" aria-label="Filter rooms" autocomplete="off">
+          <button type="button" class="linkbtn" id="roomAll">All</button><button type="button" class="linkbtn" id="roomNone">None</button>
+        </div>
         <div class="rooms" id="rooms"><span class="none">Loading rooms</span></div>
         <button class="btn full" id="roomGo" type="button" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Clean selected</span>
@@ -918,35 +929,48 @@ svg { display: block; }
   if (/^#preview-(run|evac|dock|stuck|offline|away)$/.test(location.hash)) setTimeout(() => dustboardPreview(location.hash.slice(9)), 300);
 
   // ---------- rooms ----------
-  let selMap = null, selRooms = new Set(), roomsSig = "";
+  let selMap = null, selRooms = new Set(), roomsSig = "", roomFilter = "";
+  const MAP_TABS_MAX = 3, ROOM_TOOLS_MIN = 9;   // more maps than tabs fit become a dropdown; many rooms get a filter
+  const visibleRooms = map => { const q = roomFilter.trim().toLowerCase(); return q ? map.rooms.filter(r => r.name.toLowerCase().includes(q)) : map.rooms; };
   function renderRooms(s, idle) {
     const maps = (s.maps || []).filter(m => (m.rooms || []).length);
     if (!maps.length) { if (roomsSig !== "none") { $("rooms").innerHTML = '<span class="none">No rooms found</span>'; roomsSig = "none"; } $("roomGo").disabled = true; return; }
-    if (!maps.some(m => m.id === selMap)) { selMap = maps[0].id; selRooms.clear(); }
+    if (!maps.some(m => m.id === selMap)) { selMap = maps[0].id; selRooms.clear(); roomFilter = ""; }
     const map = maps.find(m => m.id === selMap);
     selRooms = new Set([...selRooms].filter(id => map.rooms.some(r => r.id === id)));
-    const sig = JSON.stringify([maps.map(m => [m.id, m.name, m.rooms.map(r => r.id)]), selMap, [...selRooms], idle]);
+    const sig = JSON.stringify([maps.map(m => [m.id, m.name, m.rooms.map(r => r.id)]), selMap, [...selRooms], idle, roomFilter]);
     if (sig !== roomsSig) {
       roomsSig = sig;
-      const seg = $("mapSeg");
-      seg.hidden = maps.length < 2;
+      const seg = $("mapSeg"), sel = $("mapSel");
+      seg.hidden = maps.length < 2 || maps.length > MAP_TABS_MAX;
+      sel.hidden = maps.length <= MAP_TABS_MAX;
       seg.innerHTML = maps.map(m => `<button type="button" role="tab" aria-selected="${m.id === selMap}" data-map="${esc(m.id)}">${esc(m.name)}</button>`).join("");
-      $("rooms").innerHTML = map.rooms.map(r =>
-        `<button type="button" class="room" aria-pressed="${selRooms.has(r.id)}" data-room="${esc(r.id)}"${idle ? "" : " disabled"}>${esc(r.name)}<small>${r.area} m²</small></button>`).join("");
+      sel.innerHTML = maps.map(m => `<option value="${esc(m.id)}"${m.id === selMap ? " selected" : ""}>${esc(m.name)}</option>`).join("");
+      const many = map.rooms.length >= ROOM_TOOLS_MIN;
+      $("roomTools").hidden = !many;
+      if (!many && roomFilter) roomFilter = "";
+      const list = visibleRooms(map);
+      $("rooms").innerHTML = list.length ? list.map(r =>
+        `<button type="button" class="room" title="${esc(r.name)}" aria-pressed="${selRooms.has(r.id)}" data-room="${esc(r.id)}"${idle ? "" : " disabled"}><span class="rn">${esc(r.name)}</span><small>${r.area} m²</small></button>`).join("")
+        : '<span class="none">No room matches</span>';
     }
-    const go = $("roomGo");
-    go.disabled = !idle || !selRooms.size;
-    go.querySelector("span").textContent = selRooms.size ? `Clean ${selRooms.size} selected` : "Clean selected";
+    const go = $("roomGo"), n = selRooms.size;
+    const area = map.rooms.filter(r => selRooms.has(r.id)).reduce((t, r) => t + (+r.area || 0), 0);
+    go.disabled = !idle || !n;
+    go.querySelector("span").textContent = n ? `Clean ${n} ${n === 1 ? "room" : "rooms"} · ${Math.round(area * 10) / 10} m²` : "Clean selected";
   }
-  $("mapSeg").addEventListener("click", e => {
-    const b = e.target.closest("button[data-map]"); if (!b) return;
-    selMap = b.dataset.map; selRooms.clear(); roomsSig = ""; state && render(state);
-  });
+  const pickMap = id => { selMap = id; selRooms.clear(); roomFilter = ""; $("roomFilter").value = ""; roomsSig = ""; state && render(state); };
+  $("mapSeg").addEventListener("click", e => { const b = e.target.closest("button[data-map]"); if (b) pickMap(b.dataset.map); });
+  $("mapSel").addEventListener("change", e => pickMap(e.target.value));
   $("rooms").addEventListener("click", e => {
     const b = e.target.closest("button[data-room]"); if (!b || b.disabled) return;
     const id = b.dataset.room; selRooms.has(id) ? selRooms.delete(id) : selRooms.add(id);
     roomsSig = ""; state && render(state);
   });
+  $("roomFilter").addEventListener("input", e => { roomFilter = e.target.value; roomsSig = ""; state && render(state); });
+  const curMap = () => (state && state.maps || []).find(m => m.id === selMap);
+  $("roomAll").addEventListener("click", () => { const m = curMap(); if (!m || !lastIdle) return; visibleRooms(m).forEach(r => selRooms.add(r.id)); roomsSig = ""; render(state); });
+  $("roomNone").addEventListener("click", () => { selRooms.clear(); roomsSig = ""; state && render(state); });
   $("roomGo").addEventListener("click", async () => {
     const go = $("roomGo"); go.disabled = true; go.setAttribute("aria-busy", "true");
     try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? "Cleaning started" : "Robot did not acknowledge"); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
