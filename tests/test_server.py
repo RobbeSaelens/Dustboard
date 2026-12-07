@@ -152,3 +152,22 @@ async def test_public_assets_need_no_login(configured, path):
     client, _ = await make_client(configured)
     assert (await client.get(path, allow_redirects=False)).status == 200
     await client.close()
+
+
+async def test_code_reset_from_the_command_line_applies_to_a_running_server(configured):
+    client, _ = await make_client(configured)
+    await client.post("/api/login", json={"code": "correct horse"})
+    assert (await client.get("/api/config")).status == 200
+
+    import io
+    from contextlib import redirect_stdout
+
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        server.reset_code(generate=True)
+    new_code = buf.getvalue().split("New access code: ")[1].split()[0]
+
+    assert (await client.get("/api/config")).status == 401                      # old session is gone
+    assert (await client.post("/api/login", json={"code": "correct horse"})).status == 401
+    assert (await client.post("/api/login", json={"code": new_code})).status == 200
+    await client.close()

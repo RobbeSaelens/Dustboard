@@ -7,6 +7,12 @@
 <title>Dustboard sign in</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/theme.css">
+<style>
+.forgot { margin: 16px 0 0; color: var(--color-text-2); font-size: 14px; }
+.forgot summary { cursor: pointer; }
+.forgot p { margin: 8px 0 0; }
+.forgot code { font-family: var(--font-figure); font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--color-sunk); user-select: all; }
+</style>
 </head>
 <body>
 <main class="gate">
@@ -20,6 +26,13 @@
     </div>
     <p class="msg" id="msg" role="alert"></p>
     <button class="btn primary wide" id="go" type="submit">Sign in</button>
+    <details class="forgot">
+      <summary>Forgot the code?</summary>
+      <p>Run this on the computer where Dustboard is installed. That is your proof that it is yours:</p>
+      <p><code>dustboard reset-code</code></p>
+      <p>Docker: <code>docker compose exec dustboard dustboard reset-code</code></p>
+      <p>Use <code>--generate</code> to get a random code instead. A running Dustboard picks up the new code right away.</p>
+    </details>
     <p class="fine">Unofficial. Not affiliated with iRobot.</p>
   </form>
 </main>

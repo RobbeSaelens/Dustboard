@@ -59,6 +59,27 @@ class Config(dict):
     def __init__(self, path: Path, data: dict[str, Any] | None = None):
         super().__init__(data or {})
         self.path = path
+        self._mtime = self._stat()
+
+    def _stat(self) -> int:
+        try:
+            return self.path.stat().st_mtime_ns
+        except OSError:
+            return 0
+
+    def refresh_access(self) -> None:
+        """Picks up a new access code written by `dustboard reset-code` while the server is running."""
+        now = self._stat()
+        if now == self._mtime:
+            return
+        self._mtime = now
+        try:
+            fresh = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return
+        for key in ("access", "session_secret"):
+            if key in fresh:
+                self[key] = fresh[key]
 
     @property
     def configured(self) -> bool:
@@ -72,6 +93,7 @@ class Config(dict):
                 json.dump(data, f, indent=2)
             os.chmod(tmp, 0o600)
             os.replace(tmp, self.path)
+            self._mtime = self._stat()
         except BaseException:
             try:
                 os.unlink(tmp)

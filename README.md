@@ -90,6 +90,19 @@ The **Settings** button (top right) holds everything that used to be a hand-edit
   ("Enable notifications", needs https or `http://localhost`), and optional phone push via
   [ntfy](https://ntfy.sh) (set a topic in Settings, off by default).
 
+## Forgot the access code?
+
+Run this on the computer where Dustboard is installed (that is the proof it is yours):
+
+```bash
+dustboard reset-code              # asks for a new code
+dustboard reset-code --generate   # makes a random code and prints it
+docker compose exec dustboard dustboard reset-code   # Docker
+```
+
+All devices are signed out, and a running Dustboard uses the new code straight away. If you installed from this
+folder without pipx, use `.venv/bin/python -m dustboard reset-code`.
+
 ## Files and environment
 
 | What | Where |

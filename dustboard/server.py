@@ -136,6 +136,7 @@ def make_app(ctx: Context) -> web.Application:
                 fail(503, "Dustboard is not set up yet")
             raise web.HTTPFound("/setup")
 
+        cfg.refresh_access()                          # a code reset from the command line applies at once
         if path == "/setup" or path.startswith("/api/setup/"):
             raise web.HTTPNotFound()                  # setup is over; nothing here to claim
         if path in PUBLIC_PAGES or path in ("/api/login",):
@@ -527,10 +528,45 @@ def lan_ip() -> str:
         return "127.0.0.1"
 
 
+def generate_code() -> str:
+    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+    return "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
+
+
+def reset_code(generate: bool) -> None:
+    """Sets a new access code. Needs access to this computer's files, which is the proof of ownership."""
+    import getpass
+
+    cfg = load_config()
+    if not cfg.configured:
+        raise SystemExit("Dustboard is not set up yet. Start it and open the address to run the setup wizard.")
+    if generate:
+        code = generate_code()
+    else:
+        code = getpass.getpass("New access code (8 or more characters): ")
+        problem = auth.check_code_strength(code)
+        if problem:
+            raise SystemExit(problem)
+        if getpass.getpass("Repeat the code: ") != code:
+            raise SystemExit("The two codes do not match.")
+    cfg["access"] = auth.hash_code(code)
+    cfg["session_secret"] = auth.new_secret()          # signs every device out
+    cfg.save()
+    if generate:
+        print(f"New access code: {code}")
+    print("Access code changed and all devices signed out. A running Dustboard picks it up right away.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="dustboard", description="Unofficial dashboard for iRobot Roomba robots.")
     parser.add_argument("--version", action="version", version=f"dustboard {__version__}")
-    parser.parse_args()
+    sub = parser.add_subparsers(dest="command")
+    rc = sub.add_parser("reset-code", help="Set a new access code (run this on the computer where Dustboard is installed)")
+    rc.add_argument("--generate", action="store_true", help="make a random code and print it, instead of asking for one")
+    args = parser.parse_args()
+    if args.command == "reset-code":
+        reset_code(args.generate)
+        return
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     cfg = load_config()
