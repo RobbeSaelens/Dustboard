@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="96" alt="Dustboard logo"></p>
+
 # Dustboard
 
 **An unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / "Prime" models).**

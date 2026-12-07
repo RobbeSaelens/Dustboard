@@ -965,6 +965,7 @@ def make_app(sn: Dustboard) -> web.Application:
         return resp
 
     app.router.add_get("/", index)
+    app.router.add_get("/logo.svg", lambda r: web.FileResponse(HERE / "assets" / "logo.svg"))  # public icon
     app.router.add_static("/fonts/", HERE / "static" / "fonts")  # public font files, no secrets
     app.router.add_get("/api/state", get_state)
     app.router.add_post("/api/cmd/{name}", post_cmd)
