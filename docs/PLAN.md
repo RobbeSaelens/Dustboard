@@ -125,9 +125,9 @@ Translations (Dutch first), Web Push (needs https), PWA install, Home Assistant 
 3. **v0.3:** multi-robot (Phase 4), Classic read-only mode, compatibility table.
 4. Later: Phase 8.
 
-## 6. Decisions needed
+## 6. Decisions (made)
 
-- Main install path: Docker, pipx, or both?
-- Access model: simple access code with cookie login, or full user accounts? (Code is enough for a home tool.)
-- Support Classic robots at all in v0.1, or Prime only and say so clearly?
-- Languages beyond English for v0.1?
+- **Install paths:** Docker and pipx in v0.1. The Pi installer stays as a third option.
+- **Access:** one access code set in the wizard, then a login form with an HttpOnly cookie. No token in the URL.
+- **Robots:** Prime/V4 only in v0.1. The wizard says "not supported yet" for other models; Classic read-only comes later.
+- **Language:** English only in v0.1; translations later.
