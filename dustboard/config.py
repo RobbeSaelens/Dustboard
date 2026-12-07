@@ -31,6 +31,7 @@ DEFAULTS: dict[str, Any] = {
     "session_secret": "",      # signs login cookies; changes when the access code changes
     "desktop_notifications": True,
     "ntfy_topic": "",
+    "non_stop_min_battery": 25,   # non-stop clean lets the robot go home to charge below this percentage
     "empty_bin_room": None,    # {"map": name, "room": name}, chosen in Settings
     # One sub-dict per feature (presets, hooks, notify, mqtt, push ...). A feature owns its own key and
     # is the only thing that decides what the browser may see of it. Secrets live in here too.
@@ -40,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
 # Settings the browser may change through PATCH /api/config, with the type each must have.
 EDITABLE: dict[str, type | tuple] = {
     "desktop_notifications": bool,
+    "non_stop_min_battery": int,
     "ntfy_topic": str,
     "empty_bin_room": (dict, type(None)),
 }
@@ -121,7 +123,7 @@ class Config(dict):
             "host": self.get("host"), "port": self.get("port"),
             "lan_access": self.get("host") not in ("127.0.0.1", "localhost", "::1"),
             "desktop_notifications": self.get("desktop_notifications"),
-            "ntfy_topic": self.get("ntfy_topic"),
+            "ntfy_topic": self.get("ntfy_topic"), "non_stop_min_battery": self.get("non_stop_min_battery", 25),
             "empty_bin_room": self.get("empty_bin_room"),
         }
 
@@ -134,6 +136,9 @@ class Config(dict):
                 raise ValueError(f"{key} must be true or false")
             if not isinstance(value, EDITABLE[key]):
                 raise ValueError(f"{key} has the wrong type")
+        level = changes.get("non_stop_min_battery")
+        if level is not None and (type(level) is not int or not 10 <= level <= 50):
+            raise ValueError("non_stop_min_battery must be a whole number from 10 to 50")
         room = changes.get("empty_bin_room")
         if room is not None and not (isinstance(room.get("map"), str) and isinstance(room.get("room"), str)):
             raise ValueError("empty_bin_room needs a map name and a room name")

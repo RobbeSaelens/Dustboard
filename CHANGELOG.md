@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings is a page with five groups instead of a dialog; quick settings on every page except the dashboard.
+- New settings: non-stop battery floor, part wear threshold, history length.
+
 - Today card (next run, last clean, overdue rooms, parts) and an optional assistant (Anthropic or OpenAI-compatible) that only proposes actions you confirm.
 - Left menu layout that fits the window.
 

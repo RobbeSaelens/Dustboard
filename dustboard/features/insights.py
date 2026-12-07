@@ -18,7 +18,7 @@ from aiohttp import web
 
 log = logging.getLogger("dustboard")
 
-DEFAULTS = {"overdue_days": 7}
+DEFAULTS = {"overdue_days": 7, "soon_pct": 80}
 PARTS_TTL = 600
 CATALOG_TTL = 3600
 ESTIMATE_TTL = 600
@@ -55,7 +55,7 @@ def shop_url(cat: dict[str, Any], name: str, country: str) -> str | None:
     return f"https://www.google.com/search?q={quote_plus(f'iRobot {sku} {name}')}"
 
 
-def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None, country: str = "") -> dict[str, Any] | None:
+def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None, country: str = "", soon_pct: int = 80) -> dict[str, Any] | None:
     """One consumable, ready for the browser. `counter` is percent used (0 = new)."""
     cat = catalog or {}
     if cat.get("counter_enabled") is False:
@@ -70,7 +70,7 @@ def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None, country: 
     status = "ok"
     if used is not None and used >= 100:
         status = "replace"
-    elif used is not None and used >= 80:
+    elif used is not None and used >= soon_pct:
         status = "soon"
     name = part_name(cat.get("part_name_id") or "")
     return {"id": str(counter.get("part_id")), "name": name, "used": used, "left": left, "sku": str(cat.get("sku") or "") or None,
@@ -188,7 +188,8 @@ def routes(ctx):
         raw = await cached("parts", PARTS_TTL, lambda: rest.get_robot_parts_raw(blid))
         cat = await cached("catalog", CATALOG_TTL, lambda: rest.get_parts_catalog_raw(sku, "en-US", sn.cfg.get("country") or "US"))
         by_id = {str(p.get("part_id")): p for p in (cat or {}).get("parts") or []}
-        views = [part_view(c, by_id.get(str(c.get("part_id"))), sn.cfg.get("country") or "") for c in (raw or {}).get("parts") or []]
+        country, soon = sn.cfg.get("country") or "", ctx.cfg.feature("insights", DEFAULTS)["soon_pct"]
+        views = [part_view(c, by_id.get(str(c.get("part_id"))), country, soon) for c in (raw or {}).get("parts") or []]
         return [v for v in views if v and v["used"] is not None]
 
     async def get_parts(request):
@@ -247,10 +248,16 @@ def routes(ctx):
 
     async def put_settings(request):
         body = await request.json()
-        days = body.get("overdue_days")
-        if type(days) is not int or not 1 <= days <= 60:
-            raise web.HTTPBadRequest(text="overdue_days must be a whole number from 1 to 60")
-        ctx.cfg.feature("insights", DEFAULTS)["overdue_days"] = days
+        box = ctx.cfg.feature("insights", DEFAULTS)
+        limits = {"overdue_days": (1, 60), "soon_pct": (50, 95)}
+        for key, value in body.items():
+            if key not in limits:
+                raise web.HTTPBadRequest(text=f"cannot change {key!r}")
+            low, high = limits[key]
+            if type(value) is not int or not low <= value <= high:
+                raise web.HTTPBadRequest(text=f"{key} must be a whole number from {low} to {high}")
+            box[key] = value
+        cache.pop("parts", None)
         ctx.cfg.save()
         return web.json_response(ctx.cfg.feature("insights", DEFAULTS))
 

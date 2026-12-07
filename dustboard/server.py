@@ -441,8 +441,14 @@ def make_app(ctx: Context) -> web.Application:
         ok = await sn.clean_rooms(str(body.get("map") or ""), list(body.get("rooms") or []))
         return web.json_response({"ok": ok})
 
-    async def get_history(_):
+    async def get_history(request):
         try:
+            limit = max(1, min(60, int(request.query.get("limit", "0") or 0)))
+        except ValueError:
+            raise web.HTTPBadRequest(text="limit must be a number")
+        try:
+            if request.query.get("limit"):
+                return web.json_response((await sn.history_long(90))[:limit])
             return web.json_response(await sn.history())
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"History unavailable: {exc}")

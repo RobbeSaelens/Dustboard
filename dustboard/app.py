@@ -545,7 +545,8 @@ class Dustboard:
         With enough battery that means it wants to empty its bin at a dock
         that isn't there, so send it back to cleaning."""
         bat = self.state.get("batPct") or 0
-        if bat < UPSTAIRS_MIN_BATTERY:
+        floor = int(self.cfg.get("non_stop_min_battery") or UPSTAIRS_MIN_BATTERY)
+        if bat < floor:
             self.event("warn", f"Non-stop clean: going home with {bat}% battery - not interfering (it needs charge)")
             return
         if self.upstairs_interventions >= UPSTAIRS_MAX_INTERVENTIONS:

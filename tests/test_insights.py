@@ -113,3 +113,47 @@ def test_shop_links_work_in_a_browser():
     assert ins.shop_url({"sku": "../x?", "buy_url": "javascript:1"}, "x", "BE") is None
     v = ins.part_view({"part_id": 67, "counter": 10}, cat, "BE")
     assert v["sku"] == "4837322" and v["buy_url"].startswith("https://www.irobot.be/")
+
+
+def test_the_warning_threshold_is_adjustable():
+    row = {"part_id": 1, "counter": 70}
+    assert ins.part_view(row, None)["status"] == "ok"
+    assert ins.part_view(row, None, "", soon_pct=60)["status"] == "soon"
+
+
+async def test_quick_settings_bounds_and_history_limit(configured):
+    from tests.test_server import make_client
+
+    client, ctx = await make_client(configured)
+
+    class Sn:
+        connected, robot = True, object()
+
+        def __init__(self):
+            self.asked = []
+
+        async def history_long(self, days):
+            self.asked.append(days)
+            return [{"t": i} for i in range(80)]
+
+        async def history(self):
+            return [{"t": 1}]
+
+        async def stop(self):
+            pass
+
+    ctx.sn = Sn()
+    await client.post("/api/login", json={"code": "correct horse"})
+    assert (await client.put("/api/insights/settings", json={"soon_pct": 70, "overdue_days": 5})).status == 200
+    assert configured.feature("insights")["soon_pct"] == 70
+    for bad in ({"soon_pct": 10}, {"soon_pct": True}, {"overdue_days": 0}, {"nope": 1}):
+        assert (await client.put("/api/insights/settings", json=bad)).status == 400
+    assert (await client.patch("/api/config", json={"non_stop_min_battery": 30})).status == 200
+    assert configured["non_stop_min_battery"] == 30
+    for bad in (5, 99, True, "30"):
+        assert (await client.patch("/api/config", json={"non_stop_min_battery": bad})).status == 400
+    assert len(await (await client.get("/api/history?limit=45")).json()) == 45
+    assert len(await (await client.get("/api/history?limit=500")).json()) == 60                 # capped
+    assert (await client.get("/api/history?limit=abc")).status == 400
+    assert len(await (await client.get("/api/history")).json()) == 1                              # the default stays the quick call
+    await client.close()

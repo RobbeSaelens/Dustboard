@@ -397,6 +397,8 @@ svg { display: block; }
 .enter-3 { animation-delay: 120ms; }
 
 /* ---------- desktop: dashboard ---------- */
+.layout[data-page="settings"] > .main-col, .layout[data-page="settings"] > .side-col { display: none; }
+.layout[data-page="settings"] > .settings-page { display: block; }
 @media (min-width: 1024px) {
   /* a left menu, and everything fits the window: nothing scrolls except lists inside their own panel */
   .shell { max-width: none; margin: 0; padding: 0; gap: 0; height: 100vh; height: 100dvh; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
@@ -429,6 +431,9 @@ svg { display: block; }
   .layout[data-page="activity"] .stage, .layout[data-page="activity"] .controls, .layout[data-page="activity"] .side-col { display: none; }
   .layout[data-page="activity"] .main-col { grid-template-rows: minmax(0, 1fr); }
   .layout[data-page="home"] .activity { display: none; }
+  .layout[data-page="settings"] { grid-template-columns: minmax(0, 1fr); }
+  .layout[data-page="settings"] > .settings-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 28px 32px; }
+  #settingsBtn { display: none; }
   .panel.activity { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 24px 28px; }
   .activity .panel-head { display: none; }
   .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -12px; padding-right: 12px; max-width: 880px; }
@@ -444,6 +449,12 @@ svg { display: block; }
 }
 @media (max-width: 1023.98px) {
   .shell { max-width: 600px; }
+  .settings-page { padding: 20px; }
+  .sx-back { display: inline-flex; }
+  .sx-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sx-cats { display: flex; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  .sx-cat { flex: none; white-space: nowrap; }
+  .sx-body { max-width: none; overflow: visible; padding: 0; }
   .layout { display: flex; flex-direction: column; gap: 16px; }
   .main-col, .side-col { display: contents; }
   .stage { order: 1; } .controls { order: 2; } .quick { order: 3; } #roomsCard { order: 4; } #upCard { order: 5; } .panel.activity { order: 6; }
@@ -467,32 +478,61 @@ svg { display: block; }
 }
 
 /* ---------- settings dialog ---------- */
-#settings { width: min(560px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 1px solid var(--color-line-2); border-radius: var(--r-stage); background: var(--color-panel); color: var(--color-text); }
-#settings::backdrop { background: var(--color-vignette); }
-#settings .sx-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 16px; background: var(--color-panel); border-bottom: 1px solid var(--color-line); }
-#settings h2 { margin: 0; font-size: 18px; font-weight: 500; }
-#settings .sx-body { padding: 8px 24px 24px; }
-#settings section { padding: 20px 0; border-bottom: 1px solid var(--color-line); }
-#settings section:last-child { border-bottom: 0; }
-#settings [hidden] { display: none !important; }
-#settings h3 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
-#settings p { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; text-wrap: pretty; }
-#settings .sx-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
-#settings .sx-field { display: grid; gap: 8px; margin: 0 0 12px; }
-#settings .sx-field label { font-size: 13px; color: var(--color-text-2); }
-#settings input[type=text], #settings input[type=password], #settings select, #settings textarea { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: inherit; }
-#settings textarea { height: 120px; padding: 8px 12px; font: 12px/1.4 var(--font-figure); resize: vertical; }
-#settings .sx-check { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
-#settings .sx-check input { margin-top: 4px; accent-color: var(--color-accent); }
-#settings .sx-btn { height: 38px; padding: 0 16px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-raised); color: var(--color-text); font: 500 14px var(--font-ui); cursor: pointer; transition: background var(--dur-micro) var(--ease); }
-#settings .sx-btn:hover:not(:disabled) { background: var(--color-raised-2); }
-#settings .sx-btn:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
-#settings .sx-btn { white-space: nowrap; }
-#settings .sx-btn.danger { color: var(--color-bad-text); border-color: var(--color-bad-line); background: var(--color-bad-soft); }
-#settings .sx-msg { min-height: 18px; margin: 0; font-size: 13px; color: var(--color-bad-text); }
-#settings .sx-msg.ok { color: var(--color-good); }
-#settings .sx-facts { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
-#settings .sx-facts b { color: var(--color-text); font-weight: 500; }
+.settings-page { display: none; }
+.sx-head { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; }
+.sx-head h2 { margin: 0; font-size: 22px; font-weight: 500; }
+.sx-back { display: none; }
+.sx-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; flex: 1 1 auto; min-height: 0; }
+.sx-cats { display: grid; gap: 4px; align-content: start; }
+.sx-cat { height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-2); font: 14px var(--font-ui); text-align: left; cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
+.sx-cat:hover { color: var(--color-text); background: var(--color-raised); }
+.sx-cat[aria-current="true"] { color: var(--color-text); background: var(--color-raised-2); }
+.sx-body { overflow-y: auto; min-height: 0; max-width: 720px; padding: 0 12px 8px 0; }
+.sx-body > section { padding: 20px 0 24px; border-bottom: 1px solid var(--color-line); }
+.sx-body > section:first-child { padding-top: 0; }
+.sx-body > section:last-child { border-bottom: 0; }
+.sx section { padding: 20px 0; border-bottom: 1px solid var(--color-line); }
+.qs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid var(--color-line); }
+.qs[hidden] { display: none; }
+.qs-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-2); }
+.qs-item .seg button { height: 28px; padding: 0 12px; font-size: 13px; }
+.qs-item input[type=text], .qs-item select { height: 32px; width: 88px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: 13px var(--font-ui); }
+.qs-item select { width: auto; max-width: 150px; }
+.qs-item .sx-btn { height: 32px; padding: 0 12px; font-size: 13px; }
+.qs-msg { font-size: 13px; color: var(--color-muted); }
+#log[data-filter="warn"] li:not(:has(.lv-warn, .lv-bad)), #log[data-filter="bad"] li:not(:has(.lv-bad)) { display: none; }
+#hist[data-res="ok"] li.row[data-ok="0"], #hist[data-res="bad"] li.row[data-ok="1"] { display: none; }
+#hist[data-by="App"] li.row:not([data-by="App"]), #hist[data-by="Schedule"] li.row:not([data-by="Schedule"]), #hist[data-by="On the robot"] li.row:not([data-by="On the robot"]) { display: none; }
+.sx [hidden] { display: none !important; }
+.sx h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.sx p { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; text-wrap: pretty; }
+.sx .sx-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.sx .sx-field { display: grid; gap: 8px; margin: 0 0 12px; }
+.sx .sx-field label { font-size: 13px; color: var(--color-text-2); }
+.sx input[type=text], .sx input[type=password], .sx select, .sx textarea { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: inherit; }
+.sx textarea { height: 120px; padding: 8px 12px; font: 12px/1.4 var(--font-figure); resize: vertical; }
+.sx .sx-check { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
+.sx .sx-check input { margin-top: 4px; accent-color: var(--color-accent); }
+.sx .sx-btn { height: 38px; padding: 0 16px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-raised); color: var(--color-text); font: 500 14px var(--font-ui); cursor: pointer; transition: background var(--dur-micro) var(--ease); }
+.sx .sx-btn:hover:not(:disabled) { background: var(--color-raised-2); }
+.sx .sx-btn:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
+.sx .sx-btn { white-space: nowrap; }
+.sx .sx-btn.danger { color: var(--color-bad-text); border-color: var(--color-bad-line); background: var(--color-bad-soft); }
+.sx .sx-msg { min-height: 18px; margin: 0; font-size: 13px; color: var(--color-bad-text); }
+.sx .sx-msg.ok { color: var(--color-good); }
+.sx .sx-facts { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
+.sx .sx-facts b { color: var(--color-text); font-weight: 500; }
+/* phone overrides for the settings page and the right-column card; these come last so they win over the base rules above */
+@media (max-width: 1023.98px) {
+  .settings-page { padding: 20px; }
+  .sx-back { display: inline-flex; }
+  .sx-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sx-cats { display: flex; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  .sx-cat { flex: none; white-space: nowrap; }
+  .sx-body { max-width: none; overflow: visible; padding: 0; }
+  .panel.today { order: 6; }
+  .panel.activity { order: 7; }
+}
 </style>
 </head>
 <body>
@@ -667,12 +707,13 @@ svg { display: block; }
       </section>
 
     </aside>
-  </div>
-</div>
-<dialog id="settings" aria-labelledby="sxTitle">
-  <div class="sx-head"><h2 id="sxTitle">Settings</h2><button class="sx-btn" id="sxClose" type="button">Close</button></div>
-  <div class="sx-body">
-    <section id="sxConn">
+
+    <section class="panel settings-page sx" id="settingsPage" aria-labelledby="sxTitle">
+      <header class="sx-head"><button class="linkbtn sx-back" id="sxBack" type="button">&larr; Dashboard</button><h2 id="sxTitle">Settings</h2></header>
+      <div class="sx-layout">
+        <nav class="sx-cats" id="sxCats" aria-label="Settings sections"></nav>
+        <div class="sx-body" id="sxBody">
+    <section id="sxConn" data-cat="general">
       <h3>Connection</h3>
       <p class="sx-facts" id="sxWho"></p>
       <div class="sx-row"><button class="sx-btn" id="sxPwToggle" type="button">Update iRobot password</button></div>
@@ -683,7 +724,7 @@ svg { display: block; }
       </form>
       <p class="sx-msg" id="sxConnMsg" role="alert"></p>
     </section>
-    <section>
+    <section data-cat="general">
       <h3>Access</h3>
       <form id="sxAccessForm">
         <div class="sx-field"><label for="sxCur">Current access code</label><input id="sxCur" type="password" autocomplete="current-password" required></div>
@@ -694,7 +735,7 @@ svg { display: block; }
       <label class="sx-check"><input type="checkbox" id="sxLan"><span>Let other devices on my network open Dustboard (phones, tablets). Takes effect after you restart Dustboard.</span></label>
       <p class="sx-msg" id="sxAccessMsg" role="alert"></p>
     </section>
-    <section>
+    <section data-cat="notify">
       <h3>Notifications</h3>
       <p id="sxBrowserNote"></p>
       <label class="sx-check"><input type="checkbox" id="sxDesk"><span id="sxDeskLbl">Desktop notifications from this computer</span></label>
@@ -702,7 +743,7 @@ svg { display: block; }
       <div class="sx-row"><button class="sx-btn" id="sxNotifSave" type="button">Save</button><button class="sx-btn" id="sxNotifTest" type="button">Send a test</button></div>
       <p class="sx-msg" id="sxNotifMsg" role="alert"></p>
     </section>
-    <section>
+    <section data-cat="robot">
       <h3>Robot</h3>
       <p>Empty bin cleans one small room next to the base so the robot returns and the base can empty. Pick the room closest to the base.</p>
       <div class="sx-field"><label for="sxMap">Map</label><select id="sxMap"></select></div>
@@ -710,15 +751,14 @@ svg { display: block; }
       <div class="sx-row"><button class="sx-btn" id="sxRoomSave" type="button">Save room</button></div>
       <p class="sx-msg" id="sxRobotMsg" role="alert"></p>
     </section>
-    <div id="sxExtra"></div>
-    <section>
+    <section data-cat="about">
       <h3>About</h3>
       <p class="sx-facts" id="sxVersion"></p>
       <p>Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk. The diagnostics below hide your email, robot id and codes, so they are safe to paste in a bug report.</p>
       <div class="sx-field"><textarea id="sxDiag" readonly aria-label="Diagnostics"></textarea></div>
       <div class="sx-row"><button class="sx-btn" id="sxCopy" type="button">Copy diagnostics</button></div>
     </section>
-    <section>
+    <section data-cat="about">
       <h3>Reset</h3>
       <p>Signs out of iRobot, deletes the saved password and returns Dustboard to first-run setup.</p>
       <form class="sx-field" id="sxForgetForm">
@@ -728,8 +768,12 @@ svg { display: block; }
       </form>
       <p class="sx-msg" id="sxForgetMsg" role="alert"></p>
     </section>
+
+        </div>
+      </div>
+    </section>
   </div>
-</dialog>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/dust.js"></script>
@@ -933,11 +977,12 @@ svg { display: block; }
   let histLoaded = 0, tab = "log", lastIdle = false;
   const dayFmt = t => { const d = new Date(t * 1000), n = new Date();
     return d.toDateString() === n.toDateString() ? fmtTime(t) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+  let histLimit = 0;
   async function loadHistory(force) {
     if (!force && Date.now() - histLoaded < 20000) return;
     histLoaded = Date.now();
     try {
-      const rows = await api("history");
+      const rows = await api("history" + (histLimit ? `?limit=${histLimit}` : ""));
       const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
       const dayLabel = t => { const d = new Date(t * 1000), k = d.toDateString();
         return k === today ? "Today" : k === yest ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }); };
@@ -946,7 +991,7 @@ svg { display: block; }
         const d = dayLabel(h.t);
         if (d !== last) { html += `<li class="day-h">${esc(d)}</li>`; last = d; }
         const cls = h.ok ? "" : h.result === "Cancelled" ? "warn" : "bad";
-        html += `<li class="row"><time class="num">${esc(fmtTime(h.t))}</time><span class="what"><b>${esc(h.what)}</b>` +
+        html += `<li class="row" data-ok="${h.ok ? 1 : 0}" data-by="${esc(h.by)}"><time class="num">${esc(fmtTime(h.t))}</time><span class="what"><b>${esc(h.what)}</b>` +
           `<span class="sub"><span class="st ${cls}">${esc(h.result)}</span> · ${esc(h.by)} · ${h.min ?? 0} min</span></span>` +
           `<span class="meta num">${h.sqm} m²</span></li>`;
       }
@@ -1098,6 +1143,7 @@ svg { display: block; }
     opts: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
     stats: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
     care: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
+    settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const navEl = id => document.querySelector(`#sideNav [data-nav="${id}"]`);
   function addNav(id, label, beforeId) {
@@ -1108,12 +1154,13 @@ svg { display: block; }
     $("sideNav").insertBefore(b, ref || null);
   }
   function showPage(name) {
-    $("layout").dataset.page = name === "home" ? "home" : "activity";
-    if (name !== "home") showTab(name);
+    $("layout").dataset.page = name === "home" ? "home" : name === "settings" ? "settings" : "activity";
+    if (name === "settings") openSettings();
+    else if (name !== "home") showTab(name);
     document.querySelectorAll("#sideNav .navitem").forEach(b => b.toggleAttribute("aria-current", b.dataset.nav === name));
     document.querySelectorAll("#sideNav .navitem").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   }
-  [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"]].forEach(([id, label]) => addNav(id, label));
+  [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"], ["settings", "Settings"]].forEach(([id, label]) => addNav(id, label));
   $("sideNav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
   navEl("home").setAttribute("aria-current", "page");
   function showTab(name) {
@@ -1305,8 +1352,20 @@ svg { display: block; }
   // ---------- settings dialog ----------
   const sx = { cfg: null };
   const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
+  const SX_CATS = [["general", "General"], ["notify", "Notifications"], ["robot", "Robot"], ["connect", "Integrations"], ["about", "About"]];
+  const CAT_OF = { "Maps": "general", "Notification events": "notify", "Robot quiet hours": "robot", "Rooms": "robot", "Quick clean presets": "robot",
+                   "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Assistant": "connect", "Install as an app and push": "connect" };
+  let sxCat = "general";
+  function showCat(cat) {
+    sxCat = cat;
+    $("sxCats").innerHTML = SX_CATS.map(([id, label]) => `<button type="button" class="sx-cat" data-cat="${id}" aria-current="${id === cat}">${esc(label)}</button>`).join("");
+    $("sxBody").querySelectorAll(":scope > section").forEach(sec => { sec.hidden = sec.dataset.cat !== cat; });
+    $("sxBody").scrollTop = 0;
+  }
+  $("sxCats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) showCat(b.dataset.cat); });
+  $("sxBack").addEventListener("click", () => showPage("home"));
   async function openSettings() {
-    $("settings").showModal();
+    showCat(sxCat);
     settingsOpeners.forEach(f => { try { f(); } catch (_) {} });
     ["sxConnMsg", "sxAccessMsg", "sxNotifMsg", "sxRobotMsg", "sxForgetMsg"].forEach(i => say(i, ""));
     try {
@@ -1337,9 +1396,7 @@ svg { display: block; }
     try { const r = await api("config", body, "PATCH"); sx.cfg.config = r.config; say(msgId, okText, true); return r; }
     catch (e) { say(msgId, e.message); }
   };
-  $("settingsBtn").addEventListener("click", openSettings);
-  $("sxClose").addEventListener("click", () => $("settings").close());
-  $("settings").addEventListener("click", e => { if (e.target === $("settings")) $("settings").close(); });
+  $("settingsBtn").addEventListener("click", () => showPage("settings"));
   $("sxMap").addEventListener("change", () => fillRooms());
   $("sxPwToggle").addEventListener("click", () => { $("sxPwForm").hidden = !$("sxPwForm").hidden; $("sxPw").focus(); });
   $("sxPwForm").addEventListener("submit", async e => {
@@ -1376,6 +1433,13 @@ svg { display: block; }
     onEvent(fn) { eventListeners.push(fn); },
     // Called after the floor plan is drawn: fn(svg, frame, mapId). frame.fx(x) / frame.fy(y) turn robot metres into svg pixels.
     onMapRender(fn) { mapListeners.push(fn); },
+    // A strip of quick settings at the top of a page (a tab): Dustboard.addQuick("log", element)
+    addQuick(tabId, el) {
+      const first = $(TABS[tabId][0]); if (!first) return;
+      el.id = el.id || "qs-" + tabId; el.classList.add("qs", "sx"); el.hidden = tabId !== tab;
+      first.parentNode.insertBefore(el, first); TABS[tabId].unshift(el.id);
+    },
+    setHistoryLimit(n) { histLimit = n; loadHistory(true); },
     get mapId() { return selMap; },
     addTab(id, label, el, onShow) {
       addNav(id, label, "opts");
@@ -1387,7 +1451,7 @@ svg { display: block; }
     },
     addSettingsSection(title, el, onOpen) {
       const sec = document.createElement("section"), h = document.createElement("h3");
-      h.textContent = title; sec.append(h, el); $("sxExtra").appendChild(sec);
+      h.textContent = title; sec.append(h, el); sec.dataset.cat = CAT_OF[title] || "general"; sec.hidden = sec.dataset.cat !== sxCat; $("sxBody").appendChild(sec);
       if (onOpen) settingsOpeners.push(onOpen);
     },
     // where: "main" (end of the wide column), "side-top" (above Rooms), "side-bottom" (end of the right column), anything else (below Rooms)

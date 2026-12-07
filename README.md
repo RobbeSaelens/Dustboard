@@ -82,14 +82,18 @@ account at a time: a second copy kicks the first one offline.
 
 ## Settings
 
-The **Settings** button (top right) holds everything that used to be a hand-edited file:
+**Settings** is its own page (left menu, or the Settings button on a phone), sorted into five groups:
 
-- **Connection**: who you are signed in as, update the iRobot password (for example after changing it in the iRobot app).
-- **Access**: change the access code (signs out every other device), sign out this device, allow other devices on your network.
-- **Notifications**: desktop notifications (macOS or Linux, when available), phone push with ntfy, and a test button.
-- **Robot**: the room used by the Empty bin button.
-- **About**: version and a diagnostics block that hides your email, robot id and codes, for bug reports.
-- **Reset**: forget the robot and password and return to first-run setup.
+- **General:** connection (update the iRobot password), access code and network access, maps (rename).
+- **Notifications:** desktop and ntfy, plus which events notify, quiet hours, Telegram and Discord.
+- **Robot:** the Empty bin room, the robot's own quiet hours, the overdue-rooms threshold, quick-clean presets.
+- **Integrations:** assistant, webhook, Home Assistant / MQTT, install as an app and push.
+- **About:** version, diagnostics (hides your email, robot id and codes), and **Reset** (forget the robot, back to setup).
+
+Each page in the left menu also has a row of **quick settings** at the top, so you do not have to open Settings:
+Log (filter by level, desktop alerts, "tell me when a clean ends / it is stuck"), History (last 15 or 45 cleans, filter by result
+and by who started it), Schedule (the robot's quiet hours), Stats (period, overdue threshold), Care (when to flag a part as
+worn) and Options (Empty bin room, battery level below which non-stop clean lets the robot go home to charge).
 
 ## Features
 

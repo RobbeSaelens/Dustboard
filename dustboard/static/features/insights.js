@@ -103,13 +103,14 @@
 
   // ---------- Stats tab ----------
   const stats = document.createElement("div"); stats.className = "pane";
-  D.addTab("stats", "Stats", stats, async () => {
+  let statsDays = 30;
+  async function loadStats() {
     stats.innerHTML = '<p class="hint">Loading</p>';
     try {
-      const s = await api("stats?days=30");
+      const s = await api(`stats?days=${statsDays}`);
       const max = Math.max(1, ...s.weeks.map(w => w.sqm));
       stats.innerHTML =
-        `<div class="tiles"><div class="tile"><b>${s.finished}</b><span>finished cleans, 30 days</span></div>` +
+        `<div class="tiles"><div class="tile"><b>${s.finished}</b><span>finished cleans, ${statsDays} days</span></div>` +
         `<div class="tile"><b>${s.success_pct == null ? "–" : s.success_pct + "%"}</b><span>of runs finished</span></div>` +
         `<div class="tile"><b>${Math.round(s.sqm)}</b><span>m² cleaned</span></div><div class="tile"><b>${s.hours}</b><span>hours cleaning</span></div></div>` +
         `<p class="sub-h">Area per week</p><div class="bars" role="img" aria-label="Area cleaned per week">${s.weeks.map(w => `<i style="height:${Math.round(100 * w.sqm / max)}%" title="${esc(w.week)}: ${w.sqm} m², ${w.cleans} cleans"></i>`).join("")}</div>` +
@@ -117,6 +118,20 @@
         `<p class="sub-h">Started by</p><ul class="kv">${Object.entries(s.by).map(([k, v]) => `<li>${esc(k)}<b>${v}</b></li>`).join("") || "<li>No runs yet</li>"}</ul>` +
         (s.stuck_rooms.length ? `<p class="sub-h">Gets stuck most in</p><ul class="kv">${s.stuck_rooms.map(r => `<li>${esc(r.name)}<b>${r.count}×</b></li>`).join("")}</ul>` : "");
     } catch (e) { stats.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+  }
+  D.addTab("stats", "Stats", stats, loadStats);
+  const statsQs = document.createElement("div");
+  statsQs.innerHTML = `<div class="qs-item">Period <div class="seg" role="radiogroup" aria-label="Period"><button type="button" role="radio" aria-checked="false" data-v="7">7 days</button><button type="button" role="radio" aria-checked="true" data-v="30">30 days</button><button type="button" role="radio" aria-checked="false" data-v="90">90 days</button></div></div>
+    <div class="qs-item">A room is overdue after <input id="qsOverdue" type="text" inputmode="numeric" aria-label="Days">days<button class="sx-btn" type="button" id="qsOverdueSave">Save</button><span class="qs-msg" id="qsOverdueMsg" role="status"></span></div>`;
+  D.addQuick("stats", statsQs);
+  statsQs.addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    statsQs.querySelectorAll("button[data-v]").forEach(x => x.setAttribute("aria-checked", String(x === b))); statsDays = Number(b.dataset.v); loadStats();
+  });
+  (async () => { try { $("qsOverdue").value = (await api("insights/settings")).overdue_days; } catch (_) { /* shown empty */ } })();
+  $("qsOverdueSave").addEventListener("click", async () => {
+    const m = $("qsOverdueMsg");
+    try { await api("insights/settings", { overdue_days: Number($("qsOverdue").value) }, "PUT"); m.textContent = "Saved"; loadFresh(true); } catch (e) { m.textContent = e.message; }
   });
 
   // ---------- Care tab ----------
@@ -141,6 +156,15 @@
     loadCare();
   });
   D.addTab("care", "Care", care, loadCare);
+  const careQs = document.createElement("div");
+  careQs.innerHTML = `<div class="qs-item">Flag a part as worn at <input id="qsSoon" type="text" inputmode="numeric" aria-label="Percent used">% used<button class="sx-btn" type="button" id="qsSoonSave">Save</button><span class="qs-msg" id="qsSoonMsg" role="status"></span></div>`;
+  D.addQuick("care", careQs);
+  (async () => { try { $("qsSoon").value = (await api("insights/settings")).soon_pct; } catch (_) { /* shown empty */ } })();
+  $("qsSoonSave").addEventListener("click", async () => {
+    const m = $("qsSoonMsg");
+    try { await api("insights/settings", { soon_pct: Number($("qsSoon").value) }, "PUT"); m.textContent = "Saved"; loadCare(); } catch (e) { m.textContent = e.message; }
+  });
+
 
   // ---------- Settings: overdue threshold ----------
   const box = document.createElement("div");
