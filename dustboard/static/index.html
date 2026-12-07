@@ -182,7 +182,7 @@ svg { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .stage-foot { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: 20px; display: grid; gap: 12px; pointer-events: none; }
-.stage-foot .chip, .stage-foot .seg { justify-self: start; pointer-events: auto; }
+.stage-foot .chip, .stage-foot .seg, .stage-foot .linkbtn { justify-self: start; pointer-events: auto; }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px;
   border-radius: 8px; font-size: 13px; background: var(--color-chip); border: 1px solid var(--color-line);
@@ -275,6 +275,7 @@ svg { display: block; }
 .room-tools input::placeholder { color: var(--color-muted); }
 .room-tools .linkbtn { height: 32px; }
 .mapsel { max-width: 150px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-sunk); color: var(--color-text); font: inherit; font-size: 13px; }
+.stage:not([data-view="map"]) #mapRotate { display: none; }
 .mapsel[hidden], .room-tools[hidden], .seg[hidden] { display: none; }
 .room {
   font: inherit; font-size: 14px; color: var(--color-text-2); display: inline-flex; align-items: center; gap: 8px;
@@ -553,6 +554,7 @@ svg { display: block; }
             <button type="button" role="tab" aria-selected="true" data-view="robot">Robot</button>
             <button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
           </div>
+          <button type="button" class="linkbtn" id="mapRotate" title="Turn the floor plan a quarter turn (only changes this view)">Rotate</button>
           <dl class="facts" id="facts"></dl>
           <div class="chip alarm" id="alert" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
@@ -1240,7 +1242,7 @@ svg { display: block; }
     const pad = 12, sc = Math.min((W - 2 * pad) / (maxx - minx), (H - 2 * pad) / (maxy - miny));
     const ox = (W - (maxx - minx) * sc) / 2, oy = (H - (maxy - miny) * sc) / 2;
     const fx = x => ox + (x - minx) * sc, fy = y => oy + (maxy - y) * sc;
-    mapFrame = { fx, fy, minx, maxx, miny, maxy };
+    mapFrame = { fx, fy, minx, maxx, miny, maxy, W, H, pad, w: (maxx - minx) * sc, h: (maxy - miny) * sc };
     const shapes = g.rooms.map((r, ri) => `<path class="room-shape c${ri % 5 + 1}${r.id && selRooms.has(r.id) ? " sel" : ""}" data-room="${esc(r.id ?? "")}" d="` +
       softPath(r.poly.map(([x, y]) => [fx(x), fy(y)])) + '"/>').join("");
     const fs = Math.max(9, Math.min(12, sc * 0.4));
@@ -1249,11 +1251,28 @@ svg { display: block; }
       const name = r.name.length > fit ? r.name.slice(0, fit - 1).trimEnd() + "…" : r.name;
       return `<text class="room-label" style="font-size:${fs.toFixed(1)}px" x="${sp.x.toFixed(1)}" y="${(sp.y + fs * 0.35).toFixed(1)}">${esc(name)}</text>`; }).join("");
     const dock = g.dock ? `<circle class="dock-mark" cx="${fx(g.dock.x).toFixed(1)}" cy="${fy(g.dock.y).toFixed(1)}" r="6"/>` : "";
-    svg.innerHTML = shapes + labels + dock + '<polyline class="trail" id="trail" points=""/>' +
-      '<g id="bot" style="opacity:0"><circle class="bot" r="7"/><path class="bot-dir" d="M0 0 L12 0"/></g>';
+    svg.innerHTML = '<g id="mapRot">' + shapes + labels + dock + '<polyline class="trail" id="trail" points=""/>' +
+      '<g id="bot" style="opacity:0"><circle class="bot" r="7"/><path class="bot-dir" d="M0 0 L12 0"/></g></g>';
+    applyRot();
     placeBot();
     mapListeners.forEach(f => { try { f($("mapSvg"), mapFrame, selMap); } catch (_) {} });
   }
+  // Rotating the floor plan is only a view setting, kept in this browser per map. Nothing is sent to iRobot.
+  const ROT_KEY = "dustboardMapRot";
+  const rotOf = id => { try { return (JSON.parse(localStorage.getItem(ROT_KEY) || "{}"))[id] || 0; } catch (_) { return 0; } };
+  function applyRot() {
+    const g = $("mapRot"), f = mapFrame; if (!g || !f) return;
+    const deg = rotOf(selMap), turned = deg === 90 || deg === 270, cx = f.W / 2, cy = f.H / 2;
+    const k = turned ? Math.min((f.W - 2 * f.pad) / f.h, (f.H - 2 * f.pad) / f.w, 1.6) : 1;
+    g.setAttribute("transform", deg ? `translate(${cx} ${cy}) scale(${k.toFixed(3)}) rotate(${deg}) translate(${-cx} ${-cy})` : "");
+    g.querySelectorAll(".room-label").forEach(t => t.setAttribute("transform", deg ? `rotate(${-deg} ${t.getAttribute("x")} ${t.getAttribute("y")})` : ""));
+  }
+  $("mapRotate").addEventListener("click", () => {
+    let all = {}; try { all = JSON.parse(localStorage.getItem(ROT_KEY) || "{}"); } catch (_) { /* start fresh */ }
+    all[selMap] = ((all[selMap] || 0) + 90) % 360;
+    try { localStorage.setItem(ROT_KEY, JSON.stringify(all)); } catch (_) { /* private mode: rotation just will not stick */ }
+    applyRot();
+  });
   function placeBot() {
     const bot = $("bot"); if (!bot || !mapFrame) return;
     const f = mapFrame, p = livePos;

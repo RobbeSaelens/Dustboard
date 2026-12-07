@@ -67,7 +67,7 @@
     g.setAttribute("pointer-events", "none");
     // Above the rooms, below the labels (and the dock mark), so clicking a room still reaches it.
     const before = svg.querySelector(".room-label") || svg.querySelector(".dock-mark") || svg.querySelector("#trail");
-    svg.insertBefore(g, before);
+    before.parentNode.insertBefore(g, before);      // inside the rotatable group when there is one
     return g;
   }
 
