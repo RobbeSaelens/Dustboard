@@ -3,6 +3,14 @@
 Status today: built and tested for one robot (iRobot Prime/V4, SKU Y351040) on one Mac. Setup is a
 terminal script, config is a hand-edited JSON file, and a few personal defaults are baked in.
 
+## Progress
+
+**v0.1 built** (Phases 0, 1, the Connection/Access/Notifications/Robot parts of Phase 2, the default-bind and cookie-login
+parts of Phase 5, and Docker, pipx and CI from Phase 6). Not yet done: capability-driven UI beyond the Prime check (Phase 3),
+multiple robots (Phase 4), Classic read-only mode, display settings and translations, PyPI and GHCR publishing, and a
+Docker run against a real account. Wizard sign-in with a real iRobot account has only been covered by tests with a fake
+login, so it is the first thing to try on a clean install.
+
 ## 1. Audit: what is single-user today
 
 | Area | Today | Problem for other users |
