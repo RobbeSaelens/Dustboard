@@ -125,6 +125,13 @@ svg { display: block; }
 .conn i.on { background: var(--color-good); }
 .conn i.bad { background: var(--color-bad); }
 
+.sidenav { display: none; }
+.navitem { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-2); font: 14px var(--font-ui); text-align: left; cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
+.navitem svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.navitem:hover { color: var(--color-text); background: var(--color-raised); }
+.navitem[aria-current="page"] { color: var(--color-text); background: var(--color-raised-2); }
+.navitem[aria-current="page"] svg { color: var(--color-accent); }
+
 .layout { display: grid; gap: 16px; }
 .main-col, .side-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
 
@@ -391,30 +398,48 @@ svg { display: block; }
 
 /* ---------- desktop: dashboard ---------- */
 @media (min-width: 1024px) {
-  .shell { padding: 24px 32px 32px; gap: 24px; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr; }
-  .layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
-  .main-col { grid-template-rows: auto auto auto; }
-  .stage { height: clamp(300px, 38vh, 380px); }
+  /* a left menu, and everything fits the window: nothing scrolls except lists inside their own panel */
+  .shell { max-width: none; margin: 0; padding: 0; gap: 0; height: 100vh; height: 100dvh; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .topbar { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 24px; min-height: 0; padding: 24px 16px 20px; border-right: 1px solid var(--color-line); overflow-y: auto; }
+  .brand { padding: 0 8px; }
+  .sidenav { display: grid; gap: 4px; align-content: start; }
+  .top-right { margin-top: auto; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 4px; }
+  .top-right .conn { padding: 0 8px 8px; }
+  .top-right .linkbtn { justify-content: flex-start; text-align: left; }
+  .layout { height: 100%; min-height: 0; padding: 24px 32px 28px; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; }
+  .main-col, .side-col { min-height: 0; }
+  .main-col { grid-template-rows: minmax(0, 1fr) auto; }
+  .stage { height: auto; min-height: 0; }
   .readout { top: 28px; left: 32px; right: 32px; }
-  .phase { font-size: 32px; letter-spacing: -0.02em; }
+  .phase { font-size: 34px; letter-spacing: -0.02em; }
   .phase-sub { font-size: 15px; margin-top: 8px; }
-  .batt-fig { font-size: 40px; }
+  .batt-fig { font-size: 42px; }
   .stage-foot { left: 32px; right: 32px; bottom: 24px; }
   .rig { transform: scale(0.95); }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--color-panel);
               border: 1px solid var(--color-line); border-radius: var(--r-panel); }
   .controls .btn.danger { margin-left: auto; }
-  /* the activity panel gets the wide column: tabs, history and schedules need room */
-  .panel.activity { display: flex; flex-direction: column; height: clamp(380px, 56vh, 680px); }
-  .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -8px; padding-right: 8px; }
+  .side-col { display: flex; flex-direction: column; overflow: hidden; }
+  .side-col > .panel { flex: none; }
+  #roomsCard { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #roomsCard .rooms { flex: 0 1 auto; max-height: none; min-height: 60px; align-content: start; }
+  /* pages: the dashboard, or one activity section that takes the whole area */
+  .layout[data-page="activity"] { grid-template-columns: minmax(0, 1fr); }
+  .layout[data-page="activity"] .stage, .layout[data-page="activity"] .controls, .layout[data-page="activity"] .side-col { display: none; }
+  .layout[data-page="activity"] .main-col { grid-template-rows: minmax(0, 1fr); }
+  .layout[data-page="home"] .activity { display: none; }
+  .panel.activity { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 24px 28px; }
+  .activity .panel-head { display: none; }
+  .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -12px; padding-right: 12px; max-width: 880px; }
 }
+@media (min-width: 1024px) and (min-height: 860px) { .rig { transform: scale(1.1); } }
+@media (min-width: 1024px) and (min-height: 1000px) { .rig { transform: scale(1.25); } }
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .layout { grid-template-columns: minmax(0, 1fr) 320px; }
   .controls .btn { padding: 0 12px; }
 }
 @media (min-width: 1440px) {
   .layout { grid-template-columns: minmax(0, 1fr) 400px; }
-  .rig { transform: scale(1.05); }
 }
 @media (max-width: 1023.98px) {
   .shell { max-width: 600px; }
@@ -443,24 +468,25 @@ svg { display: block; }
 /* ---------- settings dialog ---------- */
 #settings { width: min(560px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 1px solid var(--color-line-2); border-radius: var(--r-stage); background: var(--color-panel); color: var(--color-text); }
 #settings::backdrop { background: var(--color-vignette); }
-#settings .sx-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 14px; background: var(--color-panel); border-bottom: 1px solid var(--color-line); }
+#settings .sx-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 16px; background: var(--color-panel); border-bottom: 1px solid var(--color-line); }
 #settings h2 { margin: 0; font-size: 18px; font-weight: 500; }
-#settings .sx-body { padding: 6px 22px 22px; }
-#settings section { padding: 18px 0; border-bottom: 1px solid var(--color-line); }
+#settings .sx-body { padding: 8px 24px 24px; }
+#settings section { padding: 20px 0; border-bottom: 1px solid var(--color-line); }
 #settings section:last-child { border-bottom: 0; }
 #settings [hidden] { display: none !important; }
 #settings h3 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
 #settings p { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; text-wrap: pretty; }
 #settings .sx-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
-#settings .sx-field { display: grid; gap: 6px; margin: 0 0 12px; }
+#settings .sx-field { display: grid; gap: 8px; margin: 0 0 12px; }
 #settings .sx-field label { font-size: 13px; color: var(--color-text-2); }
 #settings input[type=text], #settings input[type=password], #settings select, #settings textarea { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: inherit; }
 #settings textarea { height: 120px; padding: 8px 12px; font: 12px/1.4 var(--font-figure); resize: vertical; }
-#settings .sx-check { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
+#settings .sx-check { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
 #settings .sx-check input { margin-top: 4px; accent-color: var(--color-accent); }
 #settings .sx-btn { height: 38px; padding: 0 16px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-raised); color: var(--color-text); font: 500 14px var(--font-ui); cursor: pointer; transition: background var(--dur-micro) var(--ease); }
 #settings .sx-btn:hover:not(:disabled) { background: var(--color-raised-2); }
 #settings .sx-btn:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
+#settings .sx-btn { white-space: nowrap; }
 #settings .sx-btn.danger { color: var(--color-bad-text); border-color: var(--color-bad-line); background: var(--color-bad-soft); }
 #settings .sx-msg { min-height: 18px; margin: 0; font-size: 13px; color: var(--color-bad-text); }
 #settings .sx-msg.ok { color: var(--color-good); }
@@ -482,6 +508,7 @@ svg { display: block; }
       </svg>
       <h1 id="name">Dustboard</h1>
     </div>
+    <nav class="sidenav" id="sideNav" aria-label="Sections"></nav>
     <div class="top-right">
       <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
       <button class="linkbtn" id="notifBtn" type="button">Enable notifications</button>
@@ -489,7 +516,7 @@ svg { display: block; }
     </div>
   </header>
 
-  <div class="layout">
+  <div class="layout" id="layout" data-page="home">
     <div class="main-col">
       <section class="stage enter" id="stage" data-mode="away" aria-label="Robot status">
         <canvas id="dust" aria-hidden="true"></canvas>
@@ -1061,6 +1088,33 @@ svg { display: block; }
   // Tabs: name -> ids of the elements shown with it. Features add their own through Dustboard.addTab.
   const TABS = { log: ["log"], hist: ["hist", "histSum"], sched: ["sched"], opts: ["opts"] };
   const tabShow = {};
+  // left menu (desktop): Dashboard plus one entry per tab, features add theirs through Dustboard.addTab
+  const NAV_ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    log: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    sched: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    opts: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+    stats: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    care: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
+  };
+  const navEl = id => document.querySelector(`#sideNav [data-nav="${id}"]`);
+  function addNav(id, label, beforeId) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "navitem"; b.dataset.nav = id;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>'}</svg><span>${esc(label)}</span>`;
+    const ref = beforeId && navEl(beforeId);
+    $("sideNav").insertBefore(b, ref || null);
+  }
+  function showPage(name) {
+    $("layout").dataset.page = name === "home" ? "home" : "activity";
+    if (name !== "home") showTab(name);
+    document.querySelectorAll("#sideNav .navitem").forEach(b => b.toggleAttribute("aria-current", b.dataset.nav === name));
+    document.querySelectorAll("#sideNav .navitem").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  }
+  [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"]].forEach(([id, label]) => addNav(id, label));
+  $("sideNav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
+  navEl("home").setAttribute("aria-current", "page");
   function showTab(name) {
     tab = name;
     $("logTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === name)));
@@ -1323,6 +1377,7 @@ svg { display: block; }
     onMapRender(fn) { mapListeners.push(fn); },
     get mapId() { return selMap; },
     addTab(id, label, el, onShow) {
+      addNav(id, label, "opts");
       const btn = document.createElement("button");
       btn.type = "button"; btn.setAttribute("role", "tab"); btn.setAttribute("aria-selected", "false"); btn.dataset.tab = id; btn.textContent = label;
       $("logTabs").appendChild(btn);
