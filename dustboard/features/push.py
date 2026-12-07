@@ -165,8 +165,8 @@ def on_robot(ctx, sn) -> None:
         return
 
     def listener(kind: str, data: Any) -> None:
-        gate = getattr(sn, "notify_gate", None)
-        if gate is not None and isinstance(data, dict) and not gate(data):
+        allows = getattr(sn, "_gate_allows", None)
+        if allows is not None and kind == "event" and isinstance(data, dict) and not allows(data):
             return                                      # same quiet hours and event switches as the other channels
         if kind == "event" and isinstance(data, dict) and data.get("notify") and ctx.cfg.feature("push", defaults())["subscriptions"]:
             _pool.submit(send_all, ctx, "Dustboard", str(data.get("text", "")))

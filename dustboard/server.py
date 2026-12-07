@@ -111,7 +111,14 @@ class RobotProxy:
 
 
 def _client_key(request: web.Request) -> str:
-    return request.remote or "unknown"
+    """Who is asking, for rate limits. Behind a proxy on this computer (tailscale serve, Caddy) every request comes
+    from 127.0.0.1, so there the proxy's X-Forwarded-For names the real caller. Only a loopback peer may set it."""
+    peer = request.remote or "unknown"
+    if peer in ("127.0.0.1", "::1"):
+        forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if forwarded and len(forwarded) <= 64:
+            return forwarded
+    return peer
 
 
 async def _json(request: web.Request) -> dict[str, Any]:
@@ -126,7 +133,7 @@ async def _json(request: web.Request) -> dict[str, Any]:
 
 def _clean_url(request: web.Request) -> str:
     query = [(k, v) for k, v in request.query.items() if k != "token"]
-    return request.path + ("?" + "&".join(f"{k}={v}" for k, v in query) if query else "")
+    return "/" + request.path.lstrip("/") + ("?" + "&".join(f"{k}={v}" for k, v in query) if query else "")
 
 
 # ---------------- web ----------------
@@ -340,8 +347,9 @@ def make_app(ctx: Context) -> web.Application:
             fail(400, problem)
         cfg["access"] = auth.hash_code(new)
         cfg["session_secret"] = auth.new_secret()      # signs every other device out
+        rotated = auth.rotate_hook_token(cfg)          # and a copied webhook address stops working too
         cfg.save()
-        resp = web.json_response({"ok": True})
+        resp = web.json_response({"ok": True, "hook_rotated": rotated})
         auth.set_login_cookie(request, resp, cfg["session_secret"])
         return resp
 
@@ -366,7 +374,7 @@ def make_app(ctx: Context) -> web.Application:
         await ctx.stop_robot()
         forget_password(cfg["email"])
         cfg.update({"email": "", "country": "", "blid": "", "robot_name": "", "robot_sku": "",
-                    "access": None, "session_secret": "", "empty_bin_room": None})
+                    "access": None, "session_secret": "", "empty_bin_room": None, "features": {}})
         cfg.save()
         ctx.begin_setup()
         resp = web.json_response({"ok": True})
@@ -590,10 +598,13 @@ def reset_code(generate: bool) -> None:
             raise SystemExit("The two codes do not match.")
     cfg["access"] = auth.hash_code(code)
     cfg["session_secret"] = auth.new_secret()          # signs every device out
+    rotated = auth.rotate_hook_token(cfg)
     cfg.save()
     if generate:
         print(f"New access code: {code}")
     print("Access code changed and all devices signed out. A running Dustboard picks it up right away.")
+    if rotated:
+        print("The webhook token was replaced as well; copy the new address from Settings, Webhook.")
 
 
 def main() -> None:

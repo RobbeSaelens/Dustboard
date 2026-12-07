@@ -10,21 +10,21 @@ from __future__ import annotations
 
 import logging
 import secrets
-from urllib.parse import unquote
 
 from aiohttp import web
 
 from .. import auth
-from ..app import COMMANDS
 from . import presets
 
 log = logging.getLogger("dustboard")
 PUBLIC = ("/hook/",)
 TOKEN_BYTES = 24
+ACTIONS = {"start", "pause", "resume", "stop", "dock", "find"}          # what the README promises, nothing more
 
 
 def routes(ctx):
-    limiter = auth.RateLimiter(limit=10, window=60)
+    limiter = auth.RateLimiter(limit=10, window=60)          # wrong tokens, per caller
+    calls = auth.RateLimiter(limit=12, window=60)            # right-token calls: a leaked token cannot make the robot flap
 
     def box() -> dict:
         return ctx.cfg.feature("hooks", {"token": ""})
@@ -33,31 +33,36 @@ def routes(ctx):
         return web.json_response({"error": "Use POST. Example: POST /hook/<token>/dock"}, status=405, headers={"Allow": "POST"})
 
     async def hook(request):
-        key = request.remote or "unknown"
-        if limiter.blocked(key):
-            return web.json_response({"error": "Too many attempts"}, status=429)
+        from ..server import _client_key
+
+        key = _client_key(request)
         token = box().get("token") or ""
         given = request.match_info["token"]
         if not token or not secrets.compare_digest(given.encode(), token.encode()):
+            if limiter.blocked(key):
+                return web.json_response({"error": "Too many attempts"}, status=429)
             limiter.fail(key)
             return web.json_response({"error": "Not found"}, status=404)       # same answer whether off or wrong
+        if calls.blocked("all"):
+            return web.json_response({"error": "Too many calls. Wait a minute."}, status=429)
+        calls.fail("all")
         sn = ctx.sn
         if sn is None:
             return web.json_response({"error": "Not connected to the robot yet"}, status=503)
         action = request.match_info["action"]
         try:
             if action == "preset":
-                name = unquote(request.match_info.get("name", ""))
+                name = request.match_info.get("name", "")           # aiohttp has already decoded the path
                 preset = presets.find_preset(ctx.cfg, name)
                 if preset is None:
                     return web.json_response({"error": "Unknown preset"}, status=404)
                 result = await presets.run_preset(sn, preset)
-                sn.event("info", f"Webhook: preset {preset['name']}", notify=False)
+                log.info("webhook: preset %s", preset["name"])
                 return web.json_response(result)
-            if action not in COMMANDS:
-                return web.json_response({"error": f"Unknown action. Use one of: {', '.join(sorted(COMMANDS))}, preset/<name>"}, status=400)
+            if action not in ACTIONS:
+                return web.json_response({"error": f"Unknown action. Use one of: {', '.join(sorted(ACTIONS))}, preset/<name>"}, status=400)
             ok = await sn.command(action, "localApp")
-            sn.event("info", f"Webhook: {action}", notify=False)
+            log.info("webhook: %s", action)                              # not an event: calls must not push real alerts out of the log
             return web.json_response({"ok": ok})
         except web.HTTPException as exc:
             return web.json_response({"error": exc.text or exc.reason}, status=exc.status)

@@ -50,6 +50,15 @@ def check_code_strength(code: str) -> str | None:
     return None
 
 
+def rotate_hook_token(cfg) -> bool:
+    """A changed access code also replaces the webhook token (if one is set), so whoever copied the old address loses it."""
+    box = cfg.get("features", {}).get("hooks")
+    if isinstance(box, dict) and box.get("token"):
+        box["token"] = secrets.token_urlsafe(24)
+        return True
+    return False
+
+
 def new_secret() -> str:
     return secrets.token_hex(32)
 

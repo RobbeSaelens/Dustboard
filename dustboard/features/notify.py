@@ -100,7 +100,7 @@ async def send_extra(session: aiohttp.ClientSession, settings: dict[str, Any], t
             failed.append(f"telegram ({type(exc).__name__})")
     if discord:
         try:
-            async with session.post(discord, json={"content": text[:1900]}, timeout=timeout) as r:
+            async with session.post(discord, json={"content": text[:1900], "allowed_mentions": {"parse": []}}, timeout=timeout) as r:
                 if r.status >= 300:
                     failed.append(f"discord ({r.status})")
         except Exception as exc:

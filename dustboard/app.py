@@ -571,6 +571,16 @@ class Dustboard:
         if self.upstairs and self._phase() == "hmMidMsn":
             self.event("warn", "Non-stop clean: the robot is still heading home - resume may not have worked", notify=False)
 
+    def _gate_allows(self, ev: dict[str, Any]) -> bool:
+        """A broken notification setting must never stop the robot loop: on any error the notification goes out."""
+        if self.notify_gate is None:
+            return True
+        try:
+            return bool(self.notify_gate(ev))
+        except Exception:
+            log.exception("notification settings failed, sending anyway")
+            return True
+
     def subscribe(self, fn: Any) -> None:
         if fn not in self.subscribers:
             self.subscribers.append(fn)
@@ -588,7 +598,7 @@ class Dustboard:
         ev = {"t": time.time(), "level": level, "text": text, "notify": notify, "kind": kind}
         self.events.appendleft(ev)
         log.info("[%s] %s", level, text)
-        if notify and (self.notify_gate is None or self.notify_gate(ev)):
+        if notify and self._gate_allows(ev):
             self._notify(text, level)
         self._push({"type": "event", "event": ev})
         self.emit("event", ev)

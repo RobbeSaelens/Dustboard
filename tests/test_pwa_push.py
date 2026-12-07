@@ -257,7 +257,7 @@ async def test_pushes_have_a_timeout_and_follow_the_quiet_hours(configured, fake
     client, ctx = await logged_in(configured)
     await client.post("/api/push/subscribe", json=SUB)
     robot = FakeRobot()
-    robot.notify_gate = lambda ev: ev.get("kind") != "started"       # what the notification settings decide
+    robot._gate_allows = lambda ev: ev.get("kind") != "started"       # what the notification settings decide
     push.on_robot(ctx, robot)
     robot.emit("event", {"text": "Cleaning started", "notify": True, "kind": "started"})
     robot.emit("event", {"text": "Finished", "notify": True, "kind": "done"})

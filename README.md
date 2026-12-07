@@ -63,7 +63,7 @@ account at a time: a second copy kicks the first one offline.
 - **Quick clean presets:** select rooms, "Save selection as preset", then start it with one tap from the dashboard. Presets
   store map and room names, so they survive a remap. Nothing is written to iRobot.
 - **Webhook:** Settings, Webhook gives a private address for Shortcuts, NFC tags or Home Assistant:
-  `POST /hook/<token>/dock` (or start, pause, resume, stop, find, `preset/<name>`). GET never starts anything.
+  `POST /hook/<token>/dock` (or start, pause, resume, stop, find, `preset/<name>`). GET never starts anything, calls are limited to 12 a minute, and changing the access code also replaces the token.
   Needs network access turned on if the caller is another device.
 - **Notifications:** choose which events notify, set quiet hours, add Telegram and Discord. Finished cleans say how much and
   how long; a stuck robot says in which room (best guess from the floor plan).

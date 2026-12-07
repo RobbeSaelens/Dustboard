@@ -39,3 +39,11 @@ def test_rate_limiter_window():
     rl.fail("ip", now=t + 62)
     rl.reset("ip")
     assert not rl.blocked("ip", now=t + 62)
+
+
+def test_rotate_hook_token_only_when_one_is_set():
+    from dustboard.auth import rotate_hook_token
+
+    cfg = {"features": {"hooks": {"token": "old"}}}
+    assert rotate_hook_token(cfg) is True and cfg["features"]["hooks"]["token"] not in ("old", "")
+    assert rotate_hook_token({"features": {}}) is False and rotate_hook_token({}) is False

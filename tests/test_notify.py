@@ -62,3 +62,37 @@ async def test_secrets_stay_write_only(configured):
     cleared = await (await client.put("/api/notify/settings", json={"telegram": {"clear": True}, "clear_discord": True})).text()
     assert '"configured": false' in cleared and '"discord": false' in cleared
     await client.close()
+
+
+async def test_discord_posts_never_ping_anyone():
+    import aiohttp
+
+    sent = {}
+
+    class Resp:
+        status = 204
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    class Session:
+        def post(self, url, json=None, timeout=None):
+            sent.update(json or {})
+            return Resp()
+
+    s = {"telegram": {"token": "", "chat_id": ""}, "discord_url": "https://discord.com/api/webhooks/1/x"}
+    assert await n.send_extra(Session(), s, "The robot is stuck in @everyone") == []
+    assert sent["allowed_mentions"] == {"parse": []} and aiohttp
+
+
+def test_a_broken_notification_setting_does_not_stop_the_robot(configured):
+    from dustboard.app import Dustboard
+
+    sn = Dustboard(configured)
+    sn.notify_gate = lambda ev: (_ for _ in ()).throw(ValueError("quiet.start: '7:'"))
+    assert sn._gate_allows({"kind": "done"}) is True
+    sn.notify_gate = lambda ev: False
+    assert sn._gate_allows({"kind": "done"}) is False

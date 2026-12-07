@@ -99,3 +99,43 @@ async def test_webhook_token_can_be_disabled_and_is_not_in_config(configured):
     await client.close()
 
 
+
+
+async def test_webhook_is_limited_and_only_offers_the_documented_actions(configured):
+    client, ctx = await make_client(configured)
+    ctx.sn = FakeSn()
+    await client.post("/api/login", json={"code": "correct horse"})
+    token = (await (await client.post("/api/hooks/regenerate")).json())["token"]
+    client.session.cookie_jar.clear()
+    for action in ("spot", "evac", "stopevac"):
+        assert (await client.post(f"/hook/{token}/{action}")).status == 400
+    codes = [(await client.post(f"/hook/{token}/find")).status for _ in range(14)]
+    assert codes.count(200) == 9 and codes[-1] == 429                     # 12 right-token calls a minute in all (3 went on bad actions)
+    assert ctx.sn.events == []                                            # and calls do not fill the event log
+    await client.close()
+
+
+async def test_a_wrong_caller_cannot_lock_out_right_token_calls(configured):
+    client, ctx = await make_client(configured)
+    ctx.sn = FakeSn()
+    await client.post("/api/login", json={"code": "correct horse"})
+    token = (await (await client.post("/api/hooks/regenerate")).json())["token"]
+    client.session.cookie_jar.clear()
+    for i in range(12):
+        await client.post(f"/hook/bad{i}/dock")
+    assert (await client.post(f"/hook/{token}/dock")).status == 200       # the token is checked before the limiter
+    await client.close()
+
+
+async def test_new_access_code_replaces_the_webhook_token_and_reset_clears_features(configured):
+    client, ctx = await make_client(configured)
+    await client.post("/api/login", json={"code": "correct horse"})
+    old = (await (await client.post("/api/hooks/regenerate")).json())["token"]
+    configured.feature("notify")["discord_url"] = "https://discord.com/api/webhooks/1/x"
+    r = await client.post("/api/access", json={"current": "correct horse", "new": "a brand new code"})
+    assert (await r.json())["hook_rotated"] is True
+    new = (await (await client.post("/api/hooks/reveal")).json())["token"]
+    assert new and new != old
+    await client.post("/api/connection/forget", json={"code": "a brand new code"})
+    assert configured.get("features") == {}
+    await client.close()
