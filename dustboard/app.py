@@ -185,6 +185,7 @@ class Dustboard:
         self.last_update = 0.0
         self.events: deque[dict[str, Any]] = deque(maxlen=50)
         self.listeners: set[asyncio.Queue] = set()
+        self.subscribers: list[Any] = []      # features: fn(kind, data); kinds: event, phase, mission_end, position, state
 
         self.upstairs = False
         self.upstairs_since = 0.0
@@ -450,6 +451,9 @@ class Dustboard:
 
         if self._seen_first_state and phase != self._prev_phase:
             prev = self._prev_phase
+            self.emit("phase", {"prev": prev, "phase": phase, "mission": dict(mission)})
+            if prev == "run" and phase in ("hmPostMsn", "charge", "stuck", "stop", "hmMidMsn"):
+                self.emit("mission_end", {"phase": phase, "mission": dict(mission)})
             if phase == "run" and prev in ("charge", "evac", None):
                 self.event("info", "Cleaning started" + (" (upstairs mode)" if self.upstairs else ""))
             elif phase == "hmPostMsn" or (prev == "run" and phase == "charge"):
@@ -531,6 +535,18 @@ class Dustboard:
         if self.upstairs and self._phase() == "hmMidMsn":
             self.event("warn", "Non-stop clean: the robot is still heading home - resume may not have worked", notify=False)
 
+    def subscribe(self, fn: Any) -> None:
+        if fn not in self.subscribers:
+            self.subscribers.append(fn)
+
+    def emit(self, kind: str, data: Any = None) -> None:
+        """Tells every feature what just happened. A feature that fails never breaks the robot loop."""
+        for fn in list(self.subscribers):
+            try:
+                fn(kind, data)
+            except Exception:
+                log.exception("feature subscriber failed on %s", kind)
+
     def event(self, level: str, text: str, notify: bool = True) -> None:
         ev = {"t": time.time(), "level": level, "text": text, "notify": notify}
         self.events.appendleft(ev)
@@ -538,6 +554,7 @@ class Dustboard:
         if notify:
             self._notify(text, level)
         self._push({"type": "event", "event": ev})
+        self.emit("event", ev)
 
     def _notify(self, text: str, level: str) -> None:
         if self.cfg.get("desktop_notifications"):
@@ -597,6 +614,7 @@ class Dustboard:
 
     def broadcast(self) -> None:
         self._push({"type": "state", "state": self.snapshot()})
+        self.emit("state", None)
 
     async def command(self, name: str, initiator: str = "localApp") -> bool:
         if not self.connected or self.robot is None:
@@ -662,6 +680,7 @@ class Dustboard:
                 sm = samples[-1]
                 self.position = {"x": sm.point[0], "y": sm.point[1], "a": sm.orientation, "t": time.time()}
                 self._push({"type": "pos", "pos": self.position})
+                self.emit("position", self.position)
                 if time.time() - last_log > 15:
                     last_log = time.time()
                     log.info("live position x=%.2f y=%.2f a=%.2f", sm.point[0], sm.point[1], sm.orientation)

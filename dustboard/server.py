@@ -26,6 +26,7 @@ from . import __version__, auth
 from .app import COMMANDS, Dustboard, desktop_notifier
 from .config import Config, home, load_config
 from .creds import forget_password, set_password
+from .features import load_features, public_prefixes
 
 STATIC = __import__("pathlib").Path(__file__).resolve().parent / "static"
 log = logging.getLogger("dustboard")
@@ -63,6 +64,8 @@ class Context:
         self.setup_secret = auth.new_secret()          # signs the setup cookie; new on every start
         self.setup_account: dict[str, Any] | None = None
         self.http: aiohttp.ClientSession | None = None
+        self.features = load_features()
+        self.public = public_prefixes(self.features)
 
     def begin_setup(self) -> None:
         self.setup_code = new_setup_code()
@@ -74,8 +77,22 @@ class Context:
     async def start_robot(self) -> None:
         self.sn = Dustboard(self.cfg)
         await self.sn.start()
+        for feature in self.features:
+            hook = getattr(feature, "on_robot", None)
+            if hook:
+                try:
+                    hook(self, self.sn)
+                except Exception:
+                    log.exception("feature %s failed in on_robot", feature.__name__)
 
     async def stop_robot(self) -> None:
+        for feature in self.features:
+            hook = getattr(feature, "on_stop", None)
+            if hook:
+                try:
+                    hook(self)
+                except Exception:
+                    log.exception("feature %s failed in on_stop", feature.__name__)
         if self.sn:
             await self.sn.stop()
             self.sn = None
@@ -139,7 +156,7 @@ def make_app(ctx: Context) -> web.Application:
         cfg.refresh_access()                          # a code reset from the command line applies at once
         if path == "/setup" or path.startswith("/api/setup/"):
             raise web.HTTPNotFound()                  # setup is over; nothing here to claim
-        if path in PUBLIC_PAGES or path in ("/api/login",):
+        if path in PUBLIC_PAGES or path in ("/api/login",) or path.startswith(ctx.public):
             return await handler(request)
 
         token = request.query.get("token")            # old bookmarks: ?token=<code> logs in once
@@ -485,12 +502,17 @@ def make_app(ctx: Context) -> web.Application:
     app.router.add_post("/api/connection/forget", post_forget)
     app.router.add_post("/api/notify/test", post_notify_test)
     app.router.add_get("/api/about", get_about)
+    async def features_js(_):
+        parts = [f"/* {f.name} */\n{f.read_text()}" for f in sorted((STATIC / "features").glob("*.js"))]
+        return web.Response(text="\n".join(parts), content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
     async def logo(_):
         return page("logo.svg")
 
     async def theme(_):
         return page("theme.css")
 
+    app.router.add_get("/features.js", features_js)
     app.router.add_get("/logo.svg", logo)
     app.router.add_get("/theme.css", theme)
     app.router.add_static("/fonts/", STATIC / "fonts")  # public font files, no secrets
@@ -520,6 +542,11 @@ def make_app(ctx: Context) -> web.Application:
         await ctx.stop_robot()
         if ctx.http:
             await ctx.http.close()
+
+    for feature in ctx.features:
+        routes = getattr(feature, "routes", None)
+        for method, path, handler in (routes(ctx) if routes else []):
+            app.router.add_route(method, path, handler)
 
     app.on_startup.append(on_startup)
     app.on_cleanup.append(on_cleanup)

@@ -682,6 +682,7 @@ svg { display: block; }
       <div class="sx-row"><button class="sx-btn" id="sxRoomSave" type="button">Save room</button></div>
       <p class="sx-msg" id="sxRobotMsg" role="alert"></p>
     </section>
+    <div id="sxExtra"></div>
     <section>
       <h3>About</h3>
       <p class="sx-facts" id="sxVersion"></p>
@@ -710,6 +711,7 @@ svg { display: block; }
   let state = null;
   let lastPhase;
   let sseOpen = false;
+  const eventListeners = [], mapListeners = [];
   let toggleBusy = false;
   let lastNotified = Date.now() / 1000;
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -761,6 +763,7 @@ svg { display: block; }
   }
 
   function render(s) {
+    stateListeners.forEach(f => { try { f(s); } catch (_) {} });
     state = s;
     const live = sseOpen && s.connected;
     const robotOff = s.robotOnline === false;
@@ -1151,15 +1154,19 @@ svg { display: block; }
     finally { carpetBusy = false; }
   });
 
-  $("logTabs").addEventListener("click", e => {
-    const b = e.target.closest("button[data-tab]"); if (!b) return;
-    tab = b.dataset.tab;
-    $("logTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-    for (const [name, id] of [["log", "log"], ["hist", "hist"], ["sched", "sched"], ["opts", "opts"]]) $(id).hidden = tab !== name;
-    $("histSum").hidden = tab !== "hist" || !$("histSum").textContent;
-    if (tab === "hist") loadHistory(true);
-    if (tab === "sched") loadSched();
-  });
+  // Tabs: name -> ids of the elements shown with it. Features add their own through Dustboard.addTab.
+  const TABS = { log: ["log"], hist: ["hist", "histSum"], sched: ["sched"], opts: ["opts"] };
+  const tabShow = {};
+  function showTab(name) {
+    tab = name;
+    $("logTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === name)));
+    for (const [n, ids] of Object.entries(TABS)) ids.forEach(id => { $(id).hidden = n !== name; });
+    $("histSum").hidden = name !== "hist" || !$("histSum").textContent;
+    if (name === "hist") loadHistory(true);
+    if (name === "sched") loadSched();
+    if (tabShow[name]) tabShow[name]();
+  }
+  $("logTabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 
   // ---------- map view: rooms, base and the robot while it works ----------
   let view = "robot", mapSig = "", mapFrame = null, trail = [], livePos = null;
@@ -1237,6 +1244,7 @@ svg { display: block; }
     svg.innerHTML = shapes + labels + dock + '<polyline class="trail" id="trail" points=""/>' +
       '<g id="bot" style="opacity:0"><circle class="bot" r="7"/><path class="bot-dir" d="M0 0 L12 0"/></g>';
     placeBot();
+    mapListeners.forEach(f => { try { f($("mapSvg"), mapFrame, selMap); } catch (_) {} });
   }
   function placeBot() {
     const bot = $("bot"); if (!bot || !mapFrame) return;
@@ -1323,6 +1331,7 @@ svg { display: block; }
   const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
   async function openSettings() {
     $("settings").showModal();
+    settingsOpeners.forEach(f => { try { f(); } catch (_) {} });
     ["sxConnMsg", "sxAccessMsg", "sxNotifMsg", "sxRobotMsg", "sxForgetMsg"].forEach(i => say(i, ""));
     try {
       const [c, a] = await Promise.all([api("config"), api("about")]);
@@ -1382,6 +1391,31 @@ svg { display: block; }
     try { await api("connection/forget", { code: $("sxForgetCode").value }); location.href = "/setup"; } catch (err) { say("sxForgetMsg", err.message); }
   });
 
+  // ---------- API for features (static/features/*.js, served together as /features.js) ----------
+  const stateListeners = [], settingsOpeners = [];
+  window.Dustboard = {
+    api, toast, esc, fmtTime, errText,
+    get state() { return state; },
+    onState(fn) { stateListeners.push(fn); if (state) fn(state); },
+    onEvent(fn) { eventListeners.push(fn); },
+    // Called after the floor plan is drawn: fn(svg, frame, mapId). frame.fx(x) / frame.fy(y) turn robot metres into svg pixels.
+    onMapRender(fn) { mapListeners.push(fn); },
+    get mapId() { return selMap; },
+    addTab(id, label, el, onShow) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.setAttribute("role", "tab"); btn.setAttribute("aria-selected", "false"); btn.dataset.tab = id; btn.textContent = label;
+      $("logTabs").appendChild(btn);
+      el.id = el.id || "tab-" + id; el.hidden = true; TABS[id] = [el.id]; tabShow[id] = onShow;
+      $("opts").parentNode.appendChild(el);
+    },
+    addSettingsSection(title, el, onOpen) {
+      const sec = document.createElement("section"), h = document.createElement("h3");
+      h.textContent = title; sec.append(h, el); $("sxExtra").appendChild(sec);
+      if (onOpen) settingsOpeners.push(onOpen);
+    },
+    addPanel(el, where) { (where === "main" ? document.querySelector(".main-col") : document.querySelector(".side-col")).insertBefore(el, where === "main" ? null : $("upCard")); },
+  };
+
   function connect() {
     const es = new EventSource("/api/events");
     es.onopen = () => { sseOpen = true; };
@@ -1389,7 +1423,7 @@ svg { display: block; }
       sseOpen = true;
       const msg = JSON.parse(m.data);
       if (msg.type === "state") render(msg.state);
-      else if (msg.type === "event") notify(msg.event);
+      else if (msg.type === "event") { notify(msg.event); eventListeners.forEach(f => f(msg.event)); }
       else if (msg.type === "pos") onPosition(msg.pos);
     };
     es.onerror = () => {
@@ -1408,5 +1442,6 @@ svg { display: block; }
   setInterval(() => state && render(state), 30000);
 })();
 </script>
+<script src="/features.js"></script>
 </body>
 </html>

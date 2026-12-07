@@ -31,6 +31,9 @@ DEFAULTS: dict[str, Any] = {
     "desktop_notifications": True,
     "ntfy_topic": "",
     "empty_bin_room": None,    # {"map": name, "room": name}, chosen in Settings
+    # One sub-dict per feature (presets, hooks, notify, mqtt, push ...). A feature owns its own key and
+    # is the only thing that decides what the browser may see of it. Secrets live in here too.
+    "features": {},
 }
 
 # Settings the browser may change through PATCH /api/config, with the type each must have.
@@ -100,6 +103,14 @@ class Config(dict):
             except OSError:
                 pass
             raise
+
+    def feature(self, name: str, defaults: dict[str, Any] | None = None) -> dict[str, Any]:
+        """The saved settings of one feature, created with its defaults on first use. Edit it, then call save()."""
+        store = self.setdefault("features", {})
+        box = store.setdefault(name, {})
+        for key, value in (defaults or {}).items():
+            box.setdefault(key, value)
+        return box
 
     def public(self) -> dict[str, Any]:
         """What the Settings page may see: no secrets, no hashes."""
