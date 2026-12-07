@@ -1,3 +1,5 @@
+import copy
+
 import pytest
 
 from dustboard import auth
@@ -23,7 +25,7 @@ def isolated_home(tmp_path, monkeypatch):
 def configured(tmp_path):
     from dustboard.config import home
 
-    cfg = Config(home() / "config.json", dict(DEFAULTS))
+    cfg = Config(home() / "config.json", copy.deepcopy(DEFAULTS))
     cfg.update({"email": "me@example.com", "country": "BE", "blid": "ABC123", "robot_name": "Robo",
                 "robot_sku": "Y351040", "access": auth.hash_code("correct horse"), "session_secret": auth.new_secret()})
     cfg.save()
