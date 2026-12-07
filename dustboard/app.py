@@ -1,11 +1,10 @@
 """Dustboard: a small, fast, unofficial control app for iRobot Roomba robots (V4 / cloud robots).
 
-Run:   .venv/bin/python app.py
-Open:  the URL it prints (works on your phone too, same Wi-Fi).
+This module is the robot side: the cloud connection, state, commands and notifications.
+The web side (login, setup wizard, settings, routes) is in server.py.
 
 Talks to the robot through iRobot's cloud with the roombapy-prime library,
-because this robot's firmware has local control switched off.
-Login comes from config.json + macOS Keychain (run setup_login.py once).
+because newer firmware has local control switched off.
 """
 
 from __future__ import annotations
@@ -14,9 +13,9 @@ import asyncio
 import io
 import json
 import logging
-import secrets
-import socket
+import shutil
 import subprocess
+import sys
 import tarfile
 import time
 from collections import deque
@@ -24,15 +23,13 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
-from creds import get_password
 from aiohttp import web
 from roombapy_prime import CloudAccount
 from roombapy_prime.vendor_errors import vendor_error
 
-HERE = Path(__file__).resolve().parent
-CONFIG = HERE / "config.json"
-KEYCHAIN_SERVICE = "dustboard-irobot"
-BACKUPS = Path(__file__).resolve().parent / "backups"
+from .config import Config, home
+from .creds import get_password
+
 
 log = logging.getLogger("dustboard")
 
@@ -78,24 +75,6 @@ POLL_INTERVAL_S = 60
 POLL_FAILS_BEFORE_RECONNECT = 3
 
 
-def load_config() -> dict[str, Any]:
-    if not CONFIG.exists():
-        raise SystemExit("config.json missing - run: .venv/bin/python setup_login.py")
-    cfg = json.loads(CONFIG.read_text())
-    cfg.setdefault("host", "0.0.0.0")
-    cfg.setdefault("port", 8799)
-    cfg.setdefault("ntfy_topic", "")  # optional phone push via ntfy.sh, off by default
-    cfg.setdefault("mac_notifications", True)
-    # This robot can't empty on demand: its base only empties after a finished job.
-    # So "Empty bin" cleans one small room next to the base; the base empties on return.
-    # Looked up by name on every press, so remapping in iRobot's app doesn't break it.
-    cfg.setdefault("empty_bin_room", {"map": "Huis", "room": "Inkom"})
-    if not cfg.get("token"):
-        cfg["token"] = secrets.token_urlsafe(16)
-        CONFIG.write_text(json.dumps(cfg, indent=2))
-    return cfg
-
-
 def reported(payload: Any) -> dict[str, Any]:
     """Only ever the robot's *reported* state - never desired values."""
     if isinstance(payload, dict):
@@ -125,8 +104,29 @@ def deep_merge(dst: dict, src: dict) -> None:
             dst[k] = v
 
 
+def desktop_notifier() -> str | None:
+    """Which native notification tool this computer has: "macos", "linux", or None (Docker, Pi without a desktop)."""
+    if sys.platform == "darwin" and shutil.which("osascript"):
+        return "macos"
+    if sys.platform.startswith("linux") and shutil.which("notify-send"):
+        return "linux"
+    return None
+
+
+def desktop_notify(text: str) -> None:
+    kind = desktop_notifier()
+    safe = text.replace("\\", "").replace('"', "'")
+    if kind == "macos":
+        cmd = ["osascript", "-e", f'display notification "{safe}" with title "Dustboard"']
+    elif kind == "linux":
+        cmd = ["notify-send", "Dustboard", safe]
+    else:
+        return
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 class Dustboard:
-    def __init__(self, cfg: dict[str, Any]):
+    def __init__(self, cfg: Config):
         self.cfg = cfg
         self.state: dict[str, Any] = {}       # merged ro-* shadows (reported only)
         self.settings: dict[str, Any] = {}    # rw-settings (reported only)
@@ -215,6 +215,10 @@ class Dustboard:
         self.account = await CloudAccount.login(self._session, email, password, country)
         await self._disconnect_robot()
         self._reconnect.clear()
+        entry = self.account.robots.get(blid)
+        if entry is not None and (self.cfg.get("robot_name"), self.cfg.get("robot_sku")) != (entry.name or "", entry.sku or ""):
+            self.cfg.update({"robot_name": entry.name or "", "robot_sku": entry.sku or ""})
+            self.cfg.save()
         self.robot = await self.account.prime_robot(blid, auto_refresh=True)
         if hasattr(self.robot, "set_topic_prefix_changed_callback"):
             # Library asks consumers to rebuild the robot when its deployment moves.
@@ -493,12 +497,8 @@ class Dustboard:
         self._push({"type": "event", "event": ev})
 
     def _notify(self, text: str, level: str) -> None:
-        if self.cfg.get("mac_notifications"):
-            safe = text.replace("\\", "").replace('"', "'")
-            subprocess.Popen(
-                ["osascript", "-e", f'display notification "{safe}" with title "Dustboard"'],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
+        if self.cfg.get("desktop_notifications"):
+            desktop_notify(text)
         topic = self.cfg.get("ntfy_topic")
         if topic and self._session:
             prio = {"bad": "high", "warn": "default"}.get(level, "low")
@@ -702,8 +702,9 @@ class Dustboard:
                       if sc.get("schedule_id") == schedule_id), None)
         if found is None:
             raise web.HTTPNotFound(text="Unknown schedule")
-        BACKUPS.mkdir(exist_ok=True)
-        (BACKUPS / f"schedules-{int(time.time())}.json").write_text(json.dumps(raw, indent=1))
+        backups = home() / "backups"
+        backups.mkdir(exist_ok=True)
+        (backups / f"schedules-{int(time.time())}.json").write_text(json.dumps(raw, indent=1))
         hs, sc = found
         o = sc["options"]
         if enabled is not None:
@@ -811,7 +812,9 @@ class Dustboard:
         A saved zone drawn in iRobot's app (type "zid") wins over a room of the same name: a small zone
         next to the base is a much shorter job than a room.
         """
-        want = self.cfg["empty_bin_room"]
+        want = self.cfg.get("empty_bin_room")
+        if not want or not want.get("room"):
+            raise web.HTTPConflict(text="Choose the Empty bin room first: Settings, Robot")
         want_map = str(want.get("map", "")).strip().lower()
         want_name = str(want.get("room", "")).strip().lower()
         rest = self.account.prime_rest()
@@ -833,7 +836,7 @@ class Dustboard:
                     if isinstance(r, dict) and str(r.get("name") or "").strip().lower() == want_name and r.get("id") is not None:
                         return {"map_id": mid, "room_id": str(r["id"]), "name": r["name"], "type": kind}
         raise web.HTTPConflict(
-            text=f"'{want.get('room')}' not found on map '{want.get('map')}' - check empty_bin_room in config.json")
+            text=f"'{want.get('room')}' not found on map '{want.get('map')}' - pick another in Settings")
 
     async def empty_bin(self) -> bool:
         """Clean one small room next to the base so the job ends there and the base empties."""
@@ -852,164 +855,3 @@ class Dustboard:
         self.upstairs_since = time.time()
         self.upstairs_interventions = 0
         self.event("info", f"Upstairs mode {'ON' if on else 'OFF'}", notify=False)
-
-
-# ---------------- web ----------------
-def make_app(sn: Dustboard) -> web.Application:
-    token = sn.cfg["token"].encode()
-
-    @web.middleware
-    async def auth(request: web.Request, handler):
-        if request.path.startswith("/api/"):
-            given = request.headers.get("X-Token")
-            # EventSource can't send headers, so the stream alone may use ?token=.
-            if not given and request.method == "GET" and request.path == "/api/events":
-                given = request.query.get("token")
-            if not given or not secrets.compare_digest(given.encode(), token):
-                raise web.HTTPUnauthorized(text="bad token")
-        return await handler(request)
-
-    app = web.Application(middlewares=[auth])
-
-    async def index(_):
-        return web.FileResponse(HERE / "static" / "index.html")
-
-    async def get_state(_):
-        return web.json_response(sn.snapshot())
-
-    async def post_cmd(request):
-        name = request.match_info["name"]
-        if name not in COMMANDS:
-            raise web.HTTPNotFound(text="unknown command")
-        initiator = request.query.get("initiator", "localApp")
-        if initiator not in ("localApp", "rmtApp"):
-            raise web.HTTPBadRequest(text="initiator must be localApp or rmtApp")
-        return web.json_response({"ok": await sn.command(name, initiator)})
-
-    async def post_upstairs(request):
-        try:
-            body = await request.json()
-        except Exception:
-            raise web.HTTPBadRequest(text="expected JSON")
-        if not isinstance(body, dict):
-            raise web.HTTPBadRequest(text="expected JSON object")
-        on = bool(body.get("on"))
-        try:
-            up_map = next((m for m in sn.maps if m.get("hasDock") is False and m["rooms"]), None)
-            if on and body.get("start") and up_map:
-                # the floor without a base: clean all its rooms (also turns upstairs mode on)
-                await sn.clean_rooms(up_map["id"], [r["id"] for r in up_map["rooms"]])
-            elif on and body.get("start"):
-                await sn.command("start")  # raises 503 if not connected; mode stays as it was
-                sn.set_upstairs(on)
-            elif not (on and sn.upstairs):
-                sn.set_upstairs(on)
-        finally:
-            sn.broadcast()
-        return web.json_response({"upstairs": sn.upstairs})
-
-    async def post_empty_bin(_):
-        return web.json_response({"ok": await sn.empty_bin(), "room": sn.cfg["empty_bin_room"].get("room")})
-
-    async def post_clean(request):
-        body = await request.json()
-        ok = await sn.clean_rooms(str(body.get("map") or ""), list(body.get("rooms") or []))
-        return web.json_response({"ok": ok})
-
-    async def get_history(_):
-        try:
-            return web.json_response(await sn.history())
-        except Exception as exc:
-            raise web.HTTPServiceUnavailable(text=f"History unavailable: {exc}")
-
-    async def post_setting(request):
-        body = await request.json()
-        return web.json_response({"ok": await sn.change_setting(str(body.get("key")), body.get("value"))})
-
-    async def get_schedules(_):
-        return web.json_response(await sn.schedules())
-
-    async def post_schedule(request):
-        body = await request.json()
-        return web.json_response(await sn.update_schedule(
-            request.match_info["id"], body.get("enabled"), body.get("days"), body.get("time")))
-
-    async def get_map(request):
-        geo = sn.map_geometry(request.match_info["id"])
-        if geo is None:
-            raise web.HTTPNotFound(text="No geometry for this map")
-        return web.json_response(geo)
-
-    async def post_refresh(_):
-        if not await sn.refresh():
-            raise web.HTTPServiceUnavailable(text="Could not read robot state")
-        return web.json_response(sn.snapshot())
-
-    async def events(request):
-        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
-        await resp.prepare(request)
-        q: asyncio.Queue = asyncio.Queue(maxsize=100)
-        sn.listeners.add(q)
-        try:
-            await resp.write(f"data: {json.dumps({'type': 'state', 'state': sn.snapshot()})}\n\n".encode())
-            while True:
-                try:
-                    msg = await asyncio.wait_for(q.get(), timeout=25)
-                    await resp.write(f"data: {json.dumps(msg)}\n\n".encode())
-                except asyncio.TimeoutError:
-                    await resp.write(b": ping\n\n")
-        except ConnectionResetError:
-            pass
-        finally:
-            sn.listeners.discard(q)
-        return resp
-
-    app.router.add_get("/", index)
-    app.router.add_get("/logo.svg", lambda r: web.FileResponse(HERE / "assets" / "logo.svg"))  # public icon
-    app.router.add_static("/fonts/", HERE / "static" / "fonts")  # public font files, no secrets
-    app.router.add_get("/api/state", get_state)
-    app.router.add_post("/api/cmd/{name}", post_cmd)
-    app.router.add_post("/api/upstairs", post_upstairs)
-    app.router.add_post("/api/emptybin", post_empty_bin)
-    app.router.add_post("/api/refresh", post_refresh)
-    app.router.add_post("/api/clean", post_clean)
-    app.router.add_post("/api/setting", post_setting)
-    app.router.add_get("/api/schedules", get_schedules)
-    app.router.add_post("/api/schedule/{id}", post_schedule)
-    app.router.add_get("/api/map/{id}", get_map)
-    app.router.add_get("/api/history", get_history)
-    app.router.add_get("/api/events", events)
-
-    async def on_startup(_):
-        await sn.start()
-
-    async def on_cleanup(_):
-        await sn.stop()
-
-    app.on_startup.append(on_startup)
-    app.on_cleanup.append(on_cleanup)
-    return app
-
-
-def lan_ip() -> str:
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("192.168.0.1", 9))
-            return s.getsockname()[0]
-    except OSError:
-        return "127.0.0.1"
-
-
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    cfg = load_config()
-    sn = Dustboard(cfg)
-    host, port = cfg["host"], cfg["port"]
-    shown = lan_ip() if host == "0.0.0.0" else host
-    print(f"\n  Dustboard:  http://{shown}:{port}/?token={cfg['token']}\n", flush=True)
-    web.run_app(make_app(sn), host=host, port=port, print=None)
-
-
-if __name__ == "__main__":
-    main()

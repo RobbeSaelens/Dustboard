@@ -590,13 +590,6 @@ svg { display: block; }
 
 <script>
 (() => {
-  // Token: from ?token=… on first visit, then remembered.
-  const qs = new URLSearchParams(location.search);
-  let token = qs.get("token");
-  try {
-    if (token) { localStorage.setItem("dustboardToken", token); history.replaceState(null, "", location.pathname + location.hash); }
-    else token = localStorage.getItem("dustboardToken") || localStorage.getItem("snufferToken");  // old key from before the rename
-  } catch (_) {}
   const $ = id => document.getElementById(id);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let state = null;
@@ -609,13 +602,16 @@ svg { display: block; }
   const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show");
                          clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400); };
 
-  async function api(path, body) {
+  // Errors come back as plain text or as {"error": "..."}; show the message either way.
+  const errText = raw => { try { const j = JSON.parse(raw); if (j && j.error) return j.error; } catch (_) {} return raw; };
+  async function api(path, body, method) {
     const r = await fetch("/api/" + path, {
-      method: body === undefined ? "GET" : "POST",
-      headers: { "X-Token": token || "", "Content-Type": "application/json" },
+      method: method || (body === undefined ? "GET" : "POST"),
+      headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    if (r.status === 401) { location.href = "/login"; throw new Error("Sign in required"); }
+    if (!r.ok) throw new Error(errText((await r.text()) || r.statusText));
     return r.json();
   }
 
@@ -1128,8 +1124,7 @@ svg { display: block; }
   updNb();
 
   function connect() {
-    if (!token) { $("conn").textContent = "Missing token, open the link from the terminal"; return; }
-    const es = new EventSource("/api/events?token=" + encodeURIComponent(token));
+    const es = new EventSource("/api/events");
     es.onopen = () => { sseOpen = true; };
     es.onmessage = m => {
       sseOpen = true;
@@ -1142,9 +1137,9 @@ svg { display: block; }
       sseOpen = false;
       if (state) render(state);
       if (es.readyState === EventSource.CLOSED) {
-        // Usually a wrong/old token (401). Check, then retry in a bit.
-        fetch("/api/state", { headers: { "X-Token": token } }).then(r => {
-          if (r.status === 401) { $("conn").textContent = "Wrong token, open the link from the terminal"; }
+        // Closed for good: signed out (401) or the server is restarting. Check, then retry.
+        fetch("/api/state").then(r => {
+          if (r.status === 401) location.href = "/login";
           else setTimeout(connect, 5000);
         }).catch(() => setTimeout(connect, 5000));
       }

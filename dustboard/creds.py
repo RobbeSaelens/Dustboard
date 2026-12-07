@@ -10,10 +10,16 @@ from pathlib import Path
 
 import keyring
 
+from .config import home
+
 SERVICE = "dustboard-irobot"
 OLD_SERVICE = "snuffer-irobot"  # earlier name, still read so existing installs keep working
-FALLBACK = Path.home() / ".config" / "dustboard" / "password"
-OLD_FALLBACK = Path.home() / ".config" / "snuffer" / "password"
+OLD_FALLBACKS = (Path.home() / ".config" / "dustboard" / "password", Path.home() / ".config" / "snuffer" / "password")
+
+
+def fallback_path() -> Path:
+    """Inside the Dustboard home, so a Docker volume keeps it. Older installs used ~/.config."""
+    return home() / "password"
 
 
 def get_password(email: str) -> str | None:
@@ -27,7 +33,7 @@ def get_password(email: str) -> str | None:
                 return pw
     except Exception:
         pass  # no keychain on this machine
-    for path in (FALLBACK, OLD_FALLBACK):
+    for path in (fallback_path(), *OLD_FALLBACKS):
         try:
             pw = path.read_text().strip()
             if pw:
@@ -45,9 +51,22 @@ def set_password(email: str, password: str) -> str:
             return "keychain"
     except Exception:
         pass
-    FALLBACK.parent.mkdir(parents=True, exist_ok=True)
-    FALLBACK.parent.chmod(0o700)
-    fd = os.open(FALLBACK, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    path = fallback_path()
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(password)
-    return f"private file {FALLBACK}"
+    return f"private file {path}"
+
+
+def forget_password(email: str) -> None:
+    """Removes the saved password from the Keychain and from the private file."""
+    for service in (SERVICE, OLD_SERVICE):
+        try:
+            keyring.delete_password(service, email)
+        except Exception:
+            pass
+    for path in (fallback_path(), *OLD_FALLBACKS):
+        try:
+            path.unlink()
+        except OSError:
+            pass

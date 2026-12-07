@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up Dustboard</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<main class="gate">
+  <div class="gate-card">
+    <div class="gate-brand"><img src="/logo.svg" alt=""><span>Dustboard</span></div>
+    <ol class="steps" id="steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+
+    <form id="s1" data-step="1">
+      <h1>Welcome</h1>
+      <p>Enter the setup code shown where you started Dustboard (the terminal or the container log). It proves you are the person who installed it.</p>
+      <div class="field"><label for="setupcode">Setup code</label>
+        <input id="setupcode" class="code-big" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required autofocus></div>
+      <p class="msg" role="alert"></p>
+      <button class="btn primary wide" type="submit">Continue</button>
+    </form>
+
+    <form id="s2" data-step="2" hidden>
+      <h1>Sign in to iRobot</h1>
+      <p>Dustboard talks to your robot through iRobot's cloud, using your iRobot account. The password is stored on this computer only, in the system keychain or a private file.</p>
+      <div class="field"><label for="email">iRobot email</label>
+        <input id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="pw">iRobot password</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+        <p class="hint">If you sign in to the iRobot app with Apple or Google, set a password for the account in the iRobot app first.</p></div>
+      <div class="field"><label for="country">Country of your iRobot account</label>
+        <select id="country" required></select></div>
+      <p class="msg" role="alert"></p>
+      <button class="btn primary wide" type="submit">Sign in</button>
+    </form>
+
+    <form id="s3" data-step="3" hidden>
+      <h1>Choose your robot</h1>
+      <p>Only one Dustboard connection per iRobot account can be live at a time. Close any other copy first.</p>
+      <ul class="robot-list" id="robots"></ul>
+      <p class="msg" role="alert"></p>
+      <div class="row-actions"><button class="btn" type="button" id="back3">Back</button><button class="btn primary" type="submit">Continue</button></div>
+    </form>
+
+    <form id="s4" data-step="4" hidden>
+      <h1>Protect and notify</h1>
+      <p>Choose an access code. Anyone with it can drive your robot, so use something you do not use elsewhere.</p>
+      <div class="field"><label for="code1">Access code (8 or more characters)</label>
+        <input id="code1" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="code2">Repeat the code</label>
+        <input id="code2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <label class="check"><input type="checkbox" id="desk" checked><span>Show desktop notifications on this computer when the robot needs you (when supported)</span></label>
+      <div class="field"><label for="ntfy">Phone notifications with ntfy (optional)</label>
+        <input id="ntfy" autocomplete="off" placeholder="a-long-random-topic-name">
+        <p class="hint">Install the ntfy app, subscribe to the same topic name. Leave empty to skip. You can change this later in Settings.</p></div>
+      <p class="msg" role="alert"></p>
+      <div class="row-actions"><button class="btn" type="button" id="back4">Back</button><button class="btn primary" type="submit">Finish setup</button></div>
+    </form>
+
+    <p class="fine">Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk.</p>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const COUNTRIES = { AT: "Austria", AU: "Australia", BE: "Belgium", BR: "Brazil", CA: "Canada", CH: "Switzerland", CZ: "Czechia", DE: "Germany", DK: "Denmark", ES: "Spain", FI: "Finland", FR: "France", GB: "United Kingdom", IE: "Ireland", IT: "Italy", JP: "Japan", LU: "Luxembourg", MX: "Mexico", NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PL: "Poland", PT: "Portugal", SE: "Sweden", US: "United States", ZA: "South Africa" };
+let robots = [];
+
+const sel = $("country");
+const guess = (navigator.language.split("-")[1] || "").toUpperCase();
+for (const [cc, name] of Object.entries(COUNTRIES)) sel.add(new Option(`${name} (${cc})`, cc, false, cc === guess));
+sel.add(new Option("Other (type the two-letter code)…", "other"));
+sel.addEventListener("change", () => {
+  if (sel.value !== "other") return;
+  const cc = (prompt("Two-letter country code, e.g. SE") || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(cc)) { sel.add(new Option(cc, cc, true, true)); } else sel.value = guess in COUNTRIES ? guess : "US";
+});
+
+function show(n) {
+  document.querySelectorAll("form[data-step]").forEach(f => { f.hidden = +f.dataset.step !== n; });
+  [...$("steps").children].forEach((li, i) => li.classList.toggle("on", i < n));
+  const first = document.querySelector(`form[data-step="${n}"] input:not([type=checkbox])`); if (first) first.focus();
+}
+async function post(path, body) {
+  const r = await fetch("/api/setup/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ")");
+  return j;
+}
+function wire(id, fn) {
+  const f = $(id);
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = f.querySelector(".msg"), btn = f.querySelector("button[type=submit]");
+    msg.textContent = ""; msg.classList.remove("ok"); btn.disabled = true;
+    try { await fn(); } catch (err) { msg.textContent = err.message; }
+    btn.disabled = false;
+  });
+}
+
+wire("s1", async () => { await post("unlock", { code: $("setupcode").value }); show(2); });
+wire("s2", async () => {
+  const j = await post("login", { email: $("email").value, password: $("pw").value, country: sel.value });
+  robots = j.robots;
+  $("robots").innerHTML = robots.map((r, i) => `<li><label><input type="radio" name="robot" value="${i}" ${r.supported ? "" : "disabled"} ${i === 0 && r.supported ? "checked" : ""}>
+    <span>${esc(r.name)}<small>${esc(r.sku || "unknown model")} ${r.supported ? "" : "· not supported yet (Dustboard works with iRobot Prime / V4 robots)"}</small></span></label></li>`).join("");
+  show(3);
+});
+wire("s3", async () => {
+  const pick = document.querySelector("input[name=robot]:checked");
+  if (!pick) throw new Error("None of the robots on this account is supported yet.");
+  show(4);
+});
+wire("s4", async () => {
+  if ($("code1").value !== $("code2").value) throw new Error("The two codes do not match.");
+  const pick = document.querySelector("input[name=robot]:checked");
+  await post("finish", { blid: robots[+pick.value].blid, access_code: $("code1").value, desktop_notifications: $("desk").checked, ntfy_topic: $("ntfy").value });
+  $("pw").value = ""; location.href = "/";
+});
+$("back3").onclick = () => show(2);
+$("back4").onclick = () => show(3);
+function esc(v) { return String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+show(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Dustboard sign in</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<main class="gate">
+  <form class="gate-card" id="form" autocomplete="on">
+    <div class="gate-brand"><img src="/logo.svg" alt=""><span>Dustboard</span></div>
+    <h1>Sign in</h1>
+    <p>Enter the access code you chose when you set up Dustboard.</p>
+    <div class="field">
+      <label for="code">Access code</label>
+      <input id="code" name="password" type="password" autocomplete="current-password" required autofocus>
+    </div>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn primary wide" id="go" type="submit">Sign in</button>
+    <p class="fine">Unofficial. Not affiliated with iRobot.</p>
+  </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("msg").textContent = ""; $("go").disabled = true;
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: $("code").value }) });
+    if (r.ok) { location.href = "/" + location.hash; return; }
+    let m = ""; try { m = (await r.json()).error; } catch (_) {}
+    $("msg").textContent = m || "Could not sign in.";
+  } catch (_) { $("msg").textContent = "Cannot reach Dustboard. Is it running?"; }
+  $("go").disabled = false; $("code").select();
+});
+</script>
+</body>
+</html>

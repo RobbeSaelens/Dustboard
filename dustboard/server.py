@@ -1,0 +1,539 @@
+"""The web side of Dustboard: login, first-run setup, settings, and the dashboard's API.
+
+Setup mode: with no saved config, only /setup and its API answer, and every one of them needs the
+one-time setup code printed in the terminal. After setup, everything needs a login cookie.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import platform
+import re
+import secrets
+import socket
+import sys
+import time
+from typing import Any
+
+import aiohttp
+from aiohttp import web
+from roombapy_prime import AuthCredentialsError, CloudAccount
+from roombapy_prime.auth import AuthRateLimitedError, is_prime_sku
+
+from . import __version__
+from . import auth
+from .app import Dustboard, desktop_notifier
+from .config import Config, home, load_config
+from .creds import forget_password, get_password, set_password
+
+STATIC = __import__("pathlib").Path(__file__).resolve().parent / "static"
+log = logging.getLogger("dustboard")
+
+SETUP_PAGES = {"/setup", "/theme.css", "/logo.svg"}
+PUBLIC_PAGES = {"/login", "/theme.css", "/logo.svg"}
+SETUP_TTL = 15 * 60
+
+
+def page(name: str) -> web.FileResponse:
+    return web.FileResponse(STATIC / name, headers={"Cache-Control": "no-cache"})
+
+
+def fail(status: int, message: str) -> web.Response:
+    """Raises a JSON error the pages can show as-is."""
+    raise {400: web.HTTPBadRequest, 401: web.HTTPUnauthorized, 403: web.HTTPForbidden, 409: web.HTTPConflict,
+           429: web.HTTPTooManyRequests, 503: web.HTTPServiceUnavailable}[status](
+        text=json.dumps({"error": message}), content_type="application/json")
+
+
+def new_setup_code() -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    raw = "".join(secrets.choice(alphabet) for _ in range(8))
+    return f"{raw[:4]}-{raw[4:]}"
+
+
+class Context:
+    """Holds the config and, once set up, the running robot connection."""
+
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+        self.sn: Dustboard | None = None
+        self.limiter = auth.RateLimiter()
+        self.setup_code = ""
+        self.setup_secret = auth.new_secret()          # signs the setup cookie; new on every start
+        self.setup_account: dict[str, Any] | None = None
+        self.http: aiohttp.ClientSession | None = None
+
+    def begin_setup(self) -> None:
+        self.setup_code = new_setup_code()
+        self.setup_secret = auth.new_secret()
+        self.setup_account = None
+        banner = f"  First run: open this address and enter the setup code  {self.setup_code}  "
+        print("\n" + "=" * len(banner) + "\n" + banner + "\n" + "=" * len(banner) + "\n", flush=True)
+
+    async def start_robot(self) -> None:
+        self.sn = Dustboard(self.cfg)
+        await self.sn.start()
+
+    async def stop_robot(self) -> None:
+        if self.sn:
+            await self.sn.stop()
+            self.sn = None
+
+
+class RobotProxy:
+    """Lets the existing handlers say sn.something while the robot may not exist yet."""
+
+    def __init__(self, ctx: Context):
+        self._ctx = ctx
+
+    def __getattr__(self, name: str):
+        if self._ctx.sn is None:
+            fail(503, "Dustboard is not set up yet")
+        return getattr(self._ctx.sn, name)
+
+
+def _client_key(request: web.Request) -> str:
+    return request.remote or "unknown"
+
+
+async def _json(request: web.Request) -> dict[str, Any]:
+    try:
+        body = await request.json()
+    except Exception:
+        fail(400, "Expected JSON")
+    if not isinstance(body, dict):
+        fail(400, "Expected a JSON object")
+    return body
+
+
+def _clean_url(request: web.Request) -> str:
+    query = [(k, v) for k, v in request.query.items() if k != "token"]
+    return request.path + ("?" + "&".join(f"{k}={v}" for k, v in query) if query else "")
+
+
+# ---------------- web ----------------
+def make_app(ctx: Context) -> web.Application:
+    sn = RobotProxy(ctx)
+    cfg = ctx.cfg
+
+    @web.middleware
+    async def guard(request: web.Request, handler):
+        path, method = request.path, request.method
+        if method not in ("GET", "HEAD", "OPTIONS") and not auth.same_origin(request):
+            fail(403, "Cross-site request refused")
+        if path.startswith("/fonts/"):
+            return await handler(request)
+
+        if not cfg.configured:                       # ---- setup mode
+            if path in SETUP_PAGES or path == "/api/setup/unlock":
+                return await handler(request)
+            if path.startswith("/api/setup/"):
+                if not auth.cookie_valid(ctx.setup_secret, request.cookies.get("dustboard_setup")):
+                    fail(401, "Enter the setup code first")
+                return await handler(request)
+            if path.startswith("/api/"):
+                fail(503, "Dustboard is not set up yet")
+            raise web.HTTPFound("/setup")
+
+        if path == "/setup" or path.startswith("/api/setup/"):
+            raise web.HTTPNotFound()                  # setup is over; nothing here to claim
+        if path in PUBLIC_PAGES or path in ("/api/login",):
+            return await handler(request)
+
+        token = request.query.get("token")            # old bookmarks: ?token=<code> logs in once
+        if token and method == "GET" and not path.startswith("/api/"):
+            key = _client_key(request)
+            if ctx.limiter.blocked(key):
+                fail(429, "Too many attempts. Wait a minute.")
+            if auth.verify_code(token, cfg["access"]):
+                ctx.limiter.reset(key)
+                resp = web.HTTPFound(_clean_url(request))
+                auth.set_login_cookie(request, resp, cfg["session_secret"])
+                raise resp
+            ctx.limiter.fail(key)
+
+        if auth.cookie_valid(cfg["session_secret"], request.cookies.get(auth.COOKIE)):
+            return await handler(request)
+        if path.startswith("/api/"):
+            fail(401, "Sign in required")
+        raise web.HTTPFound("/login")
+
+    @web.middleware
+    async def headers(request: web.Request, handler):
+        try:
+            resp = await handler(request)
+        except web.HTTPException as exc:
+            resp = exc
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        if isinstance(resp, web.HTTPException):
+            raise resp
+        return resp
+
+    app = web.Application(middlewares=[headers, guard])
+
+    # ----- login -----
+    async def login_page(_):
+        return page("login.html")
+
+    async def post_login(request):
+        body = await _json(request)
+        key = _client_key(request)
+        if ctx.limiter.blocked(key):
+            fail(429, "Too many attempts. Wait a minute.")
+        if not auth.verify_code(str(body.get("code") or ""), cfg["access"]):
+            ctx.limiter.fail(key)
+            fail(401, "That code is not right.")
+        ctx.limiter.reset(key)
+        resp = web.json_response({"ok": True})
+        auth.set_login_cookie(request, resp, cfg["session_secret"])
+        return resp
+
+    async def post_logout(_):
+        resp = web.json_response({"ok": True})
+        resp.del_cookie(auth.COOKIE, path="/")
+        return resp
+
+    # ----- setup wizard -----
+    async def setup_page(_):
+        return page("setup.html")
+
+    async def setup_unlock(request):
+        body = await _json(request)
+        key = _client_key(request)
+        if ctx.limiter.blocked(key):
+            fail(429, "Too many attempts. Wait a minute.")
+        given = re.sub(r"[^A-Z0-9]", "", str(body.get("code") or "").upper())
+        want = ctx.setup_code.replace("-", "")
+        if not want or not secrets.compare_digest(given.encode(), want.encode()):
+            ctx.limiter.fail(key)
+            fail(401, "That setup code is not right. It is printed where you started Dustboard.")
+        ctx.limiter.reset(key)
+        resp = web.json_response({"ok": True})
+        resp.set_cookie("dustboard_setup", auth.make_cookie(ctx.setup_secret), max_age=3600,
+                        httponly=True, samesite="Strict", path="/")
+        return resp
+
+    async def cloud_login(email: str, password: str, country: str) -> CloudAccount:
+        try:
+            return await CloudAccount.login(ctx.http, email, password, country)
+        except AuthCredentialsError:
+            fail(401, "iRobot says the email or password is wrong. If you sign in to the iRobot app with Apple or Google, set a password in the iRobot app first.")
+        except AuthRateLimitedError:
+            fail(429, "iRobot is limiting sign-ins. Wait a few minutes and try again.")
+        except Exception as exc:
+            log.warning("iRobot sign-in failed: %s", type(exc).__name__)
+            fail(503, "Could not reach iRobot's cloud. Check this computer's internet connection.")
+
+    def robot_list(account: CloudAccount) -> list[dict[str, Any]]:
+        out = []
+        for blid, entry in account.robots.items():
+            sku = getattr(entry, "sku", None)
+            out.append({"blid": blid, "name": getattr(entry, "name", None) or "Robot", "sku": sku,
+                        "supported": is_prime_sku(sku)})
+        return out
+
+    async def setup_login(request):
+        body = await _json(request)
+        email = str(body.get("email") or "").strip()
+        password = str(body.get("password") or "")
+        country = str(body.get("country") or "").strip().upper()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            fail(400, "Enter the email you use in the iRobot app.")
+        if not password:
+            fail(400, "Enter your iRobot password.")
+        if not re.fullmatch(r"[A-Z]{2}", country):
+            fail(400, "Pick your country.")
+        account = await cloud_login(email, password, country)
+        robots = robot_list(account)
+        if not robots:
+            fail(409, "This iRobot account has no robots.")
+        ctx.setup_account = {"email": email, "password": password, "country": country, "robots": robots, "t": time.time()}
+        return web.json_response({"robots": robots})
+
+    async def setup_finish(request):
+        body = await _json(request)
+        pending = ctx.setup_account
+        if not pending or time.time() - pending["t"] > SETUP_TTL:
+            ctx.setup_account = None
+            fail(409, "That sign-in expired. Go back and sign in again.")
+        robot = next((r for r in pending["robots"] if r["blid"] == body.get("blid")), None)
+        if robot is None:
+            fail(400, "Pick one of your robots.")
+        if not robot["supported"]:
+            fail(409, "This robot model is not supported yet. Dustboard works with iRobot Prime (V4) robots.")
+        code = str(body.get("access_code") or "")
+        problem = auth.check_code_strength(code)
+        if problem:
+            fail(400, problem)
+        topic = str(body.get("ntfy_topic") or "").strip()
+        changes = {"desktop_notifications": bool(body.get("desktop_notifications", True)), "ntfy_topic": topic}
+        if topic and (len(topic) > 100 or not all(c.isalnum() or c in "-_" for c in topic)):
+            fail(400, "ntfy topic: letters, digits, - and _ only")
+        set_password(pending["email"], pending["password"])
+        cfg.update({"email": pending["email"], "country": pending["country"], "blid": robot["blid"],
+                    "robot_name": robot["name"], "robot_sku": robot["sku"] or "", **changes,
+                    "access": auth.hash_code(code), "session_secret": auth.new_secret()})
+        cfg.save()
+        ctx.setup_account = None
+        await ctx.start_robot()
+        resp = web.json_response({"ok": True})
+        resp.del_cookie("dustboard_setup", path="/")
+        auth.set_login_cookie(request, resp, cfg["session_secret"])
+        return resp
+
+    # ----- settings -----
+    async def get_config(request):
+        return web.json_response({
+            "config": cfg.public(), "desktop": desktop_notifier(), "version": __version__,
+            "secure": request.secure or request.headers.get("X-Forwarded-Proto") == "https",
+            "env_host": bool(__import__("os").environ.get("DUSTBOARD_HOST")),
+        })
+
+    async def patch_config(request):
+        body = await _json(request)
+        restart = False
+        if "lan_access" in body:
+            if type(body["lan_access"]) is not bool:
+                fail(400, "lan_access must be true or false")
+            host = "0.0.0.0" if body.pop("lan_access") else "127.0.0.1"
+            restart = host != cfg.get("host")
+            cfg["host"] = host
+        try:
+            cfg.update_editable(body)
+        except ValueError as exc:
+            fail(400, str(exc))
+        return web.json_response({"config": cfg.public(), "restart_required": restart})
+
+    async def post_access(request):
+        body = await _json(request)
+        key = _client_key(request)
+        if ctx.limiter.blocked(key):
+            fail(429, "Too many attempts. Wait a minute.")
+        if not auth.verify_code(str(body.get("current") or ""), cfg["access"]):
+            ctx.limiter.fail(key)
+            fail(401, "The current code is not right.")
+        new = str(body.get("new") or "")
+        problem = auth.check_code_strength(new)
+        if problem:
+            fail(400, problem)
+        cfg["access"] = auth.hash_code(new)
+        cfg["session_secret"] = auth.new_secret()      # signs every other device out
+        cfg.save()
+        resp = web.json_response({"ok": True})
+        auth.set_login_cookie(request, resp, cfg["session_secret"])
+        return resp
+
+    async def post_connection(request):
+        """Sign in again (new iRobot password); the robot connection restarts."""
+        body = await _json(request)
+        password = str(body.get("password") or "")
+        if not password:
+            fail(400, "Enter your iRobot password.")
+        account = await cloud_login(cfg["email"], password, cfg["country"])
+        if cfg["blid"] not in account.robots:
+            fail(409, "This account no longer has the robot you set up.")
+        set_password(cfg["email"], password)
+        await ctx.stop_robot()
+        await ctx.start_robot()
+        return web.json_response({"ok": True})
+
+    async def post_forget(request):
+        body = await _json(request)
+        if not auth.verify_code(str(body.get("code") or ""), cfg["access"]):
+            fail(401, "The access code is not right.")
+        await ctx.stop_robot()
+        forget_password(cfg["email"])
+        cfg.update({"email": "", "country": "", "blid": "", "robot_name": "", "robot_sku": "",
+                    "access": None, "session_secret": "", "empty_bin_room": None})
+        cfg.save()
+        ctx.begin_setup()
+        resp = web.json_response({"ok": True})
+        resp.del_cookie(auth.COOKIE, path="/")
+        return resp
+
+    async def post_notify_test(_):
+        sn.event("info", "Test notification from Dustboard", True)
+        return web.json_response({"ok": True})
+
+    async def get_about(_):
+        state = ctx.sn.snapshot() if ctx.sn else {}
+        events = [f"{time.strftime('%H:%M:%S', time.localtime(e['t']))} [{e['level']}] {e['text']}"
+                  for e in list(ctx.sn.events)[:20]] if ctx.sn else []
+        diag = "\n".join([
+            f"Dustboard {__version__}", f"Python {platform.python_version()} on {platform.system()} {platform.machine()}",
+            f"Robot model {cfg.get('robot_sku') or 'unknown'}", f"Connected {state.get('connected')}  Robot online {state.get('robotOnline')}",
+            f"Phase {state.get('phase')}  Battery {state.get('battery')}", "Recent events:", *events])
+        return web.json_response({"version": __version__, "diagnostics": diag})
+
+    async def index(_):
+        return page("index.html")
+
+    async def get_state(_):
+        return web.json_response(sn.snapshot())
+
+    async def post_cmd(request):
+        name = request.match_info["name"]
+        if name not in COMMANDS:
+            raise web.HTTPNotFound(text="unknown command")
+        initiator = request.query.get("initiator", "localApp")
+        if initiator not in ("localApp", "rmtApp"):
+            raise web.HTTPBadRequest(text="initiator must be localApp or rmtApp")
+        return web.json_response({"ok": await sn.command(name, initiator)})
+
+    async def post_upstairs(request):
+        try:
+            body = await request.json()
+        except Exception:
+            raise web.HTTPBadRequest(text="expected JSON")
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest(text="expected JSON object")
+        on = bool(body.get("on"))
+        try:
+            up_map = next((m for m in sn.maps if m.get("hasDock") is False and m["rooms"]), None)
+            if on and body.get("start") and up_map:
+                # the floor without a base: clean all its rooms (also turns upstairs mode on)
+                await sn.clean_rooms(up_map["id"], [r["id"] for r in up_map["rooms"]])
+            elif on and body.get("start"):
+                await sn.command("start")  # raises 503 if not connected; mode stays as it was
+                sn.set_upstairs(on)
+            elif not (on and sn.upstairs):
+                sn.set_upstairs(on)
+        finally:
+            sn.broadcast()
+        return web.json_response({"upstairs": sn.upstairs})
+
+    async def post_empty_bin(_):
+        return web.json_response({"ok": await sn.empty_bin(), "room": sn.cfg["empty_bin_room"].get("room")})
+
+    async def post_clean(request):
+        body = await request.json()
+        ok = await sn.clean_rooms(str(body.get("map") or ""), list(body.get("rooms") or []))
+        return web.json_response({"ok": ok})
+
+    async def get_history(_):
+        try:
+            return web.json_response(await sn.history())
+        except Exception as exc:
+            raise web.HTTPServiceUnavailable(text=f"History unavailable: {exc}")
+
+    async def post_setting(request):
+        body = await request.json()
+        return web.json_response({"ok": await sn.change_setting(str(body.get("key")), body.get("value"))})
+
+    async def get_schedules(_):
+        return web.json_response(await sn.schedules())
+
+    async def post_schedule(request):
+        body = await request.json()
+        return web.json_response(await sn.update_schedule(
+            request.match_info["id"], body.get("enabled"), body.get("days"), body.get("time")))
+
+    async def get_map(request):
+        geo = sn.map_geometry(request.match_info["id"])
+        if geo is None:
+            raise web.HTTPNotFound(text="No geometry for this map")
+        return web.json_response(geo)
+
+    async def post_refresh(_):
+        if not await sn.refresh():
+            raise web.HTTPServiceUnavailable(text="Could not read robot state")
+        return web.json_response(sn.snapshot())
+
+    async def events(request):
+        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
+        await resp.prepare(request)
+        q: asyncio.Queue = asyncio.Queue(maxsize=100)
+        sn.listeners.add(q)
+        try:
+            await resp.write(f"data: {json.dumps({'type': 'state', 'state': sn.snapshot()})}\n\n".encode())
+            while True:
+                try:
+                    msg = await asyncio.wait_for(q.get(), timeout=25)
+                    await resp.write(f"data: {json.dumps(msg)}\n\n".encode())
+                except asyncio.TimeoutError:
+                    await resp.write(b": ping\n\n")
+        except ConnectionResetError:
+            pass
+        finally:
+            sn.listeners.discard(q)
+        return resp
+
+    app.router.add_get("/", index)
+    app.router.add_get("/login", login_page)
+    app.router.add_post("/api/login", post_login)
+    app.router.add_post("/api/logout", post_logout)
+    app.router.add_get("/setup", setup_page)
+    app.router.add_post("/api/setup/unlock", setup_unlock)
+    app.router.add_post("/api/setup/login", setup_login)
+    app.router.add_post("/api/setup/finish", setup_finish)
+    app.router.add_get("/api/config", get_config)
+    app.router.add_patch("/api/config", patch_config)
+    app.router.add_post("/api/access", post_access)
+    app.router.add_post("/api/connection", post_connection)
+    app.router.add_post("/api/connection/forget", post_forget)
+    app.router.add_post("/api/notify/test", post_notify_test)
+    app.router.add_get("/api/about", get_about)
+    app.router.add_get("/logo.svg", lambda r: page("logo.svg"))
+    app.router.add_get("/theme.css", lambda r: page("theme.css"))
+    app.router.add_static("/fonts/", STATIC / "fonts")  # public font files, no secrets
+    app.router.add_get("/api/state", get_state)
+    app.router.add_post("/api/cmd/{name}", post_cmd)
+    app.router.add_post("/api/upstairs", post_upstairs)
+    app.router.add_post("/api/emptybin", post_empty_bin)
+    app.router.add_post("/api/refresh", post_refresh)
+    app.router.add_post("/api/clean", post_clean)
+    app.router.add_post("/api/setting", post_setting)
+    app.router.add_get("/api/schedules", get_schedules)
+    app.router.add_post("/api/schedule/{id}", post_schedule)
+    app.router.add_get("/api/map/{id}", get_map)
+    app.router.add_get("/api/history", get_history)
+    app.router.add_get("/api/events", events)
+
+    async def on_startup(_):
+        ctx.http = aiohttp.ClientSession()
+        if cfg.configured:
+            await ctx.start_robot()
+        else:
+            ctx.begin_setup()
+
+    async def on_cleanup(_):
+        await ctx.stop_robot()
+        if ctx.http:
+            await ctx.http.close()
+
+    app.on_startup.append(on_startup)
+    app.on_cleanup.append(on_cleanup)
+    return app
+
+
+def lan_ip() -> str:
+    """The address other devices on the network can use. UDP connect() sends no packets."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.254.254.254", 1))
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="dustboard", description="Unofficial dashboard for iRobot Roomba robots.")
+    parser.add_argument("--version", action="version", version=f"dustboard {__version__}")
+    parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
+    cfg = load_config()
+    ctx = Context(cfg)
+    host, port = cfg["host"], cfg["port"]
+    shown = lan_ip() if host == "0.0.0.0" else ("localhost" if host in ("127.0.0.1", "::1") else host)
+    print(f"\n  Dustboard {__version__}:  http://{shown}:{port}/   (settings in {home()})\n", flush=True)
+    web.run_app(make_app(ctx), host=host, port=port, print=None)
+
+
+if __name__ == "__main__":
+    main()
