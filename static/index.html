@@ -595,7 +595,7 @@ svg { display: block; }
   let token = qs.get("token");
   try {
     if (token) { localStorage.setItem("dustboardToken", token); history.replaceState(null, "", location.pathname + location.hash); }
-    else token = localStorage.getItem("dustboardToken");
+    else token = localStorage.getItem("dustboardToken") || localStorage.getItem("snufferToken");  // old key from before the rename
   } catch (_) {}
   const $ = id => document.getElementById(id);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
