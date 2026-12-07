@@ -12,7 +12,8 @@
     <div class="sx-field"><label for="mqPrefix">Topic prefix</label><input id="mqPrefix" type="text" autocomplete="off" spellcheck="false" placeholder="dustboard"></div>
     <div class="sx-field"><label for="mqDisc">Discovery prefix (Home Assistant's default is homeassistant)</label><input id="mqDisc" type="text" autocomplete="off" spellcheck="false" placeholder="homeassistant"></div>
     <div class="sx-row"><button class="sx-btn" id="mqSave" type="button">Save</button><button class="sx-btn" id="mqTest" type="button">Test connection</button></div>
-    <p class="sx-msg" id="mqStatus" role="status"></p>`;
+    <p class="sx-msg" id="mqStatus" role="status"></p>
+    <p style="margin:12px 0 0;color:var(--color-text-2);font-size:13px">Anyone who can publish to this broker can start, stop and dock the robot. Use a broker that needs a username and password, and TLS when it is not on this computer.</p>`;
   const $ = id => el.querySelector("#" + id);
   const say = (text, good, neutral) => { const m = $("mqStatus"); m.textContent = text; m.classList.toggle("ok", !!good); m.style.color = neutral ? "var(--color-text-2)" : ""; };
 

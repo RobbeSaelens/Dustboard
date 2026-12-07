@@ -9,7 +9,7 @@ from dustboard import server
 from dustboard.features import push
 from tests.test_server import make_client
 
-SUB = {"endpoint": "https://push.example.net/abc", "keys": {"p256dh": "BPkey", "auth": "authkey"}}
+SUB = {"endpoint": "https://fcm.googleapis.com/abc", "keys": {"p256dh": "BPkey", "auth": "authkey"}}
 PRIVATE = "SECRET-VAPID-PRIVATE-KEY"
 
 
@@ -29,8 +29,8 @@ def fake_push(monkeypatch):
     calls = []
     outcomes = {}
 
-    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl):
-        calls.append({"sub": subscription_info, "data": json.loads(data), "key": vapid_private_key, "claims": vapid_claims})
+    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl, timeout=None):
+        calls.append({"sub": subscription_info, "data": json.loads(data), "key": vapid_private_key, "claims": vapid_claims, "timeout": timeout})
         status = outcomes.get(subscription_info["endpoint"])
         if status:
             raise FakeWebPushException(status)
@@ -116,8 +116,8 @@ async def test_status_makes_keys_once_and_hides_the_private_one(configured, fake
 
 @pytest.mark.parametrize("bad", [
     {}, [], "x", {"endpoint": "http://push.example.net/a", "keys": {"p256dh": "a", "auth": "b"}},
-    {"endpoint": "https://push.example.net/a"}, {"endpoint": "https://push.example.net/a", "keys": {"p256dh": "a"}},
-    {"endpoint": "https://push.example.net/a", "keys": {"p256dh": 1, "auth": "b"}},
+    {"endpoint": "https://fcm.googleapis.com/a"}, {"endpoint": "https://fcm.googleapis.com/a", "keys": {"p256dh": "a"}},
+    {"endpoint": "https://fcm.googleapis.com/a", "keys": {"p256dh": 1, "auth": "b"}},
     {"endpoint": "https://127.0.0.1/a", "keys": {"p256dh": "a", "auth": "b"}},
     {"endpoint": "https://localhost/a", "keys": {"p256dh": "a", "auth": "b"}},
 ])
@@ -134,9 +134,9 @@ async def test_subscribe_unsubscribe_and_cap(configured, fake_push):
     assert (await client.post("/api/push/subscribe", json=SUB)).status == 200       # same device again: still one
     assert (await (await client.get("/api/push/status")).json())["subscribed_count"] == 1
     for i in range(19):
-        sub = {"endpoint": f"https://push.example.net/{i}", "keys": {"p256dh": "k", "auth": "a"}}
+        sub = {"endpoint": f"https://fcm.googleapis.com/{i}", "keys": {"p256dh": "k", "auth": "a"}}
         assert (await client.post("/api/push/subscribe", json=sub)).status == 200
-    extra = {"endpoint": "https://push.example.net/extra", "keys": {"p256dh": "k", "auth": "a"}}
+    extra = {"endpoint": "https://fcm.googleapis.com/extra", "keys": {"p256dh": "k", "auth": "a"}}
     assert (await client.post("/api/push/subscribe", json=extra)).status == 409
     assert (await client.post("/api/push/subscribe", json=SUB)).status == 200       # re-subscribing is allowed at the cap
     assert (await client.post("/api/push/unsubscribe", json={"endpoint": SUB["endpoint"]})).status == 200
@@ -147,7 +147,7 @@ async def test_subscribe_unsubscribe_and_cap(configured, fake_push):
 async def test_test_push_sends_and_drops_gone_subscriptions(configured, fake_push):
     client, _ = await logged_in(configured)
     assert (await client.post("/api/push/test")).status == 409                      # nobody subscribed
-    other = {"endpoint": "https://push.example.net/gone", "keys": {"p256dh": "k", "auth": "a"}}
+    other = {"endpoint": "https://fcm.googleapis.com/gone", "keys": {"p256dh": "k", "auth": "a"}}
     await client.post("/api/push/subscribe", json=SUB)
     await client.post("/api/push/subscribe", json=other)
     fake_push.outcomes[other["endpoint"]] = 410
@@ -230,3 +230,36 @@ def test_on_robot_does_nothing_without_pywebpush(monkeypatch):
 def test_load_features_includes_both():
     names = {f.__name__.rsplit(".", 1)[-1] for f in server.load_features()}
     assert {"pwa", "push"} <= names
+
+
+def test_only_real_push_services_are_accepted():
+    from dustboard.features.push import clean_subscription
+
+    keys = {"p256dh": "k", "auth": "a"}
+    ok = ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/x",
+          "https://web.push.apple.com/abc", "https://db5p.notify.windows.com/?token=x"]
+    for endpoint in ok:
+        assert clean_subscription({"endpoint": endpoint, "keys": keys}) is not None, endpoint
+    for endpoint in ["https://127.1/", "https://2130706433/", "https://0x7f000001/", "https://10.1/", "https://0/", "https://localtest.me/",
+                     "https://evil.example/fcm.googleapis.com", "https://fcm.googleapis.com.evil.example/x", "http://fcm.googleapis.com/x"]:
+        assert clean_subscription({"endpoint": endpoint, "keys": keys}) is None, endpoint
+
+
+def test_buy_links_must_be_https():
+    from dustboard.features.insights import safe_url
+
+    assert safe_url("https://shop.example/x") == "https://shop.example/x"
+    for bad in ("javascript:alert(1)", "http://shop.example", "data:text/html,x", None, 5, "https://" + "a" * 600):
+        assert safe_url(bad) is None
+
+
+async def test_pushes_have_a_timeout_and_follow_the_quiet_hours(configured, fake_push):
+    client, ctx = await logged_in(configured)
+    await client.post("/api/push/subscribe", json=SUB)
+    robot = FakeRobot()
+    robot.notify_gate = lambda ev: ev.get("kind") != "started"       # what the notification settings decide
+    push.on_robot(ctx, robot)
+    robot.emit("event", {"text": "Cleaning started", "notify": True, "kind": "started"})
+    robot.emit("event", {"text": "Finished", "notify": True, "kind": "done"})
+    assert wait_for(lambda: len(fake_push.calls) == 1)
+    assert fake_push.calls[0]["data"]["body"] == "Finished" and fake_push.calls[0]["timeout"] == 10

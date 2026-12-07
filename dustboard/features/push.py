@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import ipaddress
 import json
 import logging
 import threading
@@ -104,19 +103,25 @@ def clean_subscription(body: Any) -> dict[str, Any] | None:
         return None
     if url.scheme != "https" or not host or host == "localhost" or host.endswith(".localhost"):
         return None
-    try:
-        ipaddress.ip_address(host)
-        return None                                     # push services have names; an address here would aim us at the LAN
-    except ValueError:
-        pass
+    if not _is_push_service(host):
+        return None                                     # only the browsers' own push services, never an address on our network
     return {"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}
+
+
+PUSH_HOSTS = ("fcm.googleapis.com", "android.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com")
+PUSH_SUFFIXES = (".push.apple.com", ".notify.windows.com", ".push.services.mozilla.com")
+
+
+def _is_push_service(host: str) -> bool:
+    host = host.lower().rstrip(".")
+    return host in PUSH_HOSTS or host.endswith(PUSH_SUFFIXES)
 
 
 def _send_one(sub: dict[str, Any], payload: str, box: dict[str, Any]) -> bool | None:
     """True when delivered, False when the push service says the subscription is gone, None on any other failure."""
     try:
         webpush(subscription_info=sub, data=payload, vapid_private_key=box["vapid_private"],
-                vapid_claims={"sub": box.get("contact") or CONTACT}, ttl=3600)
+                vapid_claims={"sub": box.get("contact") or CONTACT}, ttl=3600, timeout=10)
         return True
     except WebPushException as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
@@ -160,6 +165,9 @@ def on_robot(ctx, sn) -> None:
         return
 
     def listener(kind: str, data: Any) -> None:
+        gate = getattr(sn, "notify_gate", None)
+        if gate is not None and isinstance(data, dict) and not gate(data):
+            return                                      # same quiet hours and event switches as the other channels
         if kind == "event" and isinstance(data, dict) and data.get("notify") and ctx.cfg.feature("push", defaults())["subscriptions"]:
             _pool.submit(send_all, ctx, "Dustboard", str(data.get("text", "")))
 

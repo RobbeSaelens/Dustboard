@@ -43,9 +43,12 @@
   // ---------- last cleaned + overdue ----------
   let fresh = null, freshAt = 0;
   const ago = d => d == null ? "never" : d < 1 ? "today" : d < 2 ? "1 d" : `${Math.floor(d)} d`;
+  let freshBusy = false;
   async function loadFresh(force) {
-    if (!force && fresh && Date.now() - freshAt < 300000) return;
-    try { fresh = await api("rooms/freshness"); freshAt = Date.now(); decorate(); } catch (_) { /* history may be unavailable; chips just stay plain */ }
+    if (freshBusy || (!force && Date.now() - freshAt < 300000)) return;      // also after a failure: no retry on every state message
+    freshBusy = true; freshAt = Date.now();
+    try { fresh = await api("rooms/freshness"); decorate(); } catch (_) { /* history may be unavailable; chips just stay plain */ }
+    freshBusy = false;
   }
   function overdueIds() {
     const rows = fresh && fresh.maps[D.mapId]; return rows ? rows.filter(r => r.overdue).map(r => r.id) : [];

@@ -36,6 +36,11 @@ def part_name(part_name_id: str) -> str:
     return (part_name_id or "Part").replace("_dmc", "").replace("_", " ").strip().capitalize()
 
 
+def safe_url(url: Any) -> str | None:
+    """Only https links reach the page, so a hostile catalogue entry cannot become a javascript: link."""
+    return url if isinstance(url, str) and url.startswith("https://") and len(url) <= 500 else None
+
+
 def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None) -> dict[str, Any] | None:
     """One consumable, ready for the browser. `counter` is percent used (0 = new)."""
     cat = catalog or {}
@@ -54,7 +59,7 @@ def part_view(counter: dict[str, Any], catalog: dict[str, Any] | None) -> dict[s
     elif used is not None and used >= 80:
         status = "soon"
     return {"id": str(counter.get("part_id")), "name": part_name(cat.get("part_name_id") or ""), "used": used, "left": left,
-            "unit": UNIT_LABEL.get(count_type, count_type), "status": status, "buy_url": cat.get("buy_url")}
+            "unit": UNIT_LABEL.get(count_type, count_type), "status": status, "buy_url": safe_url(cat.get("buy_url"))}
 
 
 def pick_estimate(raw: dict[str, Any], map_id: str, room_ids: list[str], suction: int | None) -> dict[str, Any]:
