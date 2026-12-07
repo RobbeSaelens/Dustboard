@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Today card (next run, last clean, overdue rooms, parts) and an optional assistant (Anthropic or OpenAI-compatible) that only proposes actions you confirm.
+- Left menu layout that fits the window.
+
 - Feature registry (`dustboard/features`, `static/features`) so features are separate files; see docs/DEVELOPING.md.
 - Last cleaned per room, overdue rooms, time estimates, stats, care (consumable parts), better error help.
 - Quick-clean presets, webhook, notification events with quiet hours, Telegram and Discord.

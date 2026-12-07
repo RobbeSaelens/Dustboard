@@ -71,6 +71,12 @@ account at a time: a second copy kicks the first one offline.
 - **Robot quiet hours:** the robot's own Do Not Disturb at iRobot (may not be available on every account).
 - **Map tools:** Rotate button on the map (this view only), rename maps in Settings (changes the name at iRobot too, and
   Empty bin and presets follow), heat map and replay of where the robot drove: see [docs/TRAILS.md](docs/TRAILS.md).
+- **Today card and assistant:** the card under Non-stop clean shows the next scheduled run, the last clean, overdue rooms and
+  worn parts. With an optional AI provider (Settings, Assistant: Anthropic, or any OpenAI-compatible endpoint such as a local
+  Ollama) you can also ask "why did it get stuck?" or say "clean the living room". The assistant only proposes actions; each
+  one is checked against your real rooms and commands and runs only when you press it. It is off until you add a key. What it
+  sees: your question plus a short summary (state, room names, recent cleans, schedules). Never your email, robot id,
+  password or codes. See [docs/ASSISTANT.md](docs/ASSISTANT.md).
 - **Home Assistant / MQTT:** see [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
 - **Install as an app and push notifications:** see [docs/INSTALL_AS_APP.md](docs/INSTALL_AS_APP.md). Needs https.
 

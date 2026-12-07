@@ -421,6 +421,7 @@ svg { display: block; }
   .controls .btn.danger { margin-left: auto; }
   .side-col { display: flex; flex-direction: column; overflow: hidden; }
   .side-col > .panel { flex: none; }
+  .side-col > .panel.fill { flex: 1 1 auto; min-height: 180px; display: flex; flex-direction: column; overflow: hidden; }
   #roomsCard { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #roomsCard .rooms { flex: 0 1 auto; max-height: none; min-height: 60px; align-content: start; }
   /* pages: the dashboard, or one activity section that takes the whole area */
@@ -1389,9 +1390,9 @@ svg { display: block; }
       h.textContent = title; sec.append(h, el); $("sxExtra").appendChild(sec);
       if (onOpen) settingsOpeners.push(onOpen);
     },
-    // where: "main" (end of the wide column), "side-top" (above Rooms), anything else (below Rooms)
+    // where: "main" (end of the wide column), "side-top" (above Rooms), "side-bottom" (end of the right column), anything else (below Rooms)
     addPanel(el, where) {
-      if (where === "main") document.querySelector(".main-col").appendChild(el);
+      if (where === "main" || where === "side-bottom") document.querySelector(where === "main" ? ".main-col" : ".side-col").appendChild(el);
       else document.querySelector(".side-col").insertBefore(el, where === "side-top" ? $("roomsCard") : $("upCard"));
     },
   };

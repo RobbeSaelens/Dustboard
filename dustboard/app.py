@@ -998,14 +998,13 @@ class Dustboard:
         return out
 
     async def history(self) -> list[dict[str, Any]]:
-        """Recent cleans from iRobot's cloud (REST only, safe next to the live connection)."""
-        if self._hist and time.time() - self._hist_t < 20:
-            return self._hist
-        raw = await self.account.prime_rest().get_mission_history(self.cfg["blid"], max_reports=15)
-        items = raw if isinstance(raw, list) else (raw.get("missions") or [])
-        out = self.normalize_missions(items)
-        self._hist, self._hist_t = out, time.time()
-        return out
+        """Recent cleans from iRobot's cloud (REST only, safe next to the live connection). The raw missions are cached
+        for 20 seconds; room names are worked out on every call, since the maps may load after the first request."""
+        if not (self._hist and time.time() - self._hist_t < 20):
+            raw = await self.account.prime_rest().get_mission_history(self.cfg["blid"], max_reports=15)
+            self._hist = raw if isinstance(raw, list) else (raw.get("missions") or [])
+            self._hist_t = time.time()
+        return self.normalize_missions(self._hist)
 
     async def history_long(self, days: int = 60) -> list[dict[str, Any]]:
         """Up to `days` of history. The cloud returns about 45 missions per request, so this pages backwards
