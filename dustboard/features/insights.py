@@ -193,7 +193,8 @@ def routes(ctx):
         if part_id not in {p["id"] for p in await load_parts(sn)}:
             raise web.HTTPNotFound(text="Unknown part")
         try:
-            await sn.account.prime_rest().set_robot_part_counter(sn.cfg["blid"], part_id, 0)
+            # reset_robot_parts is the Prime client call; set_robot_part_counter exists on the Classic client only
+            await sn.account.prime_rest().reset_robot_parts(sn.cfg["blid"], [part_id])
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Counter not reset: {exc}")
         cache.pop("parts", None)

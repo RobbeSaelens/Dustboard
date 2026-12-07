@@ -66,3 +66,39 @@ def test_stats_totals_weeks_and_stuck():
     assert s["stuck_rooms"] == [{"name": "Kitchen", "count": 1}]
     assert sum(w["cleans"] for w in s["weeks"]) == 2 and len(s["weeks"]) >= 4
     assert ins.stats([], 30)["success_pct"] is None
+
+
+class PrimeRest:
+    """Only the methods the real Prime client has: reset_robot_parts, not the Classic set_robot_part_counter."""
+
+    def __init__(self):
+        self.resets = []
+
+    async def get_robot_parts_raw(self, blid):
+        return {"parts": [{"part_id": "67", "counter": 100, "count_type": "minutes", "count_remaining": 0}]}
+
+    async def get_parts_catalog_raw(self, sku, lang, country):
+        return {"parts": [{"part_id": "67", "part_name_id": "care_side_brush_dmc"}]}
+
+    async def reset_robot_parts(self, blid, part_ids):
+        self.resets.append((blid, list(part_ids)))
+        return {}
+
+
+async def test_mark_as_replaced_uses_the_prime_client_and_needs_confirmation(configured):
+    from tests.test_mapedit import FakeSn
+    from tests.test_server import make_client
+
+    client, ctx = await make_client(configured)
+    sn = FakeSn()
+    rest = PrimeRest()
+    sn.account = type("A", (), {"prime_rest": lambda s: rest})()
+    sn.cfg = configured
+    ctx.sn = sn
+    await client.post("/api/login", json={"code": "correct horse"})
+    assert (await client.post("/api/parts/67/reset", json={})).status == 400                 # no confirm, nothing sent
+    assert (await client.post("/api/parts/99/reset", json={"confirm": True})).status == 404  # not one of this robot's parts
+    assert rest.resets == []
+    r = await client.post("/api/parts/67/reset", json={"confirm": True})
+    assert r.status == 200 and rest.resets == [(configured["blid"], ["67"])]
+    await client.close()
