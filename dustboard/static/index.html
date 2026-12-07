@@ -419,6 +419,33 @@ svg { display: block; }
   .stage[data-mode="run"] .brush { animation: none; }
   .robot, .base, .ring-arc, .toast { transition: none; }
 }
+
+/* ---------- settings dialog ---------- */
+#settings { width: min(560px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 1px solid var(--color-line-2); border-radius: var(--r-stage); background: var(--color-panel); color: var(--color-text); }
+#settings::backdrop { background: var(--color-vignette); }
+#settings .sx-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 14px; background: var(--color-panel); border-bottom: 1px solid var(--color-line); }
+#settings h2 { margin: 0; font-size: 18px; font-weight: 500; }
+#settings .sx-body { padding: 6px 22px 22px; }
+#settings section { padding: 18px 0; border-bottom: 1px solid var(--color-line); }
+#settings section:last-child { border-bottom: 0; }
+#settings [hidden] { display: none !important; }
+#settings h3 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+#settings p { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; text-wrap: pretty; }
+#settings .sx-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+#settings .sx-field { display: grid; gap: 6px; margin: 0 0 12px; }
+#settings .sx-field label { font-size: 13px; color: var(--color-text-2); }
+#settings input[type=text], #settings input[type=password], #settings select, #settings textarea { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: inherit; }
+#settings textarea { height: 120px; padding: 8px 12px; font: 12px/1.4 var(--font-figure); resize: vertical; }
+#settings .sx-check { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
+#settings .sx-check input { margin-top: 4px; accent-color: var(--color-accent); }
+#settings .sx-btn { height: 38px; padding: 0 16px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background: var(--color-raised); color: var(--color-text); font: 500 14px var(--font-ui); cursor: pointer; transition: background var(--dur-micro) var(--ease); }
+#settings .sx-btn:hover:not(:disabled) { background: var(--color-raised-2); }
+#settings .sx-btn:disabled { cursor: not-allowed; background: var(--color-disabled); color: var(--color-muted); }
+#settings .sx-btn.danger { color: var(--color-bad-text); border-color: var(--color-bad-line); background: var(--color-bad-soft); }
+#settings .sx-msg { min-height: 18px; margin: 0; font-size: 13px; color: var(--color-bad-text); }
+#settings .sx-msg.ok { color: var(--color-good); }
+#settings .sx-facts { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
+#settings .sx-facts b { color: var(--color-text); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -438,6 +465,7 @@ svg { display: block; }
     <div class="top-right">
       <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
       <button class="linkbtn" id="notifBtn" type="button">Enable notifications</button>
+      <button class="linkbtn" id="settingsBtn" type="button">Settings</button>
     </div>
   </header>
 
@@ -586,6 +614,66 @@ svg { display: block; }
     </aside>
   </div>
 </div>
+<dialog id="settings" aria-labelledby="sxTitle">
+  <div class="sx-head"><h2 id="sxTitle">Settings</h2><button class="sx-btn" id="sxClose" type="button">Close</button></div>
+  <div class="sx-body">
+    <section id="sxConn">
+      <h3>Connection</h3>
+      <p class="sx-facts" id="sxWho"></p>
+      <div class="sx-row"><button class="sx-btn" id="sxPwToggle" type="button">Update iRobot password</button></div>
+      <form class="sx-field" id="sxPwForm" hidden>
+        <label for="sxPw">New iRobot password</label>
+        <input id="sxPw" type="password" autocomplete="current-password" required>
+        <div class="sx-row"><button class="sx-btn" type="submit">Sign in again</button></div>
+      </form>
+      <p class="sx-msg" id="sxConnMsg" role="alert"></p>
+    </section>
+    <section>
+      <h3>Access</h3>
+      <form id="sxAccessForm">
+        <div class="sx-field"><label for="sxCur">Current access code</label><input id="sxCur" type="password" autocomplete="current-password" required></div>
+        <div class="sx-field"><label for="sxNew">New access code (8 or more characters)</label><input id="sxNew" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="sx-row"><button class="sx-btn" type="submit">Change code</button><button class="sx-btn" id="sxSignOut" type="button">Sign out of this device</button></div>
+      </form>
+      <p>Changing the code signs out every other device.</p>
+      <label class="sx-check"><input type="checkbox" id="sxLan"><span>Let other devices on my network open Dustboard (phones, tablets). Takes effect after you restart Dustboard.</span></label>
+      <p class="sx-msg" id="sxAccessMsg" role="alert"></p>
+    </section>
+    <section>
+      <h3>Notifications</h3>
+      <p id="sxBrowserNote"></p>
+      <label class="sx-check"><input type="checkbox" id="sxDesk"><span id="sxDeskLbl">Desktop notifications from this computer</span></label>
+      <div class="sx-field"><label for="sxNtfy">Phone notifications with ntfy (topic name, optional)</label><input id="sxNtfy" type="text" autocomplete="off" spellcheck="false" placeholder="a-long-random-topic-name"></div>
+      <div class="sx-row"><button class="sx-btn" id="sxNotifSave" type="button">Save</button><button class="sx-btn" id="sxNotifTest" type="button">Send a test</button></div>
+      <p class="sx-msg" id="sxNotifMsg" role="alert"></p>
+    </section>
+    <section>
+      <h3>Robot</h3>
+      <p>Empty bin cleans one small room next to the base so the robot returns and the base can empty. Pick the room closest to the base.</p>
+      <div class="sx-field"><label for="sxMap">Map</label><select id="sxMap"></select></div>
+      <div class="sx-field"><label for="sxRoom">Room</label><select id="sxRoom"></select></div>
+      <div class="sx-row"><button class="sx-btn" id="sxRoomSave" type="button">Save room</button></div>
+      <p class="sx-msg" id="sxRobotMsg" role="alert"></p>
+    </section>
+    <section>
+      <h3>About</h3>
+      <p class="sx-facts" id="sxVersion"></p>
+      <p>Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk. The diagnostics below hide your email, robot id and codes, so they are safe to paste in a bug report.</p>
+      <div class="sx-field"><textarea id="sxDiag" readonly aria-label="Diagnostics"></textarea></div>
+      <div class="sx-row"><button class="sx-btn" id="sxCopy" type="button">Copy diagnostics</button></div>
+    </section>
+    <section>
+      <h3>Reset</h3>
+      <p>Signs out of iRobot, deletes the saved password and returns Dustboard to first-run setup.</p>
+      <form class="sx-field" id="sxForgetForm">
+        <label for="sxForgetCode">Access code to confirm</label>
+        <input id="sxForgetCode" type="password" autocomplete="current-password" required>
+        <div class="sx-row"><button class="sx-btn danger" type="submit">Forget this robot and reset</button></div>
+      </form>
+      <p class="sx-msg" id="sxForgetMsg" role="alert"></p>
+    </section>
+  </div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1122,6 +1210,70 @@ svg { display: block; }
     if (Notification.permission === "granted") new Notification("Dustboard", { body: "Notifications on" });
   });
   updNb();
+
+  // ---------- settings dialog ----------
+  const sx = { cfg: null };
+  const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
+  async function openSettings() {
+    $("settings").showModal();
+    ["sxConnMsg", "sxAccessMsg", "sxNotifMsg", "sxRobotMsg", "sxForgetMsg"].forEach(i => say(i, ""));
+    try {
+      const [c, a] = await Promise.all([api("config"), api("about")]);
+      sx.cfg = c; const f = c.config;
+      $("sxWho").innerHTML = `Signed in to iRobot as <b>${esc(f.email)}</b><br>Robot <b>${esc(f.robot_name || "unknown")}</b>${f.robot_sku ? " · model " + esc(f.robot_sku) : ""}`;
+      $("sxLan").checked = f.lan_access; $("sxLan").disabled = c.env_host;
+      $("sxDesk").checked = !!f.desktop_notifications; $("sxDesk").disabled = !c.desktop;
+      $("sxDeskLbl").textContent = c.desktop === "macos" ? "Show macOS notifications from this computer"
+        : c.desktop === "linux" ? "Show desktop notifications from this computer" : "Desktop notifications are not available on this computer";
+      $("sxNtfy").value = f.ntfy_topic || "";
+      $("sxBrowserNote").textContent = c.secure || location.hostname === "localhost" ? "Browser notifications: use the Enable notifications button at the top."
+        : "Browser notifications need https or the address http://localhost. Use ntfy for your phone, or open Dustboard at http://localhost on this computer.";
+      $("sxVersion").innerHTML = `Dustboard <b>${esc(c.version)}</b>`; $("sxDiag").value = a.diagnostics;
+      const maps = (state && state.maps || []).filter(m => (m.rooms || []).length);
+      $("sxMap").innerHTML = '<option value="">Not set</option>' + maps.map(m => `<option>${esc(m.name)}</option>`).join("");
+      const cur = f.empty_bin_room;
+      if (cur && maps.some(m => m.name === cur.map)) $("sxMap").value = cur.map;
+      fillRooms(cur && cur.room);
+    } catch (e) { toast(e.message); }
+  }
+  function fillRooms(pick) {
+    const m = (state && state.maps || []).find(x => x.name === $("sxMap").value);
+    $("sxRoom").innerHTML = m ? m.rooms.map(r => `<option>${esc(r.name)}</option>`).join("") : "";
+    $("sxRoom").disabled = !m; if (m && pick && m.rooms.some(r => r.name === pick)) $("sxRoom").value = pick;
+  }
+  const patch = async (body, msgId, okText) => {
+    try { const r = await api("config", body, "PATCH"); sx.cfg.config = r.config; say(msgId, okText, true); return r; }
+    catch (e) { say(msgId, e.message); }
+  };
+  $("settingsBtn").addEventListener("click", openSettings);
+  $("sxClose").addEventListener("click", () => $("settings").close());
+  $("settings").addEventListener("click", e => { if (e.target === $("settings")) $("settings").close(); });
+  $("sxMap").addEventListener("change", () => fillRooms());
+  $("sxPwToggle").addEventListener("click", () => { $("sxPwForm").hidden = !$("sxPwForm").hidden; $("sxPw").focus(); });
+  $("sxPwForm").addEventListener("submit", async e => {
+    e.preventDefault(); say("sxConnMsg", "Signing in to iRobot...", true);
+    try { await api("connection", { password: $("sxPw").value }); $("sxPw").value = ""; $("sxPwForm").hidden = true; say("sxConnMsg", "Signed in again. Reconnecting to your robot.", true); }
+    catch (err) { say("sxConnMsg", err.message); }
+  });
+  $("sxAccessForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    try { await api("access", { current: $("sxCur").value, new: $("sxNew").value }); $("sxCur").value = $("sxNew").value = ""; say("sxAccessMsg", "Code changed. Other devices are signed out.", true); }
+    catch (err) { say("sxAccessMsg", err.message); }
+  });
+  $("sxSignOut").addEventListener("click", async () => { try { await api("logout", {}); } finally { location.href = "/login"; } });
+  $("sxLan").addEventListener("change", async () => {
+    const r = await patch({ lan_access: $("sxLan").checked }, "sxAccessMsg", "");
+    if (r) say("sxAccessMsg", r.restart_required ? "Saved. Restart Dustboard to apply." : "Saved.", true); else $("sxLan").checked = !$("sxLan").checked;
+  });
+  $("sxNotifSave").addEventListener("click", () => patch({ desktop_notifications: $("sxDesk").checked, ntfy_topic: $("sxNtfy").value.trim() }, "sxNotifMsg", "Saved."));
+  $("sxNotifTest").addEventListener("click", async () => { try { await api("notify/test", {}); say("sxNotifMsg", "Test sent. It uses what you saved.", true); } catch (e) { say("sxNotifMsg", e.message); } });
+  $("sxRoomSave").addEventListener("click", () => patch({ empty_bin_room: $("sxMap").value ? { map: $("sxMap").value, room: $("sxRoom").value } : null }, "sxRobotMsg", "Saved."));
+  $("sxCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sxDiag").value); toast("Copied"); } catch (_) { $("sxDiag").select(); toast("Press Ctrl or Cmd + C"); } });
+  $("sxForgetForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!confirm("Forget this robot and return to first-run setup?")) return;
+    try { await api("connection/forget", { code: $("sxForgetCode").value }); location.href = "/setup"; } catch (err) { say("sxForgetMsg", err.message); }
+  });
 
   function connect() {
     const es = new EventSource("/api/events");
