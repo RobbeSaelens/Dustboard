@@ -1,0 +1,68 @@
+import time
+
+from dustboard.features import insights as ins
+
+MAPS = [{"id": "B-1", "name": "Huis", "hasDock": True, "rooms": [{"id": "10", "name": "Living"}, {"id": "11", "name": "Bed"}, {"id": "12", "name": "Kitchen"}]},
+        {"id": "B-2", "name": "Boven", "hasDock": False, "rooms": [{"id": "10", "name": "Bureau"}]}]
+DAY = 86400
+
+
+def rec(t, **kw):
+    base = {"t": t, "ok": True, "done": "ok", "train": False, "whole": False, "map": "Huis", "rooms": [], "sqm": 10, "min": 30, "by": "App", "what": "x"}
+    return {**base, **kw}
+
+
+def test_part_names_and_views():
+    assert ins.part_name("irobot_essential_care_main_brush_dmc") == "Main brush"
+    assert ins.part_name("care_side_brush_dmc") == "Side brush"
+    assert ins.part_name("irobot_essential_care_filter_dmc") == "Filter"
+    new = ins.part_view({"part_id": 68, "counter": 54, "count_type": "minutes", "count_remaining": 1500}, {"part_name_id": "care_filter", "buy_url": "u"})
+    assert new["name"] == "Filter" and new["used"] == 54 and new["left"] == 25.0 and new["unit"] == "h" and new["status"] == "ok"
+    assert ins.part_view({"part_id": 1, "counter": 85}, None)["status"] == "soon"
+    assert ins.part_view({"part_id": 1, "counter": 100, "count_remaining": 0}, None)["status"] == "replace"
+    assert ins.part_view({"part_id": 147, "counter": 0}, {"counter_enabled": False}) is None
+    assert ins.part_view({"part_id": 1, "counter": 400}, None)["used"] == 100
+
+
+def test_estimate_picks_vacuum_at_current_suction():
+    raw = {"smart_maps": [{"smart_map_id": "B-2", "areas": [
+        {"area_id": "10", "estimates": [{"value": 800, "params": {"operatingMode": 2, "suctionLevel": 3, "twoPass": False}},
+                                         {"value": 500, "params": {"operatingMode": 2, "suctionLevel": 2, "twoPass": False}},
+                                         {"value": 999, "params": {"operatingMode": 32, "suctionLevel": 3, "twoPass": False}}]},
+        {"area_id": "11", "estimates": [{"value": 600, "params": {"operatingMode": 2, "suctionLevel": 3, "twoPass": True}}]}]}]}
+    assert ins.pick_estimate(raw, "B-2", ["10"], 3) == {"seconds": 800, "complete": True}
+    assert ins.pick_estimate(raw, "B-2", ["10"], 2)["seconds"] == 500
+    assert ins.pick_estimate(raw, "B-2", ["10", "11"], 3) == {"seconds": 800, "complete": False}     # 11 has no one-pass estimate
+    assert ins.pick_estimate(raw, "NEW-MAP", ["10"], 3) == {"seconds": None, "complete": False}      # fresh maps have none yet
+
+
+def test_last_cleaned_rules():
+    now = time.time()
+    records = [
+        rec(now - 1 * DAY, rooms=["Living"]),
+        rec(now - 3 * DAY, rooms=["Living", "Bed"]),
+        rec(now - 10 * DAY, whole=True),                                           # whole house on the map with a base
+        rec(now - 0.5 * DAY, rooms=["Kitchen"], ok=False, done="stuck"),          # does not count
+        rec(now - 0.2 * DAY, train=True),                                          # a mapping run is not a clean
+        rec(now - 2 * DAY, rooms=["Bureau"], map="Boven"),
+        rec(now - 5 * DAY, rooms=["Gone room"], map="Old map"),                    # remapped away: ignored
+    ]
+    seen = ins.last_cleaned(records, MAPS)
+    assert seen["B-1"]["10"] == records[0]["t"] and seen["B-1"]["11"] == records[1]["t"]
+    assert seen["B-1"]["12"] == records[2]["t"]                                  # kitchen only via the whole-house run
+    assert seen["B-2"] == {"10": records[5]["t"]}
+    fresh = ins.freshness(records, MAPS, overdue_days=7, now=now)
+    flags = {r["id"]: r["overdue"] for r in fresh["B-1"]}
+    assert flags == {"10": False, "11": False, "12": True}
+    assert ins.freshness([], MAPS, 7, now=now)["B-1"][0]["last"] is None
+
+
+def test_stats_totals_weeks_and_stuck():
+    now = time.time()
+    records = [rec(now - 1 * DAY), rec(now - 2 * DAY, sqm=20), rec(now - 3 * DAY, ok=False, done="stuck", rooms=["Kitchen"]),
+               rec(now - 4 * DAY, ok=False, done="cncl"), rec(now - 200 * DAY), rec(now - 1 * DAY, train=True)]
+    s = ins.stats(records, 30, now=now)
+    assert (s["cleans"], s["finished"], s["success_pct"], s["sqm"]) == (4, 2, 50, 30.0)
+    assert s["stuck_rooms"] == [{"name": "Kitchen", "count": 1}]
+    assert sum(w["cleans"] for w in s["weeks"]) == 2 and len(s["weeks"]) >= 4
+    assert ins.stats([], 30)["success_pct"] is None

@@ -24,10 +24,10 @@ dev = ["pytest>=8", "pytest-aiohttp>=1.0", "ruff>=0.5"]
 dustboard = "dustboard.server:main"
 
 [tool.setuptools]
-packages = ["dustboard"]
+packages = ["dustboard", "dustboard.features"]
 
 [tool.setuptools.package-data]
-dustboard = ["static/*", "static/fonts/*"]
+dustboard = ["static/*", "static/fonts/*", "static/features/*", "static/icons/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -36,8 +36,11 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 140
-extend-exclude = ["build"]
+extend-exclude = ["build", ".claude"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["B904"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

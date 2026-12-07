@@ -13,6 +13,7 @@ import asyncio
 import io
 import json
 import logging
+import re
 import shutil
 import subprocess
 import sys
@@ -123,6 +124,30 @@ def desktop_notify(text: str) -> None:
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+GENERIC_TIPS = [
+    "Check that the bin and filter are seated all the way in.",
+    "Clear hair and threads from the wheels and brushes.",
+    "Move the robot to a flat, open spot and press Clean.",
+    "If it keeps happening, hold the Clean button for 20 seconds to restart it.",
+]
+
+
+def error_help(code: Any, phase: str | None) -> dict[str, Any] | None:
+    """What went wrong and what to try, in short steps. iRobot's own text first; plain tips when it has none."""
+    info = vendor_error(code, "en") if code else None
+    if info:
+        text = str(info.get("content") or "").replace("@val", "the robot").replace("\xa0", " ")
+        text = re.sub(r"\s*\(\d+\)\s*$", "", text).strip()
+        steps = [x.strip().rstrip(".") + "." for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
+        title = str(info.get("title") or f"Error {code}").replace("@val", "The robot").replace("\xa0", " ")
+        return {"title": title, "steps": steps or GENERIC_TIPS, "code": code}
+    if code:
+        return {"title": f"Error {code}", "steps": GENERIC_TIPS, "code": code}
+    if phase == "stuck":
+        return {"title": "The robot is stuck", "steps": GENERIC_TIPS[1:3], "code": None}
+    return None
+
+
 class RawJson:
     """The library wants objects with to_json(); this sends a dict as it is."""
 
@@ -175,6 +200,7 @@ class Dustboard:
         self.settings: dict[str, Any] = {}    # rw-settings (reported only)
         self.maps: list[dict[str, Any]] = []
         self._hist: list[dict[str, Any]] = []
+        self._hist_long: tuple[Any, float, list[dict[str, Any]]] | None = None  # raw missions, see history_long
         self._geo: dict[str, dict[str, Any]] = {}      # map id -> room polygons and dock
         self.position: dict[str, Any] | None = None   # live robot position while a mission runs
         self._pos_task: asyncio.Task | None = None
@@ -590,6 +616,7 @@ class Dustboard:
             "error": err,
             "errorTitle": (err_info or {}).get("title"),
             "errorText": ((err_info or {}).get("content") or "").replace("@val", "your robot").replace("\xa0", " "),
+            "help": error_help(err, mission.get("phase")),
             "sqm": round((mission.get("sqft") or 0) * 0.0929, 1),
             "missions": mission.get("nMssn"),
             "binPresent": (s.get("bin") or {}).get("present"),
@@ -902,30 +929,76 @@ class Dustboard:
         self.event("info", f"Routine '{(found[1].get('options') or {}).get('name')}' deleted", notify=False)
         return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
 
+    def normalize_missions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Mission history from the cloud as plain records. Room ids change on every remap, so rooms are only
+        known for missions on a map that still exists; older ones keep a generic label and no room list."""
+        results = {"ok": "Finished", "cncl": "Cancelled", "stuck": "Stuck"}
+        by = {"rmtApp": "App", "localApp": "App", "cloud": "Schedule", "manual": "On the robot"}
+        out = []
+        for x in items:
+            cmd = x.get("cmd") if isinstance(x.get("cmd"), dict) else {}
+            train = cmd.get("command") == "train"
+            m = next((m for m in self.maps if m["id"] == cmd.get("p2map_id")), None)
+            regions = [r for r in cmd.get("regions") or [] if isinstance(r, dict)]
+            ids = [str(r.get("region_id")) for r in regions]
+            kinds = {r.get("type") for r in regions}
+            names = [r["name"] for r in (m or {}).get("rooms", []) if r["id"] in ids]
+            if train:
+                what = "Mapping run"
+            else:
+                what = ", ".join(names) if names else ("Zone" if kinds & {"tid", "zid"} else "Rooms" if ids else "Whole house")
+            done = x.get("done") or ""
+            out.append({"t": x.get("startTime"), "min": x.get("durationM"), "sqm": round((x.get("sqft") or 0) * 0.0929, 1),
+                        "result": results.get(done, done or "Unknown"), "ok": done == "ok", "done": done,
+                        "what": what, "by": by.get(x.get("initiator"), x.get("initiator") or ""),
+                        "train": train, "whole": not train and not ids and not (kinds & {"tid", "zid"}),
+                        "map": (m or {}).get("name"), "rooms": names})
+        return out
+
     async def history(self) -> list[dict[str, Any]]:
         """Recent cleans from iRobot's cloud (REST only, safe next to the live connection)."""
         if self._hist and time.time() - self._hist_t < 20:
             return self._hist
         raw = await self.account.prime_rest().get_mission_history(self.cfg["blid"], max_reports=15)
         items = raw if isinstance(raw, list) else (raw.get("missions") or [])
-        results = {"ok": "Finished", "cncl": "Cancelled", "stuck": "Stuck"}
-        by = {"rmtApp": "App", "localApp": "App", "cloud": "Schedule", "manual": "On the robot"}
-        out = []
-        for x in items:
-            cmd = x.get("cmd") if isinstance(x.get("cmd"), dict) else {}
-            if cmd.get("command") == "train":
-                what = "Mapping run"
-            else:
-                m = next((m for m in self.maps if m["id"] == cmd.get("p2map_id")), None)
-                ids = [str(r.get("region_id")) for r in cmd.get("regions") or [] if isinstance(r, dict)]
-                names = [r["name"] for r in (m or {}).get("rooms", []) if r["id"] in ids]
-                kinds = {r.get("type") for r in cmd.get("regions") or [] if isinstance(r, dict)}
-                what = ", ".join(names) if names else ("Zone" if kinds & {"tid", "zid"} else "Rooms" if ids else "Whole house")
-            done = x.get("done") or ""
-            out.append({"t": x.get("startTime"), "min": x.get("durationM"), "sqm": round((x.get("sqft") or 0) * 0.0929, 1),
-                        "result": results.get(done, done or "Unknown"), "ok": done == "ok",
-                        "what": what, "by": by.get(x.get("initiator"), x.get("initiator") or "")})
+        out = self.normalize_missions(items)
         self._hist, self._hist_t = out, time.time()
+        return out
+
+    async def history_long(self, days: int = 60) -> list[dict[str, Any]]:
+        """Up to `days` of history. The cloud returns about 45 missions per request, so this pages backwards
+        by start time. The raw missions are cached for five minutes; room names are worked out on every call,
+        because the maps may not have been loaded yet when the raw data was fetched."""
+        key = (days, self.cfg["blid"])
+        cached = self._hist_long
+        if not (cached and cached[0] == key and time.time() - cached[1] < 300):
+            rest = self.account.prime_rest()
+            cutoff = time.time() - days * 86400
+            items: list[dict[str, Any]] = []
+            before = None
+            for _ in range(8):
+                kwargs: dict[str, Any] = {"max_reports": 50}
+                if before:
+                    kwargs["exclusive_start_timestamp"] = before
+                raw = await rest.get_mission_history(self.cfg["blid"], **kwargs)
+                page = raw if isinstance(raw, list) else (raw.get("missions") or [])
+                page = [x for x in page if x.get("startTime")]
+                if not page:
+                    break
+                items += page
+                oldest = min(x["startTime"] for x in page)
+                if len(page) < 40 or oldest < cutoff or oldest == before:
+                    break
+                before = oldest
+            seen, unique = set(), []
+            for x in items:
+                k = (x.get("startTime"), x.get("missionId"))
+                if k not in seen:
+                    seen.add(k)
+                    unique.append(x)
+            cached = self._hist_long = (key, time.time(), [x for x in unique if x["startTime"] >= cutoff])
+        out = self.normalize_missions(cached[2])
+        out.sort(key=lambda r: r["t"] or 0, reverse=True)
         return out
 
     async def _resolve_empty_bin_room(self) -> dict[str, str]:

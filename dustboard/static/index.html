@@ -370,6 +370,8 @@ svg { display: block; }
 .opt b { font-size: 14px; font-weight: 500; }
 .opt .hint { margin-top: 4px; max-width: 24ch; }
 
+.alert-steps { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--color-text-2); }
+.alert-steps[hidden] { display: none; }
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 10;
   transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
@@ -554,7 +556,7 @@ svg { display: block; }
           <dl class="facts" id="facts"></dl>
           <div class="chip alarm" id="alert" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            <span><b id="alertTitle"></b> <span id="alertText"></span></span>
+            <span><b id="alertTitle"></b> <span id="alertText"></span><ul class="alert-steps" id="alertSteps" hidden></ul></span>
           </div>
           <div class="chip up" id="upChip" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>
@@ -782,12 +784,18 @@ svg { display: block; }
     const stage = $("stage");
     const mode = stageMode(s, robotOff);
     stage.dataset.mode = mode;
-    const showAlert = !!(s.error && s.error !== 0);
+    const showAlert = !!(s.error && s.error !== 0) || (s.phase === "stuck" && !!s.help);
     stage.dataset.alarm = showAlert || s.phase === "stuck" ? "1" : "0";
     if (!location.hash.startsWith("#preview-")) dust.setMode(mode); else stage.dataset.mode = location.hash.slice(9);
 
     $("alert").hidden = !showAlert;
-    if (showAlert) { $("alertTitle").textContent = s.errorTitle || `Error ${s.error}`; $("alertText").textContent = s.errorText || ""; }
+    if (showAlert) {
+      const h = s.help || {};
+      $("alertTitle").textContent = h.title || s.errorTitle || `Error ${s.error}`;
+      $("alertText").textContent = "";
+      $("alertSteps").hidden = !(h.steps && h.steps.length);
+      $("alertSteps").innerHTML = (h.steps || []).map(t => `<li>${esc(t)}</li>`).join("");
+    }
     $("upChip").hidden = !s.upstairs;
 
     const running = s.phase === "run";
