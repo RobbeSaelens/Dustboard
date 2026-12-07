@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Feature registry (`dustboard/features`, `static/features`) so features are separate files; see docs/DEVELOPING.md.
+- Last cleaned per room, overdue rooms, time estimates, stats, care (consumable parts), better error help.
+- Quick-clean presets, webhook, notification events with quiet hours, Telegram and Discord.
+- Robot quiet hours (Do Not Disturb), map rename, rotate map view.
+- Path recording with heat map and replay; Home Assistant / MQTT bridge; installable app and optional Web Push.
+
 - Add and delete routines (weekly room schedules) from the Schedule tab.
 - Rooms panel scales to many maps and rooms (dropdown, filter, all/none, selection total).
 - History grouped by day with a summary line; tabs fill the panel width.

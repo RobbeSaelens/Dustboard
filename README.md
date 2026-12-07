@@ -51,6 +51,29 @@ with a **password** (if you sign in to the iRobot app with Apple or Google, set 
 first), and Python 3.11 or newer for the pipx route. Only **one** Dustboard may be signed in to the same iRobot
 account at a time: a second copy kicks the first one offline.
 
+## More features
+
+- **Last cleaned, overdue rooms, time estimate:** every room chip shows when it was last cleaned. "Select overdue (n)" picks
+  the rooms that were not cleaned for a while (7 days by default, change it in Settings, Rooms). Pick rooms and an estimate
+  appears under the button when iRobot has one for that map. Only finished runs count, and runs on a map that has since
+  been remapped cannot be matched to rooms.
+- **Stats tab:** finished cleans, success rate, area and hours, area per week, who started the runs, where it gets stuck.
+- **Care tab:** how worn the filter, brushes and pads are, with a buy link and "Mark as replaced" (this resets the counter at
+  iRobot; it asks first and cannot be undone).
+- **Quick clean presets:** select rooms, "Save selection as preset", then start it with one tap from the dashboard. Presets
+  store map and room names, so they survive a remap. Nothing is written to iRobot.
+- **Webhook:** Settings, Webhook gives a private address for Shortcuts, NFC tags or Home Assistant:
+  `POST /hook/<token>/dock` (or start, pause, resume, stop, find, `preset/<name>`). GET never starts anything.
+  Needs network access turned on if the caller is another device.
+- **Notifications:** choose which events notify, set quiet hours, add Telegram and Discord. Finished cleans say how much and
+  how long; a stuck robot says in which room (best guess from the floor plan).
+- **Better error help:** short steps for what to try, also when iRobot has no text for the error.
+- **Robot quiet hours:** the robot's own Do Not Disturb at iRobot (may not be available on every account).
+- **Map tools:** Rotate button on the map (this view only), rename maps in Settings (changes the name at iRobot too, and
+  Empty bin and presets follow), heat map and replay of where the robot drove: see [docs/TRAILS.md](docs/TRAILS.md).
+- **Home Assistant / MQTT:** see [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
+- **Install as an app and push notifications:** see [docs/INSTALL_AS_APP.md](docs/INSTALL_AS_APP.md). Needs https.
+
 ## Settings
 
 The **Settings** button (top right) holds everything that used to be a hand-edited file:

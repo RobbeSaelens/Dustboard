@@ -11,6 +11,9 @@ multiple robots (Phase 4), Classic read-only mode, display settings and translat
 Docker run against a real account. Wizard sign-in with a real iRobot account has only been covered by tests with a fake
 login, so it is the first thing to try on a clean install.
 
+**v0.2 features built:** the twelve "handy features" (last cleaned, care, presets, webhook, DND, notifications, error help,
+time estimate, stats, Home Assistant bridge, map tools, installable app and push). See the verification table in the release notes.
+
 ## 1. Audit: what is single-user today
 
 | Area | Today | Problem for other users |
