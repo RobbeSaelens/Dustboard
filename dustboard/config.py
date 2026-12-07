@@ -7,6 +7,7 @@ Keychain), backups/. config.json never leaves the machine and is never sent to t
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import secrets
@@ -179,7 +180,7 @@ def migrate_legacy(cfg: Config) -> bool:
 
 def load_config() -> Config:
     path = home() / "config.json"
-    cfg = Config(path, dict(DEFAULTS))
+    cfg = Config(path, copy.deepcopy(DEFAULTS))
     if path.exists():
         try:
             cfg.update(json.loads(path.read_text()))
@@ -188,7 +189,7 @@ def load_config() -> Config:
     elif not os.environ.get("DUSTBOARD_NO_MIGRATE") and migrate_legacy(cfg):
         print(f"Moved your settings from an older config.json to {path}", flush=True)
     for key, default in DEFAULTS.items():
-        cfg.setdefault(key, default)
+        cfg.setdefault(key, copy.deepcopy(default))
     for env, (key, cast) in ENV_OVERRIDES.items():
         if os.environ.get(env):
             try:

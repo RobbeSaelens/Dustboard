@@ -234,3 +234,17 @@ async def test_routes_need_login_and_work(configured):
     allmaps = await (await client.get("/api/trails/heat")).json()
     assert allmaps["trails"] == 2
     await client.close()
+
+
+def test_map_is_inferred_from_where_the_robot_drove():
+    from dustboard.features.trails import infer_map_id
+
+    square = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]  # noqa: E731
+    geos = {"A": {"rooms": [{"poly": square(0, 0, 5, 5)}]}, "B": {"rooms": [{"poly": square(10, 10, 15, 15)}]}}
+    on_a = [[1 + i * 0.1, 1 + i * 0.05] for i in range(40)]
+    assert infer_map_id(on_a, geos) == "A"
+    assert infer_map_id([[12, 12]] * 40, geos) == "B"
+    overlap = {"A": geos["A"], "B": {"rooms": [{"poly": square(0, 0, 5, 5)}]}}
+    assert infer_map_id(on_a, overlap) is None                 # two floors with the same coordinates: no guess
+    assert infer_map_id([[50, 50]] * 40, geos) is None
+    assert infer_map_id(on_a[:3], geos) is None

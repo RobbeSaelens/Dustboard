@@ -137,7 +137,7 @@ def make_app(ctx: Context) -> web.Application:
     @web.middleware
     async def guard(request: web.Request, handler):
         path, method = request.path, request.method
-        if method not in ("GET", "HEAD", "OPTIONS") and not auth.same_origin(request):
+        if method not in ("GET", "HEAD", "OPTIONS") and not path.startswith(ctx.public) and not auth.same_origin(request):
             fail(403, "Cross-site request refused")
         if path.startswith("/fonts/"):
             return await handler(request)

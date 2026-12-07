@@ -108,6 +108,37 @@ def active_map_id(state: dict[str, Any]) -> str | None:
     return None
 
 
+def _inside(poly: list[list[float]], x: float, y: float) -> bool:
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i][0], poly[i][1]
+        xj, yj = poly[j][0], poly[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def infer_map_id(points: list[list[float]], geometries: dict[str, dict[str, Any] | None]) -> str | None:
+    """The robot does not say which map it is on, but the path does: count the points that fall inside each
+    map's rooms and pick the map that holds clearly most of them. Two floors can share coordinates, so a
+    close call returns None rather than a guess."""
+    sample = points[:: max(1, len(points) // 400)]
+    if len(sample) < 5:
+        return None
+    scores: dict[str, float] = {}
+    for map_id, geo in geometries.items():
+        polys = [r["poly"] for r in (geo or {}).get("rooms") or [] if r.get("poly")]
+        if polys:
+            scores[map_id] = sum(any(_inside(p, x, y) for p in polys) for x, y in sample) / len(sample)
+    if not scores:
+        return None
+    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+    best, second = ranked[0], (ranked[1][1] if len(ranked) > 1 else 0.0)
+    return best[0] if best[1] >= 0.6 and best[1] - second >= 0.2 else None
+
+
 class Recorder:
     def __init__(self, sn: Any):
         self.sn = sn
@@ -178,6 +209,11 @@ class Recorder:
             return
         self.doc["ended"] = time.time()
         self.done = True
+        if self.doc["map_id"] is None:
+            try:
+                self.doc["map_id"] = infer_map_id(self.doc["points"], {m["id"]: self.sn.map_geometry(m["id"]) for m in self.sn.maps})
+            except Exception:
+                log.exception("trails: could not work out the map, continuing")
         self.flush()
 
     def flush(self) -> None:
