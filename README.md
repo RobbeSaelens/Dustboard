@@ -17,6 +17,21 @@ tweaks on others.
 > at any time, and their terms of service may not allow it. Use it on your own account and your own
 > robot, at your own risk. No warranty (see [LICENSE](https://github.com/RobbeSaelens/Dustboard/blob/main/LICENSE)).
 
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/map.png" alt="Map view with room shapes, path controls and robot details (demo data)"><br><sub>Live map, path replay and details</sub></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/schedule.png" alt="Week calendar with routines (demo data)"><br><sub>Week calendar and routines</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/stats.png" alt="Statistics page with weekly chart (demo data)"><br><sub>Statistics</sub></td>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/phone.png" alt="The dashboard on a phone (demo data)" width="220"><br><sub>On a phone</sub></td>
+</tr>
+</table>
+
+All screenshots use demo data.
+
 Newer firmware switched local control off, so the app goes through iRobot's cloud using
 [roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
 

@@ -38,6 +38,7 @@ By default Dustboard only answers on the computer it runs on (`localhost`). To u
 
 ### Updating
 Dustboard shows a small dot on the version number in the top bar when a newer release exists. Click the version number: the changelog page shows the new version, the command that updates your kind of install, and a link to the release notes. Run the command, then restart Dustboard.
+To restart a copy that runs as a login service (see Start at login), use `launchctl kickstart -k gui/$(id -u)/io.github.robbesaelens.dustboard` on a Mac or `systemctl --user restart dustboard` on Linux.
 - **Docker:** `docker compose pull && docker compose up -d`
 - **pipx:** `pipx upgrade dustboard`
 - **Project folder:** `git pull && .venv/bin/pip install .`
