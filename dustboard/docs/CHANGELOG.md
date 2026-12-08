@@ -2,6 +2,14 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.6.5 - 2026-12-08
+
+Dependency updates.
+
+### Changed
+- **iRobot cloud library 1.0.0:** Dustboard now uses `roombapy-prime` 1.0.0, the first stable release of the library that talks to the iRobot cloud (0.9.6 before). Nothing changes for you; its programming interface is now stable.
+- **Docker image on Python 3.15:** the Docker image is now built on `python:3.15-slim` (3.13 before).
+
 ## 0.6.4 - 2026-12-08
 
 Browser console clean-up.
