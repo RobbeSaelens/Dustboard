@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -24,11 +25,29 @@ def load(name: str, parser) -> dict[str, Any]:
     return data
 
 
-def routes(ctx):
-    async def manual(_):
-        return web.json_response({**load("manual.md", mdlite.parse_manual), "version": __version__})
+LANG = re.compile(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?")
 
-    async def changelog(_):
-        return web.json_response({**load("CHANGELOG.md", mdlite.parse_changelog), "version": __version__})
+
+def localized(base: str, lang: str | None) -> str:
+    """manual.md -> manual.nl.md (or manual.pt-BR.md, then manual.pt.md) when ?lang= names a translation that exists, else
+    the English file. lang must look like a language tag; the file is picked from the folder listing, never built from lang."""
+    if lang and lang.isascii() and LANG.fullmatch(lang) and lang.lower() != "en":
+        stem, _, ext = base.rpartition(".")
+        want = lang.lower().replace("_", "-")
+        found = {p.name.lower(): p.name for p in DOCS.glob(f"{stem}.*.{ext}")}
+        for tag in (want, want.split("-")[0]):
+            if f"{stem}.{tag}.{ext}".lower() in found:
+                return found[f"{stem}.{tag}.{ext}".lower()]
+    return base
+
+
+def routes(ctx):
+    async def manual(request):
+        name = localized("manual.md", request.query.get("lang"))
+        return web.json_response({**load(name, mdlite.parse_manual), "version": __version__})
+
+    async def changelog(request):
+        name = localized("CHANGELOG.md", request.query.get("lang"))
+        return web.json_response({**load(name, mdlite.parse_changelog), "version": __version__})
 
     return [("GET", "/api/docs/manual", manual), ("GET", "/api/docs/changelog", changelog)]

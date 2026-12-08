@@ -1,6 +1,7 @@
 /* Quick clean: one-tap presets (named room selections), saved from the Rooms panel, managed in Settings. */
 (() => {
   const D = window.Dustboard, { api, esc, toast } = D;
+  const { t, tHtml } = window.I18n;
   const $ = id => document.getElementById(id);
   let items = [];
 
@@ -18,7 +19,7 @@
 
   const panel = document.createElement("section");
   panel.className = "panel quick"; panel.hidden = true;
-  panel.innerHTML = '<div class="panel-head"><h2>Quick clean</h2></div><div class="quick-grid" id="quickGrid"></div>';
+  panel.innerHTML = '<div class="panel-head"><h2 data-i18n="f.presets.title">Quick clean</h2></div><div class="quick-grid" id="quickGrid"></div>';
   D.addPanel(panel, "side-top");
 
   let idle = false;
@@ -32,24 +33,24 @@
   $("quickGrid").addEventListener("click", async e => {
     const b = e.target.closest("button[data-id]"); if (!b || b.disabled) return;
     b.disabled = true;
-    try { const r = await api(`presets/${encodeURIComponent(b.dataset.id)}/run`, {}); toast(r.ok ? "Cleaning started" : "The robot did not confirm"); }
-    catch (err) { toast("Failed: " + err.message); }
+    try { const r = await api(`presets/${encodeURIComponent(b.dataset.id)}/run`, {}); toast(r.ok ? t("f.presets.started") : t("f.presets.unconfirmed")); }
+    catch (err) { toast(t("f.presets.failed", { msg: err.message })); }
     render();
   });
 
   // "Save as preset" under the Rooms card's Clean button
   const save = document.createElement("button");
-  save.type = "button"; save.id = "savePreset"; save.className = "linkbtn"; save.textContent = "Save selection as preset"; save.hidden = true;
+  save.type = "button"; save.id = "savePreset"; save.className = "linkbtn"; save.textContent = t("f.presets.save"); save.dataset.i18n = "f.presets.save"; save.hidden = true;
   $("roomGo").after(save);
   const selected = () => [...document.querySelectorAll('#rooms .room[aria-pressed="true"]')];
   new MutationObserver(() => { save.hidden = !selected().length; }).observe($("rooms"), { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
   save.addEventListener("click", async () => {
     const map = ((D.state && D.state.maps) || []).find(m => m.id === D.mapId), picks = selected().map(b => b.title).filter(Boolean);
     if (!map || !picks.length) return;
-    const name = (prompt("Name for this preset", picks.length === 1 ? picks[0] : "") || "").trim();
+    const name = (prompt(t("f.presets.name_prompt"), picks.length === 1 ? picks[0] : "") || "").trim();
     if (!name) return;
-    try { items = await api("presets", { items: [...items, { name, map: map.name, rooms: picks }] }, "PUT"); toast("Preset saved"); render(); renderSettings(); }
-    catch (err) { toast("Failed: " + err.message); }
+    try { items = await api("presets", { items: [...items, { name, map: map.name, rooms: picks }] }, "PUT"); toast(t("f.presets.saved")); render(); renderSettings(); }
+    catch (err) { toast(t("f.presets.failed", { msg: err.message })); }
   });
 
   // Settings: list and delete
@@ -58,13 +59,14 @@
   box.append(list);
   function renderSettings() {
     list.innerHTML = items.length
-      ? items.map(p => `<div class="sx-row" style="justify-content:space-between"><span><b style="font-weight:500">${esc(p.name)}</b><br><span style="font-size:13px;color:var(--color-muted)">${esc(p.map)}: ${esc(p.rooms.join(", "))}</span></span><button type="button" class="sx-btn" data-del="${esc(p.id)}">Delete</button></div>`).join("")
-      : '<p style="margin:0;color:var(--color-text-2);font-size:14px">None yet. Select rooms on the dashboard, then press "Save selection as preset".</p>';
+      ? items.map(p => `<div class="sx-row" style="justify-content:space-between"><span><b style="font-weight:500">${esc(p.name)}</b><br><span style="font-size:13px;color:var(--color-muted)">${esc(p.map)}: ${esc(p.rooms.join(", "))}</span></span><button type="button" class="sx-btn" data-del="${esc(p.id)}">${esc(t("f.presets.delete"))}</button></div>`).join("")
+      : `<p style="margin:0;color:var(--color-text-2);font-size:14px">${esc(t("f.presets.none"))}</p>`;
   }
   list.addEventListener("click", async e => {
     const b = e.target.closest("button[data-del]"); if (!b) return;
-    try { items = await api("presets", { items: items.filter(p => p.id !== b.dataset.del) }, "PUT"); render(); renderSettings(); } catch (err) { toast("Failed: " + err.message); }
+    try { items = await api("presets", { items: items.filter(p => p.id !== b.dataset.del) }, "PUT"); render(); renderSettings(); } catch (err) { toast(t("f.presets.failed", { msg: err.message })); }
   });
-  D.addSettingsSection("Quick clean presets", box, load);
+  window.I18n.onChange(() => { render(); renderSettings(); });
+  D.addSettingsSection("f.presets.section", box, load);
   load();
 })();

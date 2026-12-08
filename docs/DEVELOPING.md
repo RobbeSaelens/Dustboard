@@ -10,6 +10,22 @@
 - A feature owns one sub-dict of the config. Secrets in it (tokens, passwords, keys) must never be returned by any
   endpoint; `tests/test_features.py` checks `/api/config` and `/api/about`.
 
+## Translations
+
+- Tables are `dustboard/static/i18n/<code>.json` (flat key to text, plus `"_name"`: the language in its own words). The server joins them with `static/i18n.js` into `/i18n.js`, loaded first by every page, so a new language is one dropped-in file (`en.json` is the fallback for any missing key). The choice lives in the browser (`localStorage`, "auto" follows `navigator.languages`).
+- Static HTML keeps its English text and adds `data-i18n="key"` (or `-html`, `-title`, `-aria-label`, `-placeholder`, `-alt`). In scripts use `I18n.t("key", {name})` (`{name}` placeholders, `key_one`/`key_other` plurals picked by `{n}`), `I18n.tHtml` when the text holds `<b>`/`<code>`, and `I18n.time/date/weekday/number` for formats. Features get the same helper as `window.I18n` and `Dustboard.t`; they rebuild what they drew in `Dustboard.onLang(fn)`. `addTab`, `addPage` and `addSettingsSection` take a key as the label.
+- Server text stays English (notifications, ntfy, MQTT, logs). The browser translates log events (`event(..., key=, args=)` becomes `ev.<key>`), phases (`phase.<code>`) and coded errors (`fail(..., code=)` becomes `err.<code>`), falling back to the English text.
+- `tests/test_i18n.py` fails when a language lacks a key or has different placeholders, when code uses a key English lacks, and when raw English is left in the pages or in UI calls (`toast`, `textContent =`, ...). Run it after any UI change.
+- The manual and changelog can get a translation as `dustboard/docs/manual.<code>.md` / `CHANGELOG.<code>.md`; without one the English file is served.
+
+## Optional menu-bar helper
+
+- `dustboard/menubar.py` (client, Keychain, title logic) and `dustboard/menubar_app.py` (rumps window) are loaded only by `dustboard menubar`.
+  `server.py`, `app.py`, the features and `menubar.py` never import `rumps`, `objc`, `AppKit` or `Foundation` at module level; `menubar_app.py` imports `rumps` inside `run()`.
+  `tests/test_menubar.py::test_core_never_loads_menu_bar_code` enforces it.
+- The helper sends the access code and session cookie only to a validated address (`check_url`) and never through a proxy; the cookie lives only in the macOS Keychain (pinned backend), never in a file.
+- Keychain and network calls stay off the UI thread; the menu is touched only from the `apply` timer. Test servers for it follow the safety rules below (temp `DUSTBOARD_HOME`, fake robot, port other than 8799).
+
 ## Safety rules (they exist because a test once fought the live robot connection)
 
 - **One cloud connection per iRobot account.** A second Dustboard signed in to the same account kicks the first.

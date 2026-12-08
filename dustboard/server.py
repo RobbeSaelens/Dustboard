@@ -14,6 +14,7 @@ import platform
 import re
 import secrets
 import socket
+import sys
 import time
 from typing import Any
 
@@ -23,7 +24,7 @@ from roombapy_prime import AuthCredentialsError, CloudAccount
 from roombapy_prime.auth import AuthRateLimitedError, is_prime_sku
 
 from . import __version__, auth
-from .app import COMMANDS, Dustboard, desktop_notifier
+from .app import COMMANDS, Dustboard, desktop_notifier, error_help
 from .config import Config, home, load_config
 from .creds import forget_password, set_password
 from .features import load_features, public_prefixes
@@ -31,8 +32,8 @@ from .features import load_features, public_prefixes
 STATIC = __import__("pathlib").Path(__file__).resolve().parent / "static"
 log = logging.getLogger("dustboard")
 
-SETUP_PAGES = {"/setup", "/theme.css", "/logo.svg", "/dust.js"}
-PUBLIC_PAGES = {"/login", "/theme.css", "/logo.svg", "/dust.js"}
+SETUP_PAGES = {"/setup", "/theme.css", "/logo.svg", "/dust.js", "/i18n.js"}
+PUBLIC_PAGES = {"/login", "/theme.css", "/logo.svg", "/dust.js", "/i18n.js"}
 SETUP_TTL = 15 * 60
 
 
@@ -40,11 +41,17 @@ def page(name: str) -> web.FileResponse:
     return web.FileResponse(STATIC / name, headers={"Cache-Control": "no-cache"})
 
 
-def fail(status: int, message: str) -> web.Response:
-    """Raises a JSON error the pages can show as-is."""
+def fail(status: int, message: str, code: str | None = None, args: dict[str, Any] | None = None) -> web.Response:
+    """Raises a JSON error the pages can show as-is. message stays English; a page that translates uses
+    t("err."+code, args) instead (code is stable, args fill the {placeholders})."""
+    body: dict[str, Any] = {"error": message}
+    if code:
+        body["code"] = code
+        if args:
+            body["args"] = args
     raise {400: web.HTTPBadRequest, 401: web.HTTPUnauthorized, 403: web.HTTPForbidden, 409: web.HTTPConflict,
            429: web.HTTPTooManyRequests, 503: web.HTTPServiceUnavailable}[status](
-        text=json.dumps({"error": message}), content_type="application/json")
+        text=json.dumps(body), content_type="application/json")
 
 
 def new_setup_code() -> str:
@@ -106,7 +113,7 @@ class RobotProxy:
 
     def __getattr__(self, name: str):
         if self._ctx.sn is None:
-            fail(503, "Dustboard is not set up yet")
+            fail(503, "Dustboard is not set up yet", "not_set_up")
         return getattr(self._ctx.sn, name)
 
 
@@ -125,9 +132,9 @@ async def _json(request: web.Request) -> dict[str, Any]:
     try:
         body = await request.json()
     except Exception:
-        fail(400, "Expected JSON")
+        fail(400, "Expected JSON", "expected_json")
     if not isinstance(body, dict):
-        fail(400, "Expected a JSON object")
+        fail(400, "Expected a JSON object", "expected_json_object")
     return body
 
 
@@ -145,7 +152,7 @@ def make_app(ctx: Context) -> web.Application:
     async def guard(request: web.Request, handler):
         path, method = request.path, request.method
         if method not in ("GET", "HEAD", "OPTIONS") and not path.startswith(ctx.public) and not auth.same_origin(request):
-            fail(403, "Cross-site request refused")
+            fail(403, "Cross-site request refused", "cross_site")
         if path.startswith("/fonts/"):
             return await handler(request)
 
@@ -154,10 +161,10 @@ def make_app(ctx: Context) -> web.Application:
                 return await handler(request)
             if path.startswith("/api/setup/"):
                 if not auth.cookie_valid(ctx.setup_secret, request.cookies.get("dustboard_setup")):
-                    fail(401, "Enter the setup code first")
+                    fail(401, "Enter the setup code first", "setup_code_first")
                 return await handler(request)
             if path.startswith("/api/"):
-                fail(503, "Dustboard is not set up yet")
+                fail(503, "Dustboard is not set up yet", "not_set_up")
             raise web.HTTPFound("/setup")
 
         cfg.refresh_access()                          # a code reset from the command line applies at once
@@ -170,7 +177,7 @@ def make_app(ctx: Context) -> web.Application:
         if token and method == "GET" and not path.startswith("/api/"):
             key = _client_key(request)
             if ctx.limiter.blocked(key):
-                fail(429, "Too many attempts. Wait a minute.")
+                fail(429, "Too many attempts. Wait a minute.", "rate_limited")
             if auth.verify_code(token, cfg["access"]):
                 ctx.limiter.reset(key)
                 resp = web.HTTPFound(_clean_url(request))
@@ -181,7 +188,7 @@ def make_app(ctx: Context) -> web.Application:
         if auth.cookie_valid(cfg["session_secret"], request.cookies.get(auth.COOKIE)):
             return await handler(request)
         if path.startswith("/api/"):
-            fail(401, "Sign in required")
+            fail(401, "Sign in required", "sign_in_required")
         raise web.HTTPFound("/login")
 
     @web.middleware
@@ -207,10 +214,10 @@ def make_app(ctx: Context) -> web.Application:
         body = await _json(request)
         key = _client_key(request)
         if ctx.limiter.blocked(key):
-            fail(429, "Too many attempts. Wait a minute.")
+            fail(429, "Too many attempts. Wait a minute.", "rate_limited")
         if not auth.verify_code(str(body.get("code") or ""), cfg["access"]):
             ctx.limiter.fail(key)
-            fail(401, "That code is not right.")
+            fail(401, "That code is not right.", "login_bad_code")
         ctx.limiter.reset(key)
         resp = web.json_response({"ok": True})
         auth.set_login_cookie(request, resp, cfg["session_secret"])
@@ -229,12 +236,12 @@ def make_app(ctx: Context) -> web.Application:
         body = await _json(request)
         key = _client_key(request)
         if ctx.limiter.blocked(key):
-            fail(429, "Too many attempts. Wait a minute.")
+            fail(429, "Too many attempts. Wait a minute.", "rate_limited")
         given = re.sub(r"[^A-Z0-9]", "", str(body.get("code") or "").upper())
         want = ctx.setup_code.replace("-", "")
         if not want or not secrets.compare_digest(given.encode(), want.encode()):
             ctx.limiter.fail(key)
-            fail(401, "That setup code is not right. It is printed where you started Dustboard.")
+            fail(401, "That setup code is not right. It is printed where you started Dustboard.", "setup_bad_code")
         ctx.limiter.reset(key)
         resp = web.json_response({"ok": True})
         resp.set_cookie("dustboard_setup", auth.make_cookie(ctx.setup_secret), max_age=3600,
@@ -246,12 +253,12 @@ def make_app(ctx: Context) -> web.Application:
             return await CloudAccount.login(ctx.http, email, password, country)
         except AuthCredentialsError:
             fail(401, "iRobot says the email or password is wrong. If you sign in to the iRobot app with Apple or Google, "
-                      "set a password in the iRobot app first.")
+                      "set a password in the iRobot app first.", "irobot_bad_credentials")
         except AuthRateLimitedError:
-            fail(429, "iRobot is limiting sign-ins. Wait a few minutes and try again.")
+            fail(429, "iRobot is limiting sign-ins. Wait a few minutes and try again.", "irobot_rate_limited")
         except Exception as exc:
             log.warning("iRobot sign-in failed: %s", type(exc).__name__)
-            fail(503, "Could not reach iRobot's cloud. Check this computer's internet connection.")
+            fail(503, "Could not reach iRobot's cloud. Check this computer's internet connection.", "irobot_unreachable")
 
     def robot_list(account: CloudAccount) -> list[dict[str, Any]]:
         out = []
@@ -267,15 +274,15 @@ def make_app(ctx: Context) -> web.Application:
         password = str(body.get("password") or "")
         country = str(body.get("country") or "").strip().upper()
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-            fail(400, "Enter the email you use in the iRobot app.")
+            fail(400, "Enter the email you use in the iRobot app.", "email_required")
         if not password:
-            fail(400, "Enter your iRobot password.")
+            fail(400, "Enter your iRobot password.", "password_required")
         if not re.fullmatch(r"[A-Z]{2}", country):
-            fail(400, "Pick your country.")
+            fail(400, "Pick your country.", "country_required")
         account = await cloud_login(email, password, country)
         robots = robot_list(account)
         if not robots:
-            fail(409, "This iRobot account has no robots.")
+            fail(409, "This iRobot account has no robots.", "no_robots")
         ctx.setup_account = {"email": email, "password": password, "country": country, "robots": robots, "t": time.time()}
         return web.json_response({"robots": robots})
 
@@ -284,20 +291,20 @@ def make_app(ctx: Context) -> web.Application:
         pending = ctx.setup_account
         if not pending or time.time() - pending["t"] > SETUP_TTL:
             ctx.setup_account = None
-            fail(409, "That sign-in expired. Go back and sign in again.")
+            fail(409, "That sign-in expired. Go back and sign in again.", "setup_expired")
         robot = next((r for r in pending["robots"] if r["blid"] == body.get("blid")), None)
         if robot is None:
-            fail(400, "Pick one of your robots.")
+            fail(400, "Pick one of your robots.", "pick_robot")
         if not robot["supported"]:
-            fail(409, "This robot model is not supported yet. Dustboard works with iRobot Prime (V4) robots.")
+            fail(409, "This robot model is not supported yet. Dustboard works with iRobot Prime (V4) robots.", "robot_unsupported")
         code = str(body.get("access_code") or "")
-        problem = auth.check_code_strength(code)
+        problem = auth.code_problem(code)
         if problem:
-            fail(400, problem)
+            fail(400, problem[0], problem[1], problem[2])
         topic = str(body.get("ntfy_topic") or "").strip()
         changes = {"desktop_notifications": bool(body.get("desktop_notifications", True)), "ntfy_topic": topic}
         if topic and (len(topic) > 100 or not all(c.isalnum() or c in "-_" for c in topic)):
-            fail(400, "ntfy topic: letters, digits, - and _ only")
+            fail(400, "ntfy topic: letters, digits, - and _ only", "ntfy_topic_invalid")
         set_password(pending["email"], pending["password"])
         cfg.update({"email": pending["email"], "country": pending["country"], "blid": robot["blid"],
                     "robot_name": robot["name"], "robot_sku": robot["sku"] or "", **changes,
@@ -323,7 +330,7 @@ def make_app(ctx: Context) -> web.Application:
         restart = False
         if "lan_access" in body:
             if type(body["lan_access"]) is not bool:
-                fail(400, "lan_access must be true or false")
+                fail(400, "lan_access must be true or false", "lan_access_bool")
             host = "0.0.0.0" if body.pop("lan_access") else "127.0.0.1"
             restart = host != cfg.get("host")
             cfg["host"] = host
@@ -337,14 +344,14 @@ def make_app(ctx: Context) -> web.Application:
         body = await _json(request)
         key = _client_key(request)
         if ctx.limiter.blocked(key):
-            fail(429, "Too many attempts. Wait a minute.")
+            fail(429, "Too many attempts. Wait a minute.", "rate_limited")
         if not auth.verify_code(str(body.get("current") or ""), cfg["access"]):
             ctx.limiter.fail(key)
-            fail(401, "The current code is not right.")
+            fail(401, "The current code is not right.", "current_code_wrong")
         new = str(body.get("new") or "")
-        problem = auth.check_code_strength(new)
+        problem = auth.code_problem(new)
         if problem:
-            fail(400, problem)
+            fail(400, problem[0], problem[1], problem[2])
         cfg["access"] = auth.hash_code(new)
         cfg["session_secret"] = auth.new_secret()      # signs every other device out
         rotated = auth.rotate_hook_token(cfg)          # and a copied webhook address stops working too
@@ -358,10 +365,10 @@ def make_app(ctx: Context) -> web.Application:
         body = await _json(request)
         password = str(body.get("password") or "")
         if not password:
-            fail(400, "Enter your iRobot password.")
+            fail(400, "Enter your iRobot password.", "password_required")
         account = await cloud_login(cfg["email"], password, cfg["country"])
         if cfg["blid"] not in account.robots:
-            fail(409, "This account no longer has the robot you set up.")
+            fail(409, "This account no longer has the robot you set up.", "account_robot_gone")
         set_password(cfg["email"], password)
         await ctx.stop_robot()
         await ctx.start_robot()
@@ -370,7 +377,7 @@ def make_app(ctx: Context) -> web.Application:
     async def post_forget(request):
         body = await _json(request)
         if not auth.verify_code(str(body.get("code") or ""), cfg["access"]):
-            fail(401, "The access code is not right.")
+            fail(401, "The access code is not right.", "access_code_wrong")
         await ctx.stop_robot()
         forget_password(cfg["email"])
         cfg.update({"email": "", "country": "", "blid": "", "robot_name": "", "robot_sku": "",
@@ -382,7 +389,7 @@ def make_app(ctx: Context) -> web.Application:
         return resp
 
     async def post_notify_test(_):
-        sn.event("info", "Test notification from Dustboard", True, kind="test")
+        sn.event("info", "Test notification from Dustboard", True, kind="test", key="test_notification")
         return web.json_response({"ok": True})
 
     async def get_about(_):
@@ -452,6 +459,17 @@ def make_app(ctx: Context) -> web.Application:
             return web.json_response(await sn.history())
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"History unavailable: {exc}")
+
+    async def get_error_help(request):
+        """iRobot's own error text in the browser's language (the state snapshot only carries the English one)."""
+        try:
+            code = int(request.query.get("code", ""))
+        except ValueError:
+            fail(400, "code must be a number")
+        lang = request.query.get("lang", "en")
+        if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", lang):
+            lang = "en"
+        return web.json_response(error_help(code, None, lang) or {})
 
     async def post_setting(request):
         body = await request.json()
@@ -529,7 +547,15 @@ def make_app(ctx: Context) -> web.Application:
     async def dust_js(_):
         return page("dust.js")
 
+    async def i18n_js(_):
+        """The helper plus every language table in static/i18n/*.json, in one script (so a language is one dropped-in file)."""
+        tables = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted((STATIC / "i18n").glob("*.json"))}
+        blob = json.dumps(tables, ensure_ascii=False).replace("</", "<\\/")
+        text = (STATIC / "i18n.js").read_text(encoding="utf-8").replace("/*TABLES*/{}", blob, 1)
+        return web.Response(text=text, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
     app.router.add_get("/features.js", features_js)
+    app.router.add_get("/i18n.js", i18n_js)
     app.router.add_get("/logo.svg", logo)
     app.router.add_get("/theme.css", theme)
     app.router.add_get("/dust.js", dust_js)
@@ -547,6 +573,7 @@ def make_app(ctx: Context) -> web.Application:
     app.router.add_delete("/api/schedule/{id}", delete_schedule)
     app.router.add_get("/api/map/{id}", get_map)
     app.router.add_get("/api/history", get_history)
+    app.router.add_get("/api/error-help", get_error_help)
     app.router.add_get("/api/events", events)
 
     async def on_startup(_):
@@ -622,7 +649,41 @@ def main() -> None:
     sv = sub.add_parser("service", help="Start Dustboard at login and keep it running (macOS launchd, Linux systemd)")
     sv.add_argument("action", choices=["install", "uninstall", "status"])
     sv.add_argument("--lan", action="store_true", help="also answer other devices on your network (phone, tablet)")
+    mbp = sub.add_parser("menubar", help="Robot status and Clean, Dock, Find, Pause in the macOS menu bar (needs the menubar extra)")
+    mbp.add_argument("--url", help="where Dustboard runs (default: from your settings, normally http://127.0.0.1:8799)")
+    mbp.add_argument("--logout", action="store_true", help="forget the saved sign-in for this address (Keychain entry) and exit")
+    mbp.add_argument("--allow-http", action="store_true", help="allow plain http:// to another computer (not recommended)")
+    mbp.add_argument("--install-login-item", action="store_true", help="start the helper when you log in (launchd agent)")
+    mbp.add_argument("--remove-login-item", action="store_true", help="stop starting the helper at login")
     args = parser.parse_args()
+    if args.command == "menubar":
+        from . import menubar
+        if args.remove_login_item:
+            print(menubar.remove_login_item())
+            return
+        try:
+            url = menubar.check_url(args.url or menubar.default_url(), args.allow_http)
+        except ValueError as exc:
+            raise SystemExit(str(exc))
+        if args.logout:
+            if menubar.KeychainStore(url).clear():
+                print(f"Forgot the saved sign-in for {url}. A helper that is already running keeps its session until you restart it.")
+            else:
+                raise SystemExit(f"Could not remove the Keychain entry for {url}. Delete 'dustboard-menubar' in Keychain Access.")
+            return
+        if args.install_login_item:
+            print(menubar.install_login_item(url))
+            return
+        if sys.platform != "darwin":
+            raise SystemExit("The menu-bar helper only works on macOS.")
+        try:
+            import rumps  # noqa: F401
+
+            from . import menubar_app
+        except ImportError:
+            raise SystemExit('The menu-bar helper needs an extra package. Install it with:  pip install "dustboard[menubar]"')
+        menubar_app.run(url)
+        return
     if args.command == "reset-code":
         reset_code(args.generate)
         return

@@ -2,6 +2,8 @@
  * drawn with createElement and textContent, so nothing from the documents is ever inserted as HTML. */
 (() => {
   const D = window.Dustboard, { api } = D;
+  const I = window.I18n, T = I.t;
+  const shown = n => n.isConnected && n.offsetParent !== null;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -87,8 +89,8 @@
     return list.map(b => {
       if (b.type === "p") return el("p", null, ...tokens(b.inline, terms));
       if (b.type === "ul" || b.type === "ol") return el(b.type, null, ...b.items.map(i => el("li", null, ...tokens(i, terms))));
-      const copy = el("button", { type: "button", text: "Copy" });
-      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.text); copy.textContent = "Copied"; } catch (_) { copy.textContent = "Select and copy"; } setTimeout(() => { copy.textContent = "Copy"; }, 1600); });
+      const copy = el("button", { type: "button", text: T("f.docs.copy") });
+      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.text); copy.textContent = T("f.docs.copied"); } catch (_) { copy.textContent = T("f.docs.select_copy"); } setTimeout(() => { copy.textContent = T("f.docs.copy"); }, 1600); });
       return el("div", { className: "doc-pre" }, el("pre", { text: b.text }), copy);
     });
   }
@@ -98,10 +100,11 @@
   const manual = el("section");
   const search = el("input", { type: "search", placeholder: "Search the manual", autocomplete: "off", spellcheck: false });
   search.setAttribute("aria-label", "Search the manual");
+  search.setAttribute("data-i18n-placeholder", "f.docs.search"); search.setAttribute("data-i18n-aria-label", "f.docs.search");
   const count = el("p", { className: "doc-count", role: "status" });
-  const toc = el("nav", { className: "doc-toc" }); toc.setAttribute("aria-label", "Manual contents");
+  const toc = el("nav", { className: "doc-toc" }); toc.setAttribute("aria-label", "Manual contents"); toc.setAttribute("data-i18n-aria-label", "f.docs.contents");
   const body = el("div", { className: "doc-body" });
-  manual.append(el("div", { className: "doc-head" }, el("h2", { text: "Manual" }), el("div", { className: "doc-search" }, search, el("kbd", { text: "/" }))), count, el("div", { className: "doc-layout" }, toc, body));
+  manual.append(el("div", { className: "doc-head" }, el("h2", { text: "Manual", "data-i18n": "f.docs.manual" }), el("div", { className: "doc-search" }, search, el("kbd", { text: "/" }))), count, el("div", { className: "doc-layout" }, toc, body));
   let data = null, active = "";
 
   function words(q) { return q.toLowerCase().split(/\s+/).filter(w => w.length > 1 || /\d/.test(w)); }
@@ -124,8 +127,8 @@
       const head = el("button", { type: "button", text: sec.title }); head.dataset.target = "doc-" + sec.id; toc.append(head);
       for (const t of hits) { const sub = el("button", { type: "button", className: "sub", text: t.title }); sub.dataset.target = "doc-" + t.id; sub.dataset.sec = "doc-" + sec.id; sub.hidden = !!terms.length ? false : true; toc.append(sub); }
     }
-    count.textContent = terms.length ? (topics ? `${topics} ${topics === 1 ? "topic matches" : "topics match"}` : "") : "";
-    if (terms.length && !topics) body.append(el("div", { className: "doc-empty" }, `Nothing found for “${search.value.trim()}”.`, (() => { const b = el("button", { type: "button", className: "linkbtn", text: "Clear search" }); b.addEventListener("click", () => { search.value = ""; render(); search.focus(); }); return b; })()));
+    count.textContent = terms.length ? (topics ? T("f.docs.matches", { n: topics }) : "") : "";
+    if (terms.length && !topics) body.append(el("div", { className: "doc-empty" }, T("f.docs.nothing", { q: search.value.trim() }), (() => { const b = el("button", { type: "button", className: "linkbtn", text: T("f.docs.clear") }); b.addEventListener("click", () => { search.value = ""; render(); search.focus(); }); return b; })()));
     mark(active || (toc.querySelector("button") || {}).dataset?.target);
   }
   function mark(id) {
@@ -143,43 +146,56 @@
   search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 120); });
   search.addEventListener("keydown", e => { if (e.key === "Escape") { search.value = ""; render(); } });
   document.addEventListener("keydown", e => { if (e.key === "/" && !manual.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); } });
-  D.addPage("manual", "Manual", manual, async () => {
-    if (!data) { try { data = await api("docs/manual"); } catch (e) { body.textContent = e.message; return; } }
+  // The documents come from the server in the chosen language (it falls back to English); a language change reloads them.
+  async function loadManual() {
+    if (!data) { try { data = await api("docs/manual?lang=" + encodeURIComponent(I.lang)); } catch (e) { body.textContent = e.message; return false; } }
+    return true;
+  }
+  D.addPage("manual", "f.docs.manual", manual, async () => {
+    if (!(await loadManual())) return;
     render(); search.focus({ preventScroll: true });
   }, "appbar");
+  I.apply(manual);
 
   // ---------- the changelog ----------
   const log = el("section");
-  const lbody = el("div", { className: "doc-body" }), ltoc = el("nav", { className: "doc-toc" }); ltoc.setAttribute("aria-label", "Versions");
-  log.append(el("div", { className: "doc-head" }, el("h2", { text: "Changelog" })), el("div", { className: "doc-layout" }, ltoc, lbody));
+  const lbody = el("div", { className: "doc-body" }), ltoc = el("nav", { className: "doc-toc" }); ltoc.setAttribute("aria-label", "Versions"); ltoc.setAttribute("data-i18n-aria-label", "f.docs.versions");
+  log.append(el("div", { className: "doc-head" }, el("h2", { text: "Changelog", "data-i18n": "f.docs.changelog" })), el("div", { className: "doc-layout" }, ltoc, lbody));
   let loaded = false;
   const banner = el("div", { className: "upd", hidden: true });
   log.insertBefore(banner, log.querySelector(".doc-layout"));
   async function showUpdate() {
     let u; try { u = await api("update"); } catch (_) { return; }
     banner.hidden = !u.available; if (!u.available) return;
-    const copy = el("button", { type: "button", text: "Copy" });
-    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(u.command); copy.textContent = "Copied"; } catch (_) { copy.textContent = "Select and copy"; } setTimeout(() => { copy.textContent = "Copy"; }, 1600); });
+    const copy = el("button", { type: "button", text: T("f.docs.copy") });
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(u.command); copy.textContent = T("f.docs.copied"); } catch (_) { copy.textContent = T("f.docs.select_copy"); } setTimeout(() => { copy.textContent = T("f.docs.copy"); }, 1600); });
     banner.replaceChildren(
-      el("p", { className: "upd-title" }, el("strong", { text: `Version ${u.latest} is available` }), ` (you have ${u.current}${u.published ? `, released ${u.published}` : ""}).`),
-      el("p", { text: "Run this where Dustboard is installed, then restart Dustboard:" }),
+      el("p", { className: "upd-title" }, el("strong", { text: T("f.docs.update_title", { latest: u.latest }) }), " " + (u.published ? T("f.docs.update_have_pub", { current: u.current, published: u.published }) : T("f.docs.update_have", { current: u.current }))),
+      el("p", { text: T("f.docs.update_run") }),
       el("div", { className: "cmd upd-cmd" }, el("code", { text: u.command }), copy),
-      el("p", { className: "upd-foot" }, el("a", { href: u.url, target: "_blank", rel: "noopener noreferrer", text: "Release notes on GitHub" }), "  ·  Dustboard only checks; it never installs anything. Turn the check off in Settings, About."));
+      el("p", { className: "upd-foot" }, el("a", { href: u.url, target: "_blank", rel: "noopener noreferrer", text: T("f.docs.update_notes") }), "  ·  " + T("f.docs.update_foot")));
   }
   ltoc.addEventListener("click", e => { const b = e.target.closest("button[data-target]"); if (!b) return; document.getElementById(b.dataset.target).scrollIntoView({ block: "start" }); ltoc.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", String(x === b))); });
-  D.addPage("changelog", "Changelog", log, async () => {
-    showUpdate();
+  async function loadLog() {
     if (loaded) return;
     try {
-      const c = await api("docs/changelog"); loaded = true;
+      const c = await api("docs/changelog?lang=" + encodeURIComponent(I.lang)); loaded = true;
       for (const v of c.versions) {
         const sec = el("article", { className: "rel" }); sec.id = "rel-" + v.version;
-        sec.append(el("div", { className: "rel-head" }, el("h3", { text: "Version " + v.version }), el("span", { className: "rel-date", text: v.date }), v.version === c.version ? el("span", { className: "rel-now", text: "You are here" }) : null));
+        sec.append(el("div", { className: "rel-head" }, el("h3", { text: T("f.docs.version", { v: v.version }) }), el("span", { className: "rel-date", text: v.date }), v.version === c.version ? el("span", { className: "rel-now", text: T("f.docs.here") }) : null));
         sec.append(...blocks(v.summary, []));
         for (const g of v.groups) sec.append(el("h4", { text: g.title }), ...blocks(g.blocks, []));
         lbody.append(sec);
-        const b = el("button", { type: "button", text: v.version + (v.version === c.version ? " (current)" : "") }); b.dataset.target = "rel-" + v.version; b.setAttribute("aria-current", String(v === c.versions[0])); ltoc.append(b);
+        const b = el("button", { type: "button", text: v.version === c.version ? T("f.docs.version_current", { v: v.version }) : v.version }); b.dataset.target = "rel-" + v.version; b.setAttribute("aria-current", String(v === c.versions[0])); ltoc.append(b);
       }
     } catch (e) { lbody.textContent = e.message; }
-  }, "none");                                                       // reached through the version number in the top bar
+  }
+  D.addPage("changelog", "f.docs.changelog", log, async () => { showUpdate(); await loadLog(); }, "none");                                                       // reached through the version number in the top bar
+  I.apply(log);
+  I.onChange(() => {
+    I.apply(manual); I.apply(log);
+    data = null; loaded = false; lbody.replaceChildren(); ltoc.replaceChildren();
+    if (shown(manual)) loadManual().then(ok => { if (ok) render(); });
+    if (shown(log)) { showUpdate(); loadLog(); }
+  });
 })();

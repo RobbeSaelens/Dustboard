@@ -1,5 +1,6 @@
 (() => {
   const D = window.Dustboard;
+  const { t, tHtml } = window.I18n;
 
   // Make the page installable. The manifest and icons are public files, so this works before and after login.
   const addLink = (rel, href, extra) => {
@@ -26,14 +27,12 @@
 
   const el = document.createElement("div");
   el.innerHTML = `
-    <p class="hint">Install Dustboard to open it like an app, without the browser bars. Installing and push notifications need
-      <b>https</b> or <b>http://localhost</b>. A plain <b>http://</b> address on your home network will not work for either.
-      See docs/INSTALL_AS_APP.md.</p>
+    <p class="hint" data-i18n-html="f.pwa.intro">${tHtml("f.pwa.intro")}</p>
     <p class="hint" data-k="state"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn" type="button" data-k="install" hidden>Install app</button>
-      <button class="btn" type="button" data-k="push" hidden>Enable push</button>
-      <button class="btn" type="button" data-k="test" hidden>Send test push</button>
+      <button class="btn" type="button" data-k="install" data-i18n="f.pwa.install" hidden>${t("f.pwa.install")}</button>
+      <button class="btn" type="button" data-k="push" hidden>${t("f.pwa.enable")}</button>
+      <button class="btn" type="button" data-k="test" data-i18n="f.pwa.test" hidden>${t("f.pwa.test")}</button>
     </div>
     <p class="hint" data-k="msg" role="status"></p>`;
   const q = k => el.querySelector(`[data-k="${k}"]`);
@@ -50,26 +49,26 @@
   async function refresh() {
     const lines = [];
     const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    if (standalone) lines.push("Dustboard is running as an app.");
-    else if (!window.isSecureContext) lines.push("This address is not secure (http), so the browser will not offer to install it or allow push. Open Dustboard over https, or on the computer that runs it at http://localhost:8799.");
-    else if (!installEvent) lines.push("If your browser offers it, use its menu: \"Install app\" or \"Add to Home Screen\".");
+    if (standalone) lines.push(t("f.pwa.standalone"));
+    else if (!window.isSecureContext) lines.push(t("f.pwa.insecure"));
+    else if (!installEvent) lines.push(t("f.pwa.menu_hint"));
     q("install").hidden = !installEvent || standalone;
 
     try { status = await D.api("push/status"); } catch (_) { status = null; }
     const push = q("push"), test = q("test");
     push.hidden = test.hidden = true;
-    if (!status) lines.push("Could not read the push status.");
-    else if (!status.available) lines.push("Push is not installed on this Dustboard (" + status.reason + ").");
-    else if (!window.isSecureContext) lines.push("Push needs https or http://localhost.");
-    else if (!("PushManager" in window) || !("Notification" in window)) lines.push("This browser does not support push. On iPhone, add Dustboard to the Home Screen first.");
+    if (!status) lines.push(t("f.pwa.status_failed"));
+    else if (!status.available) lines.push(t("f.pwa.unavailable", { reason: status.reason }));
+    else if (!window.isSecureContext) lines.push(t("f.pwa.needs_https"));
+    else if (!("PushManager" in window) || !("Notification" in window)) lines.push(t("f.pwa.unsupported"));
     else {
       const reg = await registration;
       subscription = reg ? await reg.pushManager.getSubscription() : null;
       push.hidden = false;
-      push.textContent = subscription ? "Disable push" : "Enable push";
+      push.textContent = subscription ? t("f.pwa.disable") : t("f.pwa.enable");
       test.hidden = !subscription;
-      lines.push(status.subscribed_count + " device" + (status.subscribed_count === 1 ? "" : "s") + " get push. " + (subscription ? "This device is one of them." : "This device is not."));
-      if (Notification.permission === "denied") lines.push("Notifications are blocked for this site in the browser settings.");
+      lines.push(t("f.pwa.devices", { n: status.subscribed_count }) + " " + (subscription ? t("f.pwa.this_device_yes") : t("f.pwa.this_device_no")));
+      if (Notification.permission === "denied") lines.push(t("f.pwa.blocked"));
     }
     q("state").textContent = lines.join(" ");
   }
@@ -86,27 +85,28 @@
     say("");
     try {
       const reg = await registration;
-      if (!reg) throw new Error("The service worker is not running. Push needs https or http://localhost.");
+      if (!reg) throw new Error(t("f.pwa.no_worker"));
       if (subscription) {
         const endpoint = subscription.endpoint;
         await subscription.unsubscribe();
         await D.api("push/unsubscribe", { endpoint });
-        say("Push is off for this device.");
+        say(t("f.pwa.off"));
       } else {
-        if ((await Notification.requestPermission()) !== "granted") throw new Error("The browser did not allow notifications.");
+        if ((await Notification.requestPermission()) !== "granted") throw new Error(t("f.pwa.denied"));
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(status.public_key) });
         try { await D.api("push/subscribe", sub.toJSON()); } catch (e) { await sub.unsubscribe(); throw e; }
-        say("Push is on for this device.");
+        say(t("f.pwa.on"));
       }
-    } catch (e) { say(e.message || "That did not work."); }
+    } catch (e) { say(e.message || t("f.pwa.failed")); }
     refresh();
   });
 
   q("test").addEventListener("click", async () => {
     say("");
-    try { const r = await D.api("push/test", {}); say(r.sent ? "Test sent." : "Nothing was delivered. Check the Dustboard log."); } catch (e) { say(e.message); }
+    try { const r = await D.api("push/test", {}); say(r.sent ? t("f.pwa.test_sent") : t("f.pwa.test_none")); } catch (e) { say(e.message); }
   });
 
-  D.addSettingsSection("Install as an app and push", el, refresh);
+  window.I18n.onChange(() => { say(""); refresh(); });
+  D.addSettingsSection("f.pwa.section", el, refresh);
   refresh();
 })();

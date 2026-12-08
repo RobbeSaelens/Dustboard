@@ -56,7 +56,8 @@ def routes(ctx):
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Map not renamed: {exc}")
         updated = rewrite_references(ctx.cfg, current["name"], name)
-        sn.event("info", f"Map '{current['name']}' renamed to '{name}'", notify=False)
+        sn.event("info", f"Map '{current['name']}' renamed to '{name}'", notify=False,
+                 key="map_renamed", args={"old": current["name"], "new": name})
         await sn._reload_maps()
         return web.json_response({"name": name, "updated": updated})
 

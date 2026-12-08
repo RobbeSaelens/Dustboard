@@ -68,7 +68,8 @@ def routes(ctx):
         after = await read(sn)
         if after["daily"] != {"start": to_clock(start), "end": to_clock(end)}:
             raise web.HTTPConflict(text="iRobot accepted the change but reports something else. Check the iRobot app.")
-        sn.event("info", f"Do Not Disturb set to {to_clock(start)}-{to_clock(end)}", notify=False)
+        sn.event("info", f"Do Not Disturb set to {to_clock(start)}-{to_clock(end)}", notify=False,
+                 key="dnd_set", args={"start": to_clock(start), "end": to_clock(end)})
         return web.json_response(after)
 
     return [("GET", "/api/dnd", get_dnd), ("PUT", "/api/dnd", put_dnd)]

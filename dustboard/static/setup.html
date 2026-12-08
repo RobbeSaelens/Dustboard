@@ -9,7 +9,7 @@
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/theme.css">
 </head>
-<body>
+<body data-page="setup">
 <main class="gate" id="gate">
   <canvas id="dust" class="dust-bg" aria-hidden="true"></canvas>
   <div class="gate-card">
@@ -17,67 +17,79 @@
     <ol class="steps" id="steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
 
     <form id="s1" data-step="1">
-      <h1>Welcome</h1>
-      <p>Enter the setup code shown where you started Dustboard (the terminal or the container log). It proves you are the person who installed it.</p>
-      <div class="field"><label for="setupcode">Setup code</label>
+      <h1 data-i18n="setup.welcome_title">Welcome</h1>
+      <p data-i18n="setup.welcome_intro">Enter the setup code shown where you started Dustboard (the terminal or the container log). It proves you are the person who installed it.</p>
+      <div class="field"><label for="setupcode" data-i18n="setup.code_label">Setup code</label>
         <input id="setupcode" class="code-big" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required autofocus></div>
       <p class="msg" role="alert"></p>
-      <button class="btn primary wide" type="submit">Continue</button>
+      <button class="btn primary wide" type="submit" data-i18n="setup.continue">Continue</button>
     </form>
 
     <form id="s2" data-step="2" hidden>
-      <h1>Sign in to iRobot</h1>
-      <p>Dustboard talks to your robot through iRobot’s cloud, using your iRobot account. The password is stored on this computer only, in the system keychain or a private file.</p>
-      <div class="field"><label for="email">iRobot email</label>
+      <h1 data-i18n="setup.irobot_title">Sign in to iRobot</h1>
+      <p data-i18n="setup.irobot_intro">Dustboard talks to your robot through iRobot’s cloud, using your iRobot account. The password is stored on this computer only, in the system keychain or a private file.</p>
+      <div class="field"><label for="email" data-i18n="setup.email_label">iRobot email</label>
         <input id="email" type="email" autocomplete="username" required></div>
-      <div class="field"><label for="pw">iRobot password</label>
+      <div class="field"><label for="pw" data-i18n="setup.password_label">iRobot password</label>
         <input id="pw" type="password" autocomplete="current-password" required>
-        <p class="hint">If you sign in to the iRobot app with Apple or Google, set a password for the account in the iRobot app first.</p></div>
-      <div class="field"><label for="country">Country of your iRobot account</label>
+        <p class="hint" data-i18n="setup.password_hint">If you sign in to the iRobot app with Apple or Google, set a password for the account in the iRobot app first.</p></div>
+      <div class="field"><label for="country" data-i18n="setup.country_label">Country of your iRobot account</label>
         <select id="country" required></select></div>
       <p class="msg" role="alert"></p>
-      <button class="btn primary wide" type="submit">Sign in</button>
+      <button class="btn primary wide" type="submit" data-i18n="setup.signin">Sign in</button>
     </form>
 
     <form id="s3" data-step="3" hidden>
-      <h1>Choose your robot</h1>
-      <p>Only one Dustboard connection per iRobot account can be live at a time. Close any other copy first.</p>
+      <h1 data-i18n="setup.robot_title">Choose your robot</h1>
+      <p data-i18n="setup.robot_intro">Only one Dustboard connection per iRobot account can be live at a time. Close any other copy first.</p>
       <ul class="robot-list" id="robots"></ul>
       <p class="msg" role="alert"></p>
-      <div class="row-actions"><button class="btn" type="button" id="back3">Back</button><button class="btn primary" type="submit">Continue</button></div>
+      <div class="row-actions"><button class="btn" type="button" id="back3" data-i18n="setup.back">Back</button><button class="btn primary" type="submit" data-i18n="setup.continue">Continue</button></div>
     </form>
 
     <form id="s4" data-step="4" hidden>
-      <h1>Protect and notify</h1>
-      <p>Choose an access code. Anyone with it can drive your robot, so use something you do not use elsewhere.</p>
-      <div class="field"><label for="code1">Access code (8 or more characters)</label>
+      <h1 data-i18n="setup.protect_title">Protect and notify</h1>
+      <p data-i18n="setup.protect_intro">Choose an access code. Anyone with it can drive your robot, so use something you do not use elsewhere.</p>
+      <div class="field"><label for="code1" data-i18n="setup.code1_label">Access code (8 or more characters)</label>
         <input id="code1" type="password" autocomplete="new-password" minlength="8" required></div>
-      <div class="field"><label for="code2">Repeat the code</label>
+      <div class="field"><label for="code2" data-i18n="setup.code2_label">Repeat the code</label>
         <input id="code2" type="password" autocomplete="new-password" minlength="8" required></div>
-      <label class="check"><input type="checkbox" id="desk" checked><span>Show desktop notifications on this computer when the robot needs you (when supported)</span></label>
-      <div class="field"><label for="ntfy">Phone notifications with ntfy (optional)</label>
+      <label class="check"><input type="checkbox" id="desk" checked><span data-i18n="setup.desktop_label">Show desktop notifications on this computer when the robot needs you (when supported)</span></label>
+      <div class="field"><label for="ntfy" data-i18n="setup.ntfy_label">Phone notifications with ntfy (optional)</label>
         <input id="ntfy" autocomplete="off" placeholder="a-long-random-topic-name">
-        <p class="hint">Install the ntfy app, subscribe to the same topic name. Leave empty to skip. You can change this later in Settings.</p></div>
+        <p class="hint" data-i18n="setup.ntfy_hint">Install the ntfy app, subscribe to the same topic name. Leave empty to skip. You can change this later in Settings.</p></div>
       <p class="msg" role="alert"></p>
-      <div class="row-actions"><button class="btn" type="button" id="back4">Back</button><button class="btn primary" type="submit">Finish setup</button></div>
+      <div class="row-actions"><button class="btn" type="button" id="back4" data-i18n="setup.back">Back</button><button class="btn primary" type="submit" data-i18n="setup.finish">Finish setup</button></div>
     </form>
 
-    <footer class="gate-foot"><div class="legal-row"><p>Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk.</p><a class="maker" href="https://robbesaelens.github.io/" target="_blank" rel="noopener" title="Made by Robbe Saelens" aria-label="Made by Robbe Saelens: portfolio"><svg class="rs-mark" viewBox="0 16 64 32" width="36" height="18" aria-hidden="true" focusable="false"><path class="rs-i" d="M1.02 46.63L1.02 18.23L8.12 18.23L8.12 21.43L9.15 21.43C9.57 20.29 10.27 19.45 11.24 18.91C12.21 18.38 13.35 18.11 14.65 18.11L18.08 18.11L18.08 24.53L14.53 24.53C12.7 24.53 11.19 25.01 10.01 25.99C8.82 26.96 8.23 28.46 8.23 30.48L8.23 46.63L1.02 46.63ZM33.89 47.43C30.19 47.43 27.15 46.63 24.78 45.03C22.42 43.43 20.99 41.13 20.49 38.16L27.13 36.44C27.4 37.77 27.85 38.82 28.48 39.59C29.11 40.35 29.89 40.9 30.83 41.22C31.76 41.55 32.78 41.71 33.89 41.71C35.57 41.71 36.81 41.41 37.61 40.82C38.41 40.23 38.82 39.49 38.82 38.61C38.82 37.74 38.43 37.06 37.67 36.58C36.91 36.1 35.68 35.71 34 35.41L32.4 35.12C30.42 34.74 28.6 34.21 26.96 33.55C25.32 32.88 24 31.95 23.01 30.77C22.02 29.58 21.52 28.06 21.52 26.19C21.52 23.36 22.55 21.19 24.61 19.69C26.67 18.18 29.38 17.42 32.74 17.42C35.91 17.42 38.55 18.13 40.65 19.54C42.75 20.96 44.12 22.81 44.77 25.1L38.07 27.16C37.77 25.71 37.14 24.68 36.21 24.07C35.27 23.46 34.12 23.15 32.74 23.15C31.37 23.15 30.32 23.39 29.59 23.87C28.87 24.34 28.51 25 28.51 25.84C28.51 26.76 28.89 27.44 29.65 27.88C30.42 28.32 31.45 28.65 32.74 28.88L34.35 29.17C36.49 29.55 38.42 30.05 40.16 30.68C41.9 31.31 43.27 32.21 44.28 33.37C45.3 34.54 45.8 36.11 45.8 38.1C45.8 41.08 44.72 43.38 42.57 45C40.41 46.62 37.52 47.43 33.89 47.43Z"/><rect class="rs-d" x="49.87" y="33.46" width="13.17" height="13.17" rx="2.15"/></svg></a></div></footer>
+    <footer class="gate-foot"><div class="foot-meta"><p data-i18n="setup.legal">Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk.</p><div class="foot-bar"><div class="lang-row"><select data-i18n-picker aria-label="Language" data-i18n-aria-label="setup.language"></select></div><a class="maker" href="https://robbesaelens.github.io/" target="_blank" rel="noopener" title="Made by Robbe Saelens" aria-label="Made by Robbe Saelens: portfolio" data-i18n-title="setup.maker_title" data-i18n-aria-label="setup.maker_aria"><svg class="rs-mark" viewBox="0 16 64 32" width="36" height="18" aria-hidden="true" focusable="false"><path class="rs-i" d="M1.02 46.63L1.02 18.23L8.12 18.23L8.12 21.43L9.15 21.43C9.57 20.29 10.27 19.45 11.24 18.91C12.21 18.38 13.35 18.11 14.65 18.11L18.08 18.11L18.08 24.53L14.53 24.53C12.7 24.53 11.19 25.01 10.01 25.99C8.82 26.96 8.23 28.46 8.23 30.48L8.23 46.63L1.02 46.63ZM33.89 47.43C30.19 47.43 27.15 46.63 24.78 45.03C22.42 43.43 20.99 41.13 20.49 38.16L27.13 36.44C27.4 37.77 27.85 38.82 28.48 39.59C29.11 40.35 29.89 40.9 30.83 41.22C31.76 41.55 32.78 41.71 33.89 41.71C35.57 41.71 36.81 41.41 37.61 40.82C38.41 40.23 38.82 39.49 38.82 38.61C38.82 37.74 38.43 37.06 37.67 36.58C36.91 36.1 35.68 35.71 34 35.41L32.4 35.12C30.42 34.74 28.6 34.21 26.96 33.55C25.32 32.88 24 31.95 23.01 30.77C22.02 29.58 21.52 28.06 21.52 26.19C21.52 23.36 22.55 21.19 24.61 19.69C26.67 18.18 29.38 17.42 32.74 17.42C35.91 17.42 38.55 18.13 40.65 19.54C42.75 20.96 44.12 22.81 44.77 25.1L38.07 27.16C37.77 25.71 37.14 24.68 36.21 24.07C35.27 23.46 34.12 23.15 32.74 23.15C31.37 23.15 30.32 23.39 29.59 23.87C28.87 24.34 28.51 25 28.51 25.84C28.51 26.76 28.89 27.44 29.65 27.88C30.42 28.32 31.45 28.65 32.74 28.88L34.35 29.17C36.49 29.55 38.42 30.05 40.16 30.68C41.9 31.31 43.27 32.21 44.28 33.37C45.3 34.54 45.8 36.11 45.8 38.1C45.8 41.08 44.72 43.38 42.57 45C40.41 46.62 37.52 47.43 33.89 47.43Z"/><rect class="rs-d" x="49.87" y="33.46" width="13.17" height="13.17" rx="2.15"/></svg></a></div></div></footer>
   </div>
 </main>
+<script src="/i18n.js"></script>
 <script>
+const t = (k, p) => I18n.t(k, p);
 const $ = id => document.getElementById(id);
-const COUNTRIES = { AT: "Austria", AU: "Australia", BE: "Belgium", BR: "Brazil", CA: "Canada", CH: "Switzerland", CZ: "Czechia", DE: "Germany", DK: "Denmark", ES: "Spain", FI: "Finland", FR: "France", GB: "United Kingdom", IE: "Ireland", IT: "Italy", JP: "Japan", LU: "Luxembourg", MX: "Mexico", NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PL: "Poland", PT: "Portugal", SE: "Sweden", US: "United States", ZA: "South Africa" };
+const CODES = ["AT", "AU", "BE", "BR", "CA", "CH", "CZ", "DE", "DK", "ES", "FI", "FR", "GB", "IE", "IT", "JP", "LU", "MX", "NL", "NO", "NZ", "PL", "PT", "SE", "US", "ZA"];
+const EXTRA = [];   // codes typed in through "Other", kept across a language switch
 let robots = [];
 
 const sel = $("country");
 const guess = (navigator.language.split("-")[1] || "").toUpperCase();
-for (const [cc, name] of Object.entries(COUNTRIES)) sel.add(new Option(`${name} (${cc})`, cc, false, cc === guess));
-sel.add(new Option("Other (type the two-letter code)…", "other"));
+function countryName(cc) { try { return new Intl.DisplayNames(I18n.lang, { type: "region" }).of(cc) || cc; } catch (_) { return cc; } }
+function buildCountries(keep) {
+  sel.replaceChildren();
+  const want = keep || guess;
+  const names = CODES.map(cc => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1], I18n.lang));
+  for (const [cc, name] of names) sel.add(new Option(`${name} (${cc})`, cc, false, cc === want));
+  for (const cc of EXTRA) sel.add(new Option(cc, cc, false, cc === want));
+  sel.add(new Option(t("setup.country_other"), "other"));
+  if ([...sel.options].some(o => o.value === want)) sel.value = want;
+}
+buildCountries();
 sel.addEventListener("change", () => {
   if (sel.value !== "other") return;
-  const cc = (prompt("Two-letter country code, e.g. SE") || "").trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(cc)) { sel.add(new Option(cc, cc, true, true)); } else sel.value = guess in COUNTRIES ? guess : "US";
+  const cc = (prompt(t("setup.country_prompt")) || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(cc)) { if (!CODES.includes(cc) && !EXTRA.includes(cc)) EXTRA.push(cc); buildCountries(cc); } else sel.value = CODES.includes(guess) ? guess : "US";
 });
 
 function show(n) {
@@ -88,16 +100,35 @@ function show(n) {
 async function post(path, body) {
   const r = await fetch("/api/setup/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   let j = {}; try { j = await r.json(); } catch (_) {}
-  if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ")");
+  if (!r.ok) {
+    const known = j.code && I18n.has("err." + j.code);
+    const e = new Error(known ? t("err." + j.code, j.args) : j.error || t("setup.error_generic", { status: r.status }));
+    if (known) { e.key = "err." + j.code; e.params = j.args; }
+    else if (!j.error) { e.key = "setup.error_generic"; e.params = { status: r.status }; }
+    throw e;
+  }
   return j;
 }
+// each message line remembers its key so a language switch can re-render it
+const msgs = new Map();
+function setMsg(el, m) { msgs.set(el, m); el.textContent = !m ? "" : m.key ? t(m.key, m.params) : m.text; }
+function fail(key, params) { const e = new Error(t(key, params)); e.key = key; e.params = params; return e; }
+function renderRobots() {
+  $("robots").innerHTML = robots.map((r, i) => `<li><label><input type="radio" name="robot" value="${i}" ${r.supported ? "" : "disabled"} ${i === 0 && r.supported ? "checked" : ""}>
+    <span>${esc(r.name)}<small>${esc(r.sku || t("setup.unknown_model"))} ${r.supported ? "" : "· " + esc(t("setup.not_supported"))}</small></span></label></li>`).join("");
+}
+I18n.onChange(() => {
+  buildCountries(sel.value === "other" ? undefined : sel.value);
+  if (robots.length) { const p = document.querySelector("input[name=robot]:checked"); const v = p && p.value; renderRobots(); if (v) { const n = document.querySelector(`input[name=robot][value="${v}"]`); if (n) n.checked = true; } }
+  msgs.forEach((m, el) => { if (m && m.key) setMsg(el, m); });
+});
 function wire(id, fn) {
   const f = $(id);
   f.addEventListener("submit", async e => {
     e.preventDefault();
     const msg = f.querySelector(".msg"), btn = f.querySelector("button[type=submit]");
-    msg.textContent = ""; msg.classList.remove("ok"); btn.disabled = true;
-    try { await fn(); } catch (err) { msg.textContent = err.message; }
+    setMsg(msg, null); msg.classList.remove("ok"); btn.disabled = true;
+    try { await fn(); } catch (err) { setMsg(msg, err.key ? { key: err.key, params: err.params } : { text: err.message }); }
     btn.disabled = false;
   });
 }
@@ -106,17 +137,16 @@ wire("s1", async () => { await post("unlock", { code: $("setupcode").value }); s
 wire("s2", async () => {
   const j = await post("login", { email: $("email").value, password: $("pw").value, country: sel.value });
   robots = j.robots;
-  $("robots").innerHTML = robots.map((r, i) => `<li><label><input type="radio" name="robot" value="${i}" ${r.supported ? "" : "disabled"} ${i === 0 && r.supported ? "checked" : ""}>
-    <span>${esc(r.name)}<small>${esc(r.sku || "unknown model")} ${r.supported ? "" : "· not supported yet (Dustboard works with iRobot Prime / V4 robots)"}</small></span></label></li>`).join("");
+  renderRobots();
   show(3);
 });
 wire("s3", async () => {
   const pick = document.querySelector("input[name=robot]:checked");
-  if (!pick) throw new Error("None of the robots on this account is supported yet.");
+  if (!pick) throw fail("setup.error_none_supported");
   show(4);
 });
 wire("s4", async () => {
-  if ($("code1").value !== $("code2").value) throw new Error("The two codes do not match.");
+  if ($("code1").value !== $("code2").value) throw fail("setup.error_mismatch");
   const pick = document.querySelector("input[name=robot]:checked");
   await post("finish", { blid: robots[+pick.value].blid, access_code: $("code1").value, desktop_notifications: $("desk").checked, ntfy_topic: $("ntfy").value });
   $("pw").value = ""; location.href = "/";

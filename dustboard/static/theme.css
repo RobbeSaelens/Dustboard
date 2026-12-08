@@ -131,10 +131,14 @@ svg { display: block; }
 /* the card's footer: help on top (when there is some), the legal line below, a rule above it all, full width of the card */
 .gate-foot { margin: 24px -32px 0; padding: 16px 32px 20px; border-top: 1px solid var(--color-line); background: var(--color-sunk); }
 .gate-foot p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-muted); }
-.gate-foot .help + .legal-row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
-.legal-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.legal-row .maker { flex: none; display: inline-flex; padding: 4px; margin: -4px; border-radius: 6px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease); }
-.legal-row .maker:hover { color: var(--color-text); }
+.gate-foot .help + .foot-meta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.foot-meta { display: grid; gap: 12px; }
+.foot-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.foot-bar .maker { flex: none; display: inline-flex; padding: 4px; margin: -4px; border-radius: 6px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease); }
+.foot-bar .maker:hover { color: var(--color-text); }
+.lang-row { min-width: 0; }
+.lang-row select { height: 32px; max-width: 100%; padding: 0 10px; border-radius: var(--r-control); border: 1px solid var(--color-line-2); background-color: var(--color-bg); color: var(--color-text-2); font: 13px var(--font-ui); }
+.lang-row select:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .rs-i { fill: currentColor; }
 .rs-d { fill: var(--color-accent); }
 .help summary { display: flex; align-items: center; justify-content: space-between; min-height: 24px; cursor: pointer; list-style: none; font-size: 14px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease); }
@@ -151,3 +155,12 @@ svg { display: block; }
 .cmd button:hover { color: var(--color-text); background: var(--color-raised-2); }
 .help-body code.inline { font-family: var(--font-figure); font-size: 12px; color: var(--color-text); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* One chevron for every dropdown, drawn the same inside the field instead of the browser's own arrow. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238b8b92' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px 12px !important;
+}
+select:not([multiple]):not([size]):disabled { opacity: 0.6; }

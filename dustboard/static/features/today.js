@@ -1,6 +1,7 @@
 /* The right-column "Today" card: what matters at a glance (next run, last clean, overdue rooms, worn parts). */
 (() => {
   const D = window.Dustboard, { api, esc } = D;
+  const { t, tHtml } = window.I18n;
   const $ = id => document.getElementById(id);
 
   const style = document.createElement("style");
@@ -15,10 +16,9 @@
 
   const panel = document.createElement("section");
   panel.className = "panel fill today";
-  panel.innerHTML = '<h2>Today</h2><ul class="glance" id="glance"></ul>';
+  panel.innerHTML = '<h2 data-i18n="f.today.title">Today</h2><ul class="glance" id="glance"></ul>';
   D.addPanel(panel, "side-bottom");
 
-  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   function nextRun(sched) {
     const now = new Date(); let best = null;
     for (const s of sched.filter(x => x.enabled)) for (let add = 0; add < 8; add++) {
@@ -27,18 +27,21 @@
     }
     return best;
   }
-  const dayWord = d => { const t = new Date(); t.setHours(0, 0, 0, 0); const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t) / 864e5); return diff === 0 ? "today" : diff === 1 ? "tomorrow" : DAYS[d.getDay()]; };
+  const dayWord = d => { const m = new Date(); m.setHours(0, 0, 0, 0); const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - m) / 864e5); return diff === 0 ? t("f.today.today") : diff === 1 ? t("f.today.tomorrow") : window.I18n.weekday(d.getDay(), "short"); };
 
-  let last = 0;
+  let last = 0, lastRows = [];
+  // each row: [label key, () => value html, class]; kept so a language change can repaint without refetching
+  const paint = () => { $("glance").innerHTML = lastRows.map(([k, v, c]) => `<li class="${c || ""}"><span>${esc(t(k))}</span><b>${v()}</b></li>`).join(""); };
   async function glance() {
     if (Date.now() - last < 120000) return; last = Date.now();
     const rows = [];
     const [sched, hist, parts, fresh] = await Promise.all([api("schedules"), api("history"), api("parts"), api("rooms/freshness")].map(p => p.catch(() => null)));
-    if (sched) { const n = nextRun(sched); rows.push(["Next scheduled run", n ? `${dayWord(n.at)} ${n.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : (sched.length ? "none enabled" : "none set")]); }
-    if (hist && hist[0]) { const h = hist[0]; rows.push(["Last clean", `${esc(h.what)} · ${h.sqm} m²`, h.ok ? "" : "warn"]); }
-    if (fresh) { const n = Object.values(fresh.maps).flat().filter(r => r.overdue).length; rows.push(["Rooms overdue", n ? `${n} to clean` : "none", n ? "warn" : ""]); }
-    if (parts) { const w = parts.filter(p => p.status !== "ok"); rows.push(["Parts", w.length ? w.map(p => `${esc(p.name)}${p.status === "replace" ? " (replace)" : ""}`).join(", ") : "all fine", w.length ? "warn" : ""]); }
-    $("glance").innerHTML = rows.map(([k, v, c]) => `<li class="${c || ""}"><span>${esc(k)}</span><b>${v}</b></li>`).join("");
+    if (sched) { const n = nextRun(sched); rows.push(["f.today.next_run", () => n ? esc(`${dayWord(n.at)} ${window.I18n.time(n.at)}`) : esc(t(sched.length ? "f.today.none_enabled" : "f.today.none_set"))]); }
+    if (hist && hist[0]) { const h = hist[0]; rows.push(["f.today.last_clean", () => `${esc(D.label.what(h.what))} · ${esc(window.I18n.number(h.sqm))} m²`, h.ok ? "" : "warn"]); }
+    if (fresh) { const n = Object.values(fresh.maps).flat().filter(r => r.overdue).length; rows.push(["f.today.overdue", () => esc(n ? t("f.today.to_clean", { n }) : t("f.today.none")), n ? "warn" : ""]); }
+    if (parts) { const w = parts.filter(p => p.status !== "ok"); rows.push(["f.today.parts", () => w.length ? w.map(p => `${esc(D.label.part(p.name))}${p.status === "replace" ? " " + esc(t("f.today.replace")) : ""}`).join(", ") : esc(t("f.today.all_fine")), w.length ? "warn" : ""]); }
+    lastRows = rows; paint();
   }
+  window.I18n.onChange(paint);
   D.onState(s => { if (s.connected) glance(); });
 })();

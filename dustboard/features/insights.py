@@ -214,7 +214,7 @@ def routes(ctx):
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Counter not reset: {exc}")
         cache.pop("parts", None)
-        sn.event("info", f"Part {part_id} marked as replaced", notify=False)
+        sn.event("info", f"Part {part_id} marked as replaced", notify=False, key="part_replaced", args={"part": part_id})
         return web.json_response(await load_parts(sn))
 
     async def get_estimate(request):

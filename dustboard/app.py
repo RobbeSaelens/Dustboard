@@ -132,19 +132,29 @@ GENERIC_TIPS = [
 ]
 
 
-def error_help(code: Any, phase: str | None) -> dict[str, Any] | None:
-    """What went wrong and what to try, in short steps. iRobot's own text first; plain tips when it has none."""
-    info = vendor_error(code, "en") if code else None
+# What "@val" (the robot's name) becomes in iRobot's texts, per language: (inside a sentence, at its start).
+ROBOT_WORD = {"en": ("the robot", "The robot"), "nl": ("de robot", "De robot")}
+
+
+def error_help(code: Any, phase: str | None, lang: str = "en") -> dict[str, Any] | None:
+    """What went wrong and what to try, in short steps. iRobot's own text first; plain tips when it has none.
+    The English text is what notifications and logs use; `kind` (vendor, generic, stuck) and `tips` (indexes into
+    GENERIC_TIPS) let the browser say the generic parts in its own language, and `lang` picks iRobot's own translation."""
+    lang = (lang or "en").lower().split("-")[0]
+    word, first = ROBOT_WORD.get(lang, ("Roomba", "Roomba"))
+    info = vendor_error(code, lang) if code else None
     if info:
-        text = str(info.get("content") or "").replace("@val", "the robot").replace("\xa0", " ")
+        text = str(info.get("content") or "").replace("@val", word).replace("\xa0", " ")
         text = re.sub(r"\s*\(\d+\)\s*$", "", text).strip()
         steps = [x.strip().rstrip(".") + "." for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
-        title = str(info.get("title") or f"Error {code}").replace("@val", "The robot").replace("\xa0", " ")
-        return {"title": title, "steps": steps or GENERIC_TIPS, "code": code}
+        title = str(info.get("title") or f"Error {code}").replace("@val", first).replace("\xa0", " ")
+        if steps:
+            return {"title": title, "steps": steps, "code": code, "kind": "vendor"}
+        return {"title": title, "steps": GENERIC_TIPS, "code": code, "kind": "generic", "tips": list(range(len(GENERIC_TIPS)))}
     if code:
-        return {"title": f"Error {code}", "steps": GENERIC_TIPS, "code": code}
+        return {"title": f"Error {code}", "steps": GENERIC_TIPS, "code": code, "kind": "generic", "tips": list(range(len(GENERIC_TIPS)))}
     if phase == "stuck":
-        return {"title": "The robot is stuck", "steps": GENERIC_TIPS[1:3], "code": None}
+        return {"title": "The robot is stuck", "steps": GENERIC_TIPS[1:3], "code": None, "kind": "stuck", "tips": [1, 2]}
     return None
 
 
@@ -272,7 +282,8 @@ class Dustboard:
                 raise
             except Exception as exc:
                 log.exception("connection problem")
-                self.event("warn", f"Cloud connection lost ({type(exc).__name__}); retrying in {backoff}s", notify=False)
+                self.event("warn", f"Cloud connection lost ({type(exc).__name__}); retrying in {backoff}s", notify=False,
+                           key="cloud_lost", args={"error": type(exc).__name__, "seconds": backoff})
             self.connected = False
             await self._disconnect_robot()
             self.broadcast()
@@ -301,7 +312,7 @@ class Dustboard:
             raise RuntimeError("could not read robot state after connecting")
         self.connected = True
         await self._load_maps()
-        self.event("info", "Connected to your robot via iRobot cloud", notify=False)
+        self.event("info", "Connected to your robot via iRobot cloud", notify=False, key="cloud_connected")
         self.broadcast()
         if not self.settings:       # the first settings read can race the MQTT connection; try again soon
             self.spawn(self._retry_settings())
@@ -358,9 +369,9 @@ class Dustboard:
         online = bool(rep.get("connected"))
         if self.robot_online is not None and online != self.robot_online:
             if online:
-                self.event("good", "The robot is back online", kind="online")
+                self.event("good", "The robot is back online", kind="online", key="robot_online")
             else:
-                self.event("warn", "The robot went offline (no Wi-Fi/cloud connection)", kind="offline")
+                self.event("warn", "The robot went offline (no Wi-Fi/cloud connection)", kind="offline", key="robot_offline")
         self.robot_online = online
 
     async def _load_maps(self) -> None:
@@ -436,9 +447,9 @@ class Dustboard:
                     text = json.dumps(resp.payload)[:400] if not isinstance(resp.payload, str) else resp.payload[:400]
                     log.info("%s on %s: %s", label, resp.topic, text)
                     if label == "rejected":
-                        self.event("bad", f"Robot rejected a command: {text}")
+                        self.event("bad", f"Robot rejected a command: {text}", key="command_rejected", args={"text": text})
                     elif label == "evac":
-                        self.event("info", f"Bin emptying report: {text}", notify=False)
+                        self.event("info", f"Bin emptying report: {text}", notify=False, key="evac_report", args={"text": text})
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -501,44 +512,48 @@ class Dustboard:
                 self.emit("mission_end", {"phase": phase, "mission": dict(mission)})
             if phase == "run" and prev in ("charge", "evac", None):
                 self._run_started = time.time()
-                self.event("info", "Cleaning started" + (" (non-stop clean)" if self.upstairs else ""), kind="started")
+                self.event("info", "Cleaning started" + (" (non-stop clean)" if self.upstairs else ""), kind="started",
+                           key="cleaning_started_nonstop" if self.upstairs else "cleaning_started")
             elif phase == "hmPostMsn" or (prev == "run" and phase == "charge"):
                 sqft = mission.get("sqft")
                 mins = round((time.time() - self._run_started) / 60) if self._run_started else None
-                bits = [f"{round(sqft * 0.0929, 1)} m²"] if sqft else []
-                if mins:
-                    bits.append(f"{mins} min")
+                area = round(sqft * 0.0929, 1) if sqft else None
+                bits = ([f"{area} m²"] if area else []) + ([f"{mins} min"] if mins else [])
                 self._run_started = None
-                self.event("good", "Cleaning finished" + (f": {', '.join(bits)}" if bits else ""), kind="done")
+                suffix = ("area_" if area else "") + ("min" if mins else "")
+                self.event("good", "Cleaning finished" + (f": {', '.join(bits)}" if bits else ""), kind="done",
+                           key="cleaning_finished_" + suffix if suffix else "cleaning_finished",
+                           args={k: v for k, v in (("area", area), ("min", mins)) if v} or None)
             elif phase == "stuck":
                 where = self.room_at(self.position)
-                self.event("bad", "The robot is stuck" + (f" in {where}" if where else "") + " and needs help", kind="stuck")
+                self.event("bad", "The robot is stuck" + (f" in {where}" if where else "") + " and needs help", kind="stuck",
+                           key="robot_stuck_in" if where else "robot_stuck", args={"where": where} if where else None)
             elif phase == "evac":
-                self.event("info", "Emptying the bin", notify=False)
+                self.event("info", "Emptying the bin", notify=False, key="bin_emptying")
             elif prev == "evac":
-                self.event("good", "Bin emptied", notify=False)
+                self.event("good", "Bin emptied", notify=False, key="bin_emptied")
             if phase in ("chargingerror", "chgerr"):
-                self.event("bad", "Charging error - check the dock contacts", kind="error")
+                self.event("bad", "Charging error - check the dock contacts", kind="error", key="charging_error")
 
             if phase in ON_DOCK_PHASES and self.upstairs:
                 # Being on a dock contradicts "upstairs, no dock": stand down.
                 self.upstairs = False
-                self.event("info", "The robot is on a dock - non-stop clean switched off", notify=False)
+                self.event("info", "The robot is on a dock - non-stop clean switched off", notify=False, key="nonstop_off_on_dock")
             elif self.upstairs and prev == "run" and phase == "hmMidMsn":
                 self.spawn(self._upstairs_guard())
 
         if self._seen_first_state and error != self._prev_error and error:
             info = vendor_error(error, "en") or {}
             title = (info.get("title") or "Error").replace("@val", "The robot").replace("\xa0", " ")
-            self.event("bad", f"{title} (error {error})", kind="error")
+            self.event("bad", f"{title} (error {error})", kind="error", key="robot_error", args={"title": title, "error": error})
 
         if bin_present is False and self._prev_bin_present is True:
-            self.event("bad", "Bin is missing - put it back", kind="bin")
+            self.event("bad", "Bin is missing - put it back", kind="bin", key="bin_missing")
 
         if isinstance(bat, (int, float)):
             if bat <= 15 and not self._low_batt_warned and phase not in ON_DOCK_PHASES:
                 self._low_batt_warned = True
-                self.event("warn", f"Battery low ({bat}%)", kind="battery")
+                self.event("warn", f"Battery low ({bat}%)", kind="battery", key="battery_low", args={"pct": bat})
             elif bat > 30:
                 self._low_batt_warned = False
 
@@ -554,7 +569,7 @@ class Dustboard:
     def _expire_upstairs(self) -> None:
         if self.upstairs and time.time() - self.upstairs_since > UPSTAIRS_EXPIRY_S:
             self.upstairs = False
-            self.event("info", "Non-stop clean expired after 4 hours", notify=False)
+            self.event("info", "Non-stop clean expired after 4 hours", notify=False, key="nonstop_expired")
             self.broadcast()
 
     async def _upstairs_guard(self) -> None:
@@ -564,10 +579,12 @@ class Dustboard:
         bat = self.state.get("batPct") or 0
         floor = int(self.cfg.get("non_stop_min_battery") or UPSTAIRS_MIN_BATTERY)
         if bat < floor:
-            self.event("warn", f"Non-stop clean: going home with {bat}% battery - not interfering (it needs charge)")
+            self.event("warn", f"Non-stop clean: going home with {bat}% battery - not interfering (it needs charge)",
+                       key="nonstop_low_battery", args={"pct": bat})
             return
         if self.upstairs_interventions >= UPSTAIRS_MAX_INTERVENTIONS:
-            self.event("bad", "Non-stop clean: the robot keeps trying to go home - stopped interfering, please check it")
+            self.event("bad", "Non-stop clean: the robot keeps trying to go home - stopped interfering, please check it",
+                       key="nonstop_gave_up")
             return
         self.upstairs_interventions += 1
         await asyncio.sleep(1.5)
@@ -577,17 +594,19 @@ class Dustboard:
         try:
             ok = await self.robot.send_simple_command("resume")
         except Exception as exc:
-            self.event("bad", f"Non-stop clean could not send resume: {exc}")
+            self.event("bad", f"Non-stop clean could not send resume: {exc}", key="nonstop_resume_failed", args={"error": str(exc)})
             return
         if ok:
-            self.event("warn", f"Non-stop clean: the robot tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)")
+            self.event("warn", f"Non-stop clean: the robot tried to go home - sent it back to cleaning ({self.upstairs_interventions}x)",
+                       key="nonstop_resumed", args={"count": self.upstairs_interventions})
         else:
-            self.event("bad", "Non-stop clean: resume was not acknowledged by the cloud")
+            self.event("bad", "Non-stop clean: resume was not acknowledged by the cloud", key="nonstop_resume_unacked")
         self.broadcast()
         # Did it take? Look again shortly after.
         await asyncio.sleep(20)
         if self.upstairs and self._phase() == "hmMidMsn":
-            self.event("warn", "Non-stop clean: the robot is still heading home - resume may not have worked", notify=False)
+            self.event("warn", "Non-stop clean: the robot is still heading home - resume may not have worked", notify=False,
+                       key="nonstop_still_home")
 
     def _gate_allows(self, ev: dict[str, Any]) -> bool:
         """A broken notification setting must never stop the robot loop: on any error the notification goes out."""
@@ -611,9 +630,14 @@ class Dustboard:
             except Exception:
                 log.exception("feature subscriber failed on %s", kind)
 
-    def event(self, level: str, text: str, notify: bool = True, kind: str = "info") -> None:
-        """kind groups events for the notification settings: done, stuck, error, bin, battery, offline, online, info, test."""
+    def event(self, level: str, text: str, notify: bool = True, kind: str = "info",
+              key: str | None = None, args: dict[str, Any] | None = None) -> None:
+        """kind groups events for the notification settings: done, stuck, error, bin, battery, offline, online, info, test.
+        text is the English message (notifications, logs, MQTT); key + args let the browser show it as t("ev."+key, args)."""
         ev = {"t": time.time(), "level": level, "text": text, "notify": notify, "kind": kind}
+        if key:
+            ev["key"] = key
+            ev["args"] = args or {}
         self.events.appendleft(ev)
         log.info("[%s] %s", level, text)
         if notify and self._gate_allows(ev):
@@ -689,8 +713,9 @@ class Dustboard:
             ok = await self.robot.send_simple_command(COMMANDS[name], initiator=initiator)
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Command failed: {exc}")
-        self.event("info", f"Sent '{name}'" + ("" if initiator == "localApp" else f" as {initiator}")
-                   + ("" if ok else " (not acknowledged)"), notify=False)
+        by = initiator != "localApp"
+        self.event("info", f"Sent '{name}'" + (f" as {initiator}" if by else "") + ("" if ok else " (not acknowledged)"), notify=False,
+                   key="command_sent" + ("_by" if by else "") + ("" if ok else "_unacked"), args={"name": name, "initiator": initiator})
         return ok
 
     # ---------- map geometry and live position ----------
@@ -791,7 +816,7 @@ class Dustboard:
                 self.settings = rep
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Could not change {key}: {exc}")
-        self.event("info", f"{key} set to {value}", notify=False)
+        self.event("info", f"{key} set to {value}", notify=False, key="setting_changed", args={"key": key, "value": value})
         self.broadcast()
         return self.settings.get(key) == value
 
@@ -858,7 +883,7 @@ class Dustboard:
             await rest.update_schedules(hh_id, hs["household_schedule_id"], [RawJson(x) for x in hs["schedules"]])
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Schedule not saved: {exc}")
-        self.event("info", f"Schedule '{o.get('name')}' updated", notify=False)
+        self.event("info", f"Schedule '{o.get('name')}' updated", notify=False, key="schedule_updated", args={"name": o.get("name")})
         return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
 
     async def _start_regions(self, map_id: str, regions: list[dict[str, str]]) -> bool:
@@ -911,7 +936,8 @@ class Dustboard:
         if ok and m.get("hasDock") is False and not self.upstairs:
             self.set_upstairs(True)  # no base on this floor: keep cleaning instead of heading home to empty
         names = ", ".join(by_id[i]["name"] for i in chosen)
-        self.event("info", f"Cleaning {names} on {m['name']}" + ("" if ok else " (not acknowledged)"), notify=False)
+        self.event("info", f"Cleaning {names} on {m['name']}" + ("" if ok else " (not acknowledged)"), notify=False,
+                   key="cleaning_rooms" if ok else "cleaning_rooms_unacked", args={"rooms": names, "map": m["name"]})
         return ok
 
     def _backup_schedules(self, raw: Any) -> None:
@@ -966,7 +992,7 @@ class Dustboard:
             await rest.create_schedules(hh_id, [RawJson(options)])
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Routine not saved: {exc}")
-        self.event("info", f"Routine '{name}' added", notify=False)
+        self.event("info", f"Routine '{name}' added", notify=False, key="routine_added", args={"name": name})
         return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
 
     async def delete_schedule(self, schedule_id: str) -> list[dict[str, Any]]:
@@ -986,7 +1012,8 @@ class Dustboard:
             await rest.delete_schedule(hh_id, found[0]["household_schedule_id"])
         except Exception as exc:
             raise web.HTTPServiceUnavailable(text=f"Routine not deleted: {exc}")
-        self.event("info", f"Routine '{(found[1].get('options') or {}).get('name')}' deleted", notify=False)
+        gone = (found[1].get("options") or {}).get("name")
+        self.event("info", f"Routine '{gone}' deleted", notify=False, key="routine_deleted", args={"name": gone})
         return self._summarize_schedules(await rest.get_schedules_raw(hh_id))
 
     def normalize_missions(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1101,11 +1128,12 @@ class Dustboard:
         room = await self._resolve_empty_bin_room()
         ok = await self._start_regions(room["map_id"], [{"region_id": str(room["room_id"]), "type": room.get("type", "rid")}])
         self.event("info", f"Empty bin: quick clean of {room['name']}, the base empties when the robot returns"
-                   + ("" if ok else " (not acknowledged)"), notify=False)
+                   + ("" if ok else " (not acknowledged)"), notify=False,
+                   key="empty_bin_started" if ok else "empty_bin_started_unacked", args={"room": room["name"]})
         return ok
 
     def set_upstairs(self, on: bool) -> None:
         self.upstairs = on
         self.upstairs_since = time.time()
         self.upstairs_interventions = 0
-        self.event("info", f"Non-stop clean {'ON' if on else 'OFF'}", notify=False)
+        self.event("info", f"Non-stop clean {'ON' if on else 'OFF'}", notify=False, key="nonstop_on" if on else "nonstop_off")

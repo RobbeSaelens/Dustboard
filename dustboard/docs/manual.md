@@ -23,6 +23,19 @@ After a pipx, pip or project-folder install, run `dustboard service install` onc
 - On Linux, run `sudo loginctl enable-linger $USER` once to start at boot without logging in.
 - Stop any copy you started by hand first: only one Dustboard may be signed in to your iRobot account.
 
+### Menu-bar helper (Mac)
+An optional status-bar icon for macOS. Install it with `pip install "dustboard[menubar]"`. With pipx, add it to the existing install: `pipx inject dustboard rumps` (or `pipx install --force "dustboard[menubar]"`). Keep Dustboard running as usual, then run `dustboard menubar`.
+- The icon shows what the robot does and its battery, for example "▶ 87%" while cleaning or "⚡ 100%" on the dock. "⦸" means no cloud connection, "🔒" that you are not signed in and "—" that the helper cannot use Dustboard; the first menu line says why (not running, not set up yet, wrong address, a proxy error).
+- The menu has **Clean** (it asks you to confirm), **Pause** (it turns into **Resume** while paused), **Dock**, **Find**, **Open Dustboard** and **Quit**. Items that do not apply to the current state are greyed out. If a command fails or the robot does not confirm it, a notification says so.
+- It asks for your access code when it starts without a saved session, and again whenever Dustboard stops accepting the session (a new access code, or 30 days). Cancel the prompt and use **Sign in…** in the menu later. The code is sent only to the Dustboard address, never to a proxy.
+- The session cookie is kept in the macOS keychain (service `dustboard-menubar`), and only there: the helper always uses the macOS keychain, whatever other keyring settings you have, and if the keychain refuses it keeps the session in memory only. It is never written to a file.
+- **Sign out** in the menu forgets the saved session on this Mac. It does not cancel the session on the server (a session is a signed cookie valid for 30 days): if you think it leaked, change the access code (`dustboard reset-code`), which signs every device out.
+- `dustboard menubar --logout` removes the saved session for the address it would use (add `--url` for another one) and says whether that worked. A helper that is already running keeps its session until you restart it; use **Sign out** in its menu instead.
+- It talks to the Dustboard that is already running (found from your settings, normally `http://127.0.0.1:8799`; use `--url` or `DUSTBOARD_URL` for another address). Plain `http://` is accepted only for this computer. For a Dustboard on another machine use its `https://` address (for example Tailscale serve); `--allow-http` overrides that, at your own risk, since anyone on the network can then read the access code. Addresses with a user name, password or another scheme are refused.
+- It does not connect to iRobot by itself, so it never competes with Dustboard for your account's one cloud connection.
+- To start it at login run `dustboard menubar --install-login-item` (a launchd agent, restarted only if it crashes); `--remove-login-item` undoes it. Do not add `dustboard` to System Settings, Login Items: that cannot pass `menubar` and would start a second Dustboard server.
+- Dustboard works the same without the helper: nothing of it is loaded unless you run `dustboard menubar`.
+
 ### First run and the setup wizard
 When there are no saved settings, Dustboard starts in setup mode and prints a **setup code** in the terminal (or the container log). Open the address it shows, then:
 1. Enter the setup code. It proves you are the person who installed Dustboard; nobody else on your network can claim a fresh install.
@@ -139,6 +152,7 @@ Settings is its own page with five groups.
 - **Connection:** who you are signed in as and which robot. **Update iRobot password** signs in again, for example after you changed the password in the iRobot app.
 - **Access:** change the access code, sign out this device, and allow other devices on your network to open Dustboard (takes effect after a restart).
 - **Maps:** rename a map. This also renames it at iRobot. Empty bin and presets follow the new name.
+- **Language:** English or Nederlands. *Automatic* (the default) follows your browser's language list and falls back to English. The change applies at once, without reloading, and is remembered in this browser only, so each device keeps its own choice; the sign-in and setup pages have the same switch. Translated: the whole interface, log entries, the robot's status text, the red error card (iRobot's own error texts come in your language when iRobot has them) and browser notifications. Not translated: this manual and the changelog, a few rare error messages (shown as the server wrote them), and everything the server sends outside the browser: desktop, ntfy, Telegram, Discord, web push and MQTT messages, including the test notification, stay English. If you leave the name empty when you add a routine, the automatic name (for example "Weekdagen 09:00") is made in the chosen language and saved at iRobot, so the iRobot app shows it that way too. More languages are added by dropping one file into `dustboard/static/i18n/` (see `docs/DEVELOPING.md`).
 
 ### Notifications
 - **Notifications:** desktop notifications from the computer running Dustboard (macOS or Linux, when available), the browser notification permission, and phone notifications through ntfy (a topic name; leave empty to skip).
@@ -186,7 +200,9 @@ Never expose Dustboard to the open internet. Use Tailscale (free): install it on
 ### What is stored and where
 - **Settings file:** `~/.config/dustboard/config.json` (or `DUSTBOARD_HOME`, `/data` in Docker), readable only by you. It holds your email, country, robot id, a hash of the access code and feature settings. It never holds your iRobot password.
 - **iRobot password:** the macOS keychain, or a private file next to the settings when there is no keychain.
+- **Menu-bar helper:** only its sign-in session, in the macOS keychain (service `dustboard-menubar`); never in a file, and never sent through a proxy.
 - **Other files:** schedule backups and recorded cleaning paths, in the same folder.
+- **In your browser:** the language choice and the map rotation. They are not stored on the server; the language is only passed along when the page asks for the manual, the changelog or iRobot's error text.
 
 ### What leaves your computer
 Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Apart from the update check (a version number request to GitHub, which you can turn off), nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.

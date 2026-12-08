@@ -541,7 +541,7 @@ svg { display: block; }
   .activity .hist { grid-column: 1; grid-row: 2; }
   .activity .log, .activity .hist, .activity .pane { overflow-y: auto; min-height: 80px; margin-right: 0; padding-right: 12px; max-width: none; }
   .activity > .qs { grid-column: 2; grid-row: 1 / span 2; align-self: start; max-height: 100%; overflow-y: auto; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 20px; margin: 0; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--r-panel); background: var(--color-sunk); }
-  .activity > .qs::before { content: "Quick settings"; color: var(--color-muted); font-size: 13px; }
+  .activity > .qs::before { content: attr(data-qs-label); color: var(--color-muted); font-size: 13px; }
 }
 @media (min-width: 1024px) and (min-height: 860px) { .rig { transform: scale(1.1); } }
 @media (min-width: 1024px) and (min-height: 1000px) { .rig { transform: scale(1.25); } }
@@ -664,6 +664,14 @@ svg { display: block; }
   .panel.today { order: 6; }
   .panel.activity { order: 7; }
 }
+/* One chevron for every dropdown, drawn the same inside the field instead of the browser's own arrow. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238b8b92' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px 12px !important;
+}
+select:not([multiple]):not([size]):disabled { opacity: 0.6; }
 </style>
 </head>
 <body>
@@ -681,35 +689,35 @@ svg { display: block; }
       </svg>
       <h1 id="name">Dustboard</h1>
     </div>
-      <button type="button" class="ver" id="ver" title="What is new in this version" aria-label="Version, open the changelog" hidden></button>
+      <button type="button" class="ver" id="ver" title="What is new in this version" data-i18n-title="app.ver_title" aria-label="Version, open the changelog" data-i18n-aria-label="app.ver_aria" hidden></button>
     </div>
     <div class="appbar-right">
-      <button type="button" class="icon-action" id="manualBtn" data-nav="manual" title="Manual" aria-label="Open the manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M8.5 7.5h7M8.5 11h7"/></svg></button>
-      <a class="maker" href="https://robbesaelens.github.io/" target="_blank" rel="noopener" title="Made by Robbe Saelens" aria-label="Made by Robbe Saelens: portfolio"><svg class="rs-mark" viewBox="0 16 64 32" width="36" height="18" aria-hidden="true" focusable="false"><path class="rs-i" d="M1.02 46.63L1.02 18.23L8.12 18.23L8.12 21.43L9.15 21.43C9.57 20.29 10.27 19.45 11.24 18.91C12.21 18.38 13.35 18.11 14.65 18.11L18.08 18.11L18.08 24.53L14.53 24.53C12.7 24.53 11.19 25.01 10.01 25.99C8.82 26.96 8.23 28.46 8.23 30.48L8.23 46.63L1.02 46.63ZM33.89 47.43C30.19 47.43 27.15 46.63 24.78 45.03C22.42 43.43 20.99 41.13 20.49 38.16L27.13 36.44C27.4 37.77 27.85 38.82 28.48 39.59C29.11 40.35 29.89 40.9 30.83 41.22C31.76 41.55 32.78 41.71 33.89 41.71C35.57 41.71 36.81 41.41 37.61 40.82C38.41 40.23 38.82 39.49 38.82 38.61C38.82 37.74 38.43 37.06 37.67 36.58C36.91 36.1 35.68 35.71 34 35.41L32.4 35.12C30.42 34.74 28.6 34.21 26.96 33.55C25.32 32.88 24 31.95 23.01 30.77C22.02 29.58 21.52 28.06 21.52 26.19C21.52 23.36 22.55 21.19 24.61 19.69C26.67 18.18 29.38 17.42 32.74 17.42C35.91 17.42 38.55 18.13 40.65 19.54C42.75 20.96 44.12 22.81 44.77 25.1L38.07 27.16C37.77 25.71 37.14 24.68 36.21 24.07C35.27 23.46 34.12 23.15 32.74 23.15C31.37 23.15 30.32 23.39 29.59 23.87C28.87 24.34 28.51 25 28.51 25.84C28.51 26.76 28.89 27.44 29.65 27.88C30.42 28.32 31.45 28.65 32.74 28.88L34.35 29.17C36.49 29.55 38.42 30.05 40.16 30.68C41.9 31.31 43.27 32.21 44.28 33.37C45.3 34.54 45.8 36.11 45.8 38.1C45.8 41.08 44.72 43.38 42.57 45C40.41 46.62 37.52 47.43 33.89 47.43Z"/><rect class="rs-d" x="49.87" y="33.46" width="13.17" height="13.17" rx="2.15"/></svg></a>
+      <button type="button" class="icon-action" id="manualBtn" data-nav="manual" title="Manual" data-i18n-title="nav.manual" aria-label="Open the manual" data-i18n-aria-label="app.open_manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M8.5 7.5h7M8.5 11h7"/></svg></button>
+      <a class="maker" href="https://robbesaelens.github.io/" target="_blank" rel="noopener" title="Made by Robbe Saelens" data-i18n-title="app.made_by" aria-label="Made by Robbe Saelens: portfolio" data-i18n-aria-label="app.made_by_aria"><svg class="rs-mark" viewBox="0 16 64 32" width="36" height="18" aria-hidden="true" focusable="false"><path class="rs-i" d="M1.02 46.63L1.02 18.23L8.12 18.23L8.12 21.43L9.15 21.43C9.57 20.29 10.27 19.45 11.24 18.91C12.21 18.38 13.35 18.11 14.65 18.11L18.08 18.11L18.08 24.53L14.53 24.53C12.7 24.53 11.19 25.01 10.01 25.99C8.82 26.96 8.23 28.46 8.23 30.48L8.23 46.63L1.02 46.63ZM33.89 47.43C30.19 47.43 27.15 46.63 24.78 45.03C22.42 43.43 20.99 41.13 20.49 38.16L27.13 36.44C27.4 37.77 27.85 38.82 28.48 39.59C29.11 40.35 29.89 40.9 30.83 41.22C31.76 41.55 32.78 41.71 33.89 41.71C35.57 41.71 36.81 41.41 37.61 40.82C38.41 40.23 38.82 39.49 38.82 38.61C38.82 37.74 38.43 37.06 37.67 36.58C36.91 36.1 35.68 35.71 34 35.41L32.4 35.12C30.42 34.74 28.6 34.21 26.96 33.55C25.32 32.88 24 31.95 23.01 30.77C22.02 29.58 21.52 28.06 21.52 26.19C21.52 23.36 22.55 21.19 24.61 19.69C26.67 18.18 29.38 17.42 32.74 17.42C35.91 17.42 38.55 18.13 40.65 19.54C42.75 20.96 44.12 22.81 44.77 25.1L38.07 27.16C37.77 25.71 37.14 24.68 36.21 24.07C35.27 23.46 34.12 23.15 32.74 23.15C31.37 23.15 30.32 23.39 29.59 23.87C28.87 24.34 28.51 25 28.51 25.84C28.51 26.76 28.89 27.44 29.65 27.88C30.42 28.32 31.45 28.65 32.74 28.88L34.35 29.17C36.49 29.55 38.42 30.05 40.16 30.68C41.9 31.31 43.27 32.21 44.28 33.37C45.3 34.54 45.8 36.11 45.8 38.1C45.8 41.08 44.72 43.38 42.57 45C40.41 46.62 37.52 47.43 33.89 47.43Z"/><rect class="rs-d" x="49.87" y="33.46" width="13.17" height="13.17" rx="2.15"/></svg></a>
     </div>
   </header>
   <aside class="sidebar">
-    <nav class="sidenav" id="sideNav" aria-label="Sections"></nav>
+    <nav class="sidenav" id="sideNav" aria-label="Sections" data-i18n-aria-label="app.sections"></nav>
     <div class="top-right">
-      <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
-      <button class="linkbtn" id="notifBtn" type="button">Enable notifications</button>
-      <button class="linkbtn" id="settingsBtn" type="button" data-nav="settings">Settings</button>
+      <div class="conn" role="status"><i id="dot"></i><span id="conn" data-i18n="app.connecting">Connecting</span></div>
+      <button class="linkbtn" id="notifBtn" type="button" data-i18n="app.notif_enable">Enable notifications</button>
+      <button class="linkbtn" id="settingsBtn" type="button" data-nav="settings" data-i18n="nav.settings">Settings</button>
     </div>
   </aside>
 
   <div class="layout" id="layout" data-page="home">
     <div class="main-col">
-      <section class="stage enter" id="stage" data-mode="away" aria-label="Robot status">
+      <section class="stage enter" id="stage" data-mode="away" aria-label="Robot status" data-i18n-aria-label="app.robot_status">
         <canvas id="dust" aria-hidden="true"></canvas>
-        <svg class="mapview" id="mapSvg" hidden aria-label="Floor map"></svg>
+        <svg class="mapview" id="mapSvg" hidden aria-label="Floor map" data-i18n-aria-label="app.floor_map"></svg>
         <div class="readout">
           <div style="min-width:0">
-            <p class="phase" id="phase">Connecting</p>
+            <p class="phase" id="phase" data-i18n="app.connecting">Connecting</p>
             <p class="phase-sub" id="sub"></p>
           </div>
           <div class="batt">
             <div class="batt-fig num" id="batt"><small>…</small></div>
-            <div class="batt-label">Battery</div>
+            <div class="batt-label" data-i18n="app.battery">Battery</div>
           </div>
         </div>
 
@@ -754,11 +762,11 @@ svg { display: block; }
 
         <div class="stage-foot">
           <div class="foot-bar">
-            <div class="seg" id="viewSeg" role="tablist" aria-label="Stage view">
-              <button type="button" role="tab" aria-selected="true" data-view="robot">Robot</button>
-              <button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
+            <div class="seg" id="viewSeg" role="tablist" aria-label="Stage view" data-i18n-aria-label="app.stage_view">
+              <button type="button" role="tab" aria-selected="true" data-view="robot" data-i18n="app.view_robot">Robot</button>
+              <button type="button" role="tab" aria-selected="false" data-view="map" data-i18n="app.view_map">Map</button>
             </div>
-            <button type="button" class="linkbtn" id="mapRotate" title="Turn the floor plan a quarter turn (only changes this view)">Rotate</button>
+            <button type="button" class="linkbtn" id="mapRotate" title="Turn the floor plan a quarter turn (only changes this view)" data-i18n-title="app.rotate_title" data-i18n="app.rotate">Rotate</button>
           </div>
           <dl class="facts" id="facts"></dl>
           <div class="chip alarm" id="alert" hidden>
@@ -767,87 +775,87 @@ svg { display: block; }
           </div>
           <div class="chip up" id="upChip" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>
-            <span>Non-stop clean on</span>
+            <span data-i18n="app.nonstop_on">Non-stop clean on</span>
           </div>
         </div>
       </section>
 
-      <section class="controls enter enter-2" aria-label="Controls">
+      <section class="controls enter enter-2" aria-label="Controls" data-i18n-aria-label="app.controls">
         <button class="btn primary" data-cmd="start" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span id="startLbl">Clean</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span id="startLbl" data-i18n="app.clean">Clean</span>
         </button>
         <button class="btn" data-cmd="pause" id="pauseBtn" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span data-i18n="app.pause">Pause</span>
         </button>
         <button class="btn" data-cmd="dock" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dock
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.dock">Dock</span>
         </button>
-        <button class="btn" id="evacBtn" type="button" title="Quick clean of one small room; the base empties on its own schedule" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Empty bin
+        <button class="btn" id="evacBtn" type="button" title="Quick clean of one small room; the base empties on its own schedule" data-i18n-title="app.evac_title" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span data-i18n="app.empty_bin">Empty bin</span>
         </button>
         <button class="btn" data-cmd="find" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg>Find
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg><span data-i18n="app.find">Find</span>
         </button>
         <button class="btn danger" data-cmd="stop" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>Stop
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/></svg><span data-i18n="app.stop">Stop</span>
         </button>
       </section>
 
       <section class="panel activity enter enter-3">
         <div class="panel-head">
-          <div class="seg wide" id="logTabs" role="tablist" aria-label="Activity">
-            <button type="button" role="tab" aria-selected="true" data-tab="log">Log</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="hist">History</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="sched">Schedule</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="opts">Options</button>
+          <div class="seg wide" id="logTabs" role="tablist" aria-label="Activity" data-i18n-aria-label="app.activity">
+            <button type="button" role="tab" aria-selected="true" data-tab="log" data-i18n="nav.log">Log</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="hist" data-i18n="nav.hist">History</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="sched" data-i18n="nav.sched">Schedule</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="opts" data-i18n="nav.opts">Options</button>
           </div>
         </div>
-        <ul class="log" id="log"><li><span class="empty">Waiting for the robot</span></li></ul>
+        <ul class="log" id="log"><li><span class="empty" data-i18n="app.waiting">Waiting for the robot</span></li></ul>
         <p class="hist-sum" id="histSum" hidden></p>
-        <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
-        <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
+        <ul class="hist" id="hist" hidden><li><span class="empty" data-i18n="common.loading">Loading</span></li></ul>
+        <div class="pane" id="sched" hidden><p class="hint" data-i18n="common.loading">Loading</p></div>
         <div class="pane" id="opts" hidden>
           <section class="opt-card">
             <div class="opt-head">
-              <div><b>Suction</b><p class="hint">Used for cleans you start here. Your routines keep their own settings.</p></div>
+              <div><b data-i18n="opts.suction">Suction</b><p class="hint" data-i18n="opts.suction_hint">Used for cleans you start here. Your routines keep their own settings.</p></div>
               <span class="opt-now" id="suctionNow"></span>
             </div>
-            <div class="power" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
+            <div class="power" id="suctionSeg" role="radiogroup" aria-label="Suction" data-i18n-aria-label="opts.suction"></div>
           </section>
           <section class="opt-card opt-row">
-            <div><b>Carpet boost</b><p class="hint">Extra suction when the robot detects carpet.</p></div>
-            <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" disabled><span></span></label>
+            <div><b data-i18n="opts.carpet">Carpet boost</b><p class="hint" data-i18n="opts.carpet_hint">Extra suction when the robot detects carpet.</p></div>
+            <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" data-i18n-aria-label="opts.carpet" disabled><span></span></label>
           </section>
-          <p class="hint" id="optsNote" hidden>The robot is not reachable right now, so these cannot be changed.</p>
+          <p class="hint" id="optsNote" hidden data-i18n="opts.unreachable">The robot is not reachable right now, so these cannot be changed.</p>
         </div>
       </section>
     </div>
 
     <aside class="side-col">
       <section class="panel enter enter-2" id="roomsCard">
-        <div class="panel-head"><h2>Rooms</h2><div class="seg" id="mapSeg" role="tablist" aria-label="Map" hidden></div><select class="mapsel" id="mapSel" aria-label="Map" hidden></select></div>
+        <div class="panel-head"><h2 data-i18n="rooms.title">Rooms</h2><div class="seg" id="mapSeg" role="tablist" aria-label="Map" data-i18n-aria-label="rooms.map" hidden></div><select class="mapsel" id="mapSel" aria-label="Map" data-i18n-aria-label="rooms.map" hidden></select></div>
         <div class="room-tools" id="roomTools" hidden>
-          <input id="roomFilter" type="search" placeholder="Filter rooms" aria-label="Filter rooms" autocomplete="off">
-          <button type="button" class="linkbtn" id="roomAll">All</button><button type="button" class="linkbtn" id="roomNone">None</button>
+          <input id="roomFilter" type="search" placeholder="Filter rooms" data-i18n-placeholder="rooms.filter" aria-label="Filter rooms" data-i18n-aria-label="rooms.filter" autocomplete="off">
+          <button type="button" class="linkbtn" id="roomAll" data-i18n="common.all">All</button><button type="button" class="linkbtn" id="roomNone" data-i18n="common.none">None</button>
         </div>
-        <div class="rooms" id="rooms"><span class="none">Loading rooms</span></div>
+        <div class="rooms" id="rooms"><span class="none" data-i18n="rooms.loading">Loading rooms</span></div>
         <button class="btn full" id="roomGo" type="button" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Clean selected</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span data-i18n="rooms.clean_selected">Clean selected</span>
         </button>
       </section>
 
       <section class="panel enter enter-2" id="upCard">
         <div class="up-row">
           <div>
-            <h2 id="upLabel">Non-stop clean</h2>
-            <p class="hint" style="margin-top:4px">For floors without a base. The robot keeps cleaning instead of heading home to empty, until the job is done or it needs to charge</p>
+            <h2 id="upLabel" data-i18n="app.nonstop">Non-stop clean</h2>
+            <p class="hint" style="margin-top:4px" data-i18n="app.nonstop_hint">For floors without a base. The robot keeps cleaning instead of heading home to empty, until the job is done or it needs to charge</p>
           </div>
           <label class="switch"><input type="checkbox" id="upToggle" aria-labelledby="upLabel" disabled><span></span></label>
         </div>
         <div class="up-info" id="upInfo"></div>
         <div class="up-action">
           <button class="btn full" id="upStart" type="button" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Start non-stop clean
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg><span data-i18n="app.nonstop_start">Start non-stop clean</span>
           </button>
         </div>
       </section>
@@ -855,62 +863,67 @@ svg { display: block; }
     </aside>
 
     <section class="panel settings-page sx" id="settingsPage" aria-labelledby="sxTitle">
-      <header class="sx-head"><button class="linkbtn sx-back" id="sxBack" type="button">&larr; Dashboard</button><h2 id="sxTitle">Settings</h2></header>
+      <header class="sx-head"><button class="linkbtn sx-back" id="sxBack" type="button" data-i18n="set.back">&larr; Dashboard</button><h2 id="sxTitle" data-i18n="set.title">Settings</h2></header>
       <div class="sx-layout">
-        <nav class="sx-cats" id="sxCats" aria-label="Settings sections"></nav>
+        <nav class="sx-cats" id="sxCats" aria-label="Settings sections" data-i18n-aria-label="set.sections"></nav>
         <div class="sx-body" id="sxBody">
     <section id="sxConn" data-cat="general">
-      <h3>Connection</h3>
+      <h3 data-i18n="set.connection">Connection</h3>
       <p class="sx-facts" id="sxWho"></p>
-      <div class="sx-row"><button class="sx-btn" id="sxPwToggle" type="button">Update iRobot password</button></div>
+      <div class="sx-row"><button class="sx-btn" id="sxPwToggle" type="button" data-i18n="set.update_pw">Update iRobot password</button></div>
       <form class="sx-field" id="sxPwForm" hidden>
-        <label for="sxPw">New iRobot password</label>
+        <label for="sxPw" data-i18n="set.new_pw">New iRobot password</label>
         <input id="sxPw" type="password" autocomplete="current-password" required>
-        <div class="sx-row"><button class="sx-btn" type="submit">Sign in again</button></div>
+        <div class="sx-row"><button class="sx-btn" type="submit" data-i18n="set.sign_in_again">Sign in again</button></div>
       </form>
       <p class="sx-msg" id="sxConnMsg" role="alert"></p>
     </section>
     <section data-cat="general">
-      <h3>Access</h3>
+      <h3 data-i18n="set.access">Access</h3>
       <form id="sxAccessForm">
-        <div class="sx-field"><label for="sxCur">Current access code</label><input id="sxCur" type="password" autocomplete="current-password" required></div>
-        <div class="sx-field"><label for="sxNew">New access code (8 or more characters)</label><input id="sxNew" type="password" autocomplete="new-password" minlength="8" required></div>
-        <div class="sx-row"><button class="sx-btn" type="submit">Change code</button><button class="sx-btn" id="sxSignOut" type="button">Sign out of this device</button></div>
+        <div class="sx-field"><label for="sxCur" data-i18n="set.current_code">Current access code</label><input id="sxCur" type="password" autocomplete="current-password" required></div>
+        <div class="sx-field"><label for="sxNew" data-i18n="set.new_code">New access code (8 or more characters)</label><input id="sxNew" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="sx-row"><button class="sx-btn" type="submit" data-i18n="set.change_code">Change code</button><button class="sx-btn" id="sxSignOut" type="button" data-i18n="set.sign_out">Sign out of this device</button></div>
       </form>
-      <p>Changing the code signs out every other device.</p>
-      <label class="sx-check"><input type="checkbox" id="sxLan"><span>Let other devices on my network open Dustboard (phones, tablets). Takes effect after you restart Dustboard.</span></label>
+      <p data-i18n="set.change_note">Changing the code signs out every other device.</p>
+      <label class="sx-check"><input type="checkbox" id="sxLan"><span data-i18n="set.lan">Let other devices on my network open Dustboard (phones, tablets). Takes effect after you restart Dustboard.</span></label>
       <p class="sx-msg" id="sxAccessMsg" role="alert"></p>
     </section>
+    <section data-cat="general">
+      <h3 data-i18n="set.language">Language</h3>
+      <div class="sx-field"><select id="sxLang" data-i18n-picker aria-label="Language" data-i18n-aria-label="set.language"></select></div>
+      <p data-i18n="set.language_hint">The language is stored in this browser only. Other devices keep their own choice.</p>
+    </section>
     <section data-cat="notify">
-      <h3>Notifications</h3>
+      <h3 data-i18n="set.notifications">Notifications</h3>
       <p id="sxBrowserNote"></p>
-      <label class="sx-check"><input type="checkbox" id="sxDesk"><span id="sxDeskLbl">Desktop notifications from this computer</span></label>
-      <div class="sx-field"><label for="sxNtfy">Phone notifications with ntfy (topic name, optional)</label><input id="sxNtfy" type="text" autocomplete="off" spellcheck="false" placeholder="a-long-random-topic-name"></div>
-      <div class="sx-row"><button class="sx-btn" id="sxNotifSave" type="button">Save</button><button class="sx-btn" id="sxNotifTest" type="button">Send a test</button></div>
+      <label class="sx-check"><input type="checkbox" id="sxDesk"><span id="sxDeskLbl" data-i18n="set.desktop_default">Desktop notifications from this computer</span></label>
+      <div class="sx-field"><label for="sxNtfy" data-i18n="set.ntfy_label">Phone notifications with ntfy (topic name, optional)</label><input id="sxNtfy" type="text" autocomplete="off" spellcheck="false" placeholder="a-long-random-topic-name"></div>
+      <div class="sx-row"><button class="sx-btn" id="sxNotifSave" type="button" data-i18n="common.save">Save</button><button class="sx-btn" id="sxNotifTest" type="button" data-i18n="set.send_test">Send a test</button></div>
       <p class="sx-msg" id="sxNotifMsg" role="alert"></p>
     </section>
     <section data-cat="robot">
-      <h3>Robot</h3>
-      <p>Empty bin cleans one small room next to the base so the robot returns and the base can empty. Pick the room closest to the base.</p>
-      <div class="sx-field"><label for="sxMap">Map</label><select id="sxMap"></select></div>
-      <div class="sx-field"><label for="sxRoom">Room</label><select id="sxRoom"></select></div>
-      <div class="sx-row"><button class="sx-btn" id="sxRoomSave" type="button">Save room</button></div>
+      <h3 data-i18n="set.robot">Robot</h3>
+      <p data-i18n="set.robot_hint">Empty bin cleans one small room next to the base so the robot returns and the base can empty. Pick the room closest to the base.</p>
+      <div class="sx-field"><label for="sxMap" data-i18n="set.map">Map</label><select id="sxMap"></select></div>
+      <div class="sx-field"><label for="sxRoom" data-i18n="set.room">Room</label><select id="sxRoom"></select></div>
+      <div class="sx-row"><button class="sx-btn" id="sxRoomSave" type="button" data-i18n="set.save_room">Save room</button></div>
       <p class="sx-msg" id="sxRobotMsg" role="alert"></p>
     </section>
     <section data-cat="about">
-      <h3>About</h3>
+      <h3 data-i18n="set.about">About</h3>
       <p class="sx-facts" id="sxVersion"></p>
-      <p>Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk. The diagnostics below hide your email, robot id and codes, so they are safe to paste in a bug report.</p>
-      <div class="sx-field"><textarea id="sxDiag" readonly aria-label="Diagnostics"></textarea></div>
-      <div class="sx-row"><button class="sx-btn" id="sxCopy" type="button">Copy diagnostics</button><button class="sx-btn" id="sxManual" type="button">Open the manual</button><button class="sx-btn" id="sxChangelog" type="button">What is new</button></div>
+      <p data-i18n="set.unofficial">Unofficial. Not affiliated with or endorsed by iRobot. Use at your own risk. The diagnostics below hide your email, robot id and codes, so they are safe to paste in a bug report.</p>
+      <div class="sx-field"><textarea id="sxDiag" readonly aria-label="Diagnostics" data-i18n-aria-label="set.diagnostics"></textarea></div>
+      <div class="sx-row"><button class="sx-btn" id="sxCopy" type="button" data-i18n="set.copy_diag">Copy diagnostics</button><button class="sx-btn" id="sxManual" type="button" data-i18n="set.open_manual">Open the manual</button><button class="sx-btn" id="sxChangelog" type="button" data-i18n="set.whats_new">What is new</button></div>
     </section>
     <section data-cat="about">
-      <h3>Reset</h3>
-      <p>Signs out of iRobot, deletes the saved password and returns Dustboard to first-run setup.</p>
+      <h3 data-i18n="set.reset">Reset</h3>
+      <p data-i18n="set.reset_hint">Signs out of iRobot, deletes the saved password and returns Dustboard to first-run setup.</p>
       <form class="sx-field" id="sxForgetForm">
-        <label for="sxForgetCode">Access code to confirm</label>
+        <label for="sxForgetCode" data-i18n="set.forget_code">Access code to confirm</label>
         <input id="sxForgetCode" type="password" autocomplete="current-password" required>
-        <div class="sx-row"><button class="sx-btn danger" type="submit">Forget this robot and reset</button></div>
+        <div class="sx-row"><button class="sx-btn danger" type="submit" data-i18n="set.forget">Forget this robot and reset</button></div>
       </form>
       <p class="sx-msg" id="sxForgetMsg" role="alert"></p>
     </section>
@@ -922,6 +935,7 @@ svg { display: block; }
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/i18n.js"></script>
 <script src="/dust.js"></script>
 <script>
 (() => {
@@ -934,24 +948,113 @@ svg { display: block; }
   let toggleBusy = false;
   let lastNotified = Date.now() / 1000;
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const { t, tHtml } = I18n;   // translations (static/i18n.js); keys live in static/i18n/*.json
 
-  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show");
-                         clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400); };
+  const toast = msg => { const el = $("toast"); el.textContent = msg; el.classList.add("show");
+                         clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400); };
+  const failed = e => t("common.failed", { msg: e.message });
 
-  // Errors come back as plain text or as {"error": "..."}; show the message either way.
-  const errText = raw => { try { const j = JSON.parse(raw); if (j && j.error) return j.error; } catch (_) {} return raw; };
+  // Errors come back as plain text or as {"error": "...", "code": "xyz"}; a known code is shown in the chosen language.
+  // Plain-text server errors (web.HTTP*(text=...)) have no code: the fixed ones are matched by their English text, the ones
+  // with a detail by pattern. Anything else (a library's message, a new error) is shown as the server sent it.
+  const PLAIN_ERRORS = {
+    "Not connected to the robot yet": "err.p_not_connected",
+    "enabled must be true or false": "err.p_enabled_bool",
+    "time must be HH:MM": "err.p_time_format",
+    "Unknown map": "err.p_unknown_map",
+    "unknown command": "err.p_unknown_command",
+    "map and rooms are required": "err.p_rooms_required",
+    "iRobot accepted the change but reports something else. Check the iRobot app.": "err.p_robot_disagrees",
+    "days must be a number": "err.p_days_number",
+    "days must be a list of 0 (Sunday) to 6 (Saturday)": "err.p_days_list",
+    "Unsupported setting or value": "err.p_unsupported_setting",
+    "Unknown schedule": "err.p_unknown_schedule",
+    "Unknown routine": "err.p_unknown_routine",
+    "Unknown preset": "err.p_unknown_preset",
+    "Unknown part": "err.p_unknown_part",
+    "This routine shares a group with others. Delete it in the iRobot app.": "err.p_shared_group",
+    "The robot must be on its base to empty the bin": "err.p_bin_on_base",
+    "The robot is busy, stop or dock it first": "err.p_robot_busy",
+    "Start and end must differ": "err.p_start_end_differ",
+    "Robot command channel not ready": "err.p_channel_not_ready",
+    "Pick at least one room": "err.p_pick_room",
+    "Pick at least one room from that map": "err.p_pick_room_map",
+    "Pick a map": "err.p_pick_map",
+    "No household found for this robot": "err.p_no_household",
+    "No geometry for this map": "err.p_no_geometry",
+    "Give the routine a name": "err.p_routine_name",
+    "Could not read robot state": "err.p_read_state",
+    "Confirm that you replaced this part": "err.p_confirm_replaced",
+    "Choose the Empty bin room first: Settings, Robot": "err.p_empty_room_first"
+  };
+  const PLAIN_PATTERNS = [
+    [/^Command failed: (.*)$/s, "err.p_command_failed", ["detail"]],
+    [/^Schedule not saved: (.*)$/s, "err.p_schedule_not_saved", ["detail"]],
+    [/^Routine not saved: (.*)$/s, "err.p_routine_not_saved", ["detail"]],
+    [/^Routine not deleted: (.*)$/s, "err.p_routine_not_deleted", ["detail"]],
+    [/^Parts unavailable: (.*)$/s, "err.p_parts_unavailable", ["detail"]],
+    [/^Not saved: (.*)$/s, "err.p_not_saved", ["detail"]],
+    [/^Map not renamed: (.*)$/s, "err.p_map_not_renamed", ["detail"]],
+    [/^History unavailable: (.*)$/s, "err.p_history_unavailable", ["detail"]],
+    [/^Estimate unavailable: (.*)$/s, "err.p_estimate_unavailable", ["detail"]],
+    [/^Counter not reset: (.*)$/s, "err.p_counter_not_reset", ["detail"]],
+    [/^Could not change \w+: (.*)$/s, "err.p_could_not_change", ["detail"]],
+    [/^Do Not Disturb is not available: (.*)$/s, "err.p_dnd_unavailable", ["detail"]],
+    [/^There are already (\d+) routines\. Delete one first\.$/s, "err.p_routines_max", ["n"]],
+    [/^\w+ must be a whole number from (\d+) to (\d+)$/s, "err.p_whole_number", ["low", "high"]],
+    [/^cannot change '.*'$/s, "err.p_cannot_change", []],
+    [/^'(.*)' not found on map '(.*)' - pick another in Settings$/s, "err.p_room_missing", ["room", "map"]]
+  ];
+  const plainError = text => {
+    if (PLAIN_ERRORS[text]) return t(PLAIN_ERRORS[text]);
+    for (const [re, key, names] of PLAIN_PATTERNS) {
+      const m = re.exec(text);
+      if (m) return t(key, Object.fromEntries(names.map((n, i) => [n, m[i + 1]])));
+    }
+    return text;
+  };
+  const errText = raw => { try { const j = JSON.parse(raw);
+    if (j && j.code && I18n.has("err." + j.code)) return t("err." + j.code, j.args);
+    if (j && j.error) return plainError(j.error); } catch (_) {} return plainError(raw); };
+  // Events from the server may carry a key (and args) for a translation; the English text is the fallback.
+  const evArgs = a => { const o = { ...a }; if (typeof o.area === "number") o.area = I18n.number(o.area, { maximumFractionDigits: 1 }); return o; };
+  const evText = e => {
+    if (!e.key || !I18n.has("ev." + e.key)) return e.text;
+    const a = evArgs(e.args);
+    if (e.key === "robot_error") { const v = vendorHelp(a.error); if (v && v.title) a.title = v.title; }   // iRobot's title in this language
+    return t("ev." + e.key, a);
+  };
+  // The error card: our own tips and titles come from the table; iRobot's own text is asked for in the page language.
+  const helpCache = {};
+  function helpText(s) {
+    const h = s.help || {};
+    if (h.kind === "stuck") return { title: t("help.stuck_title"), steps: h.tips.map(i => t("help.tip_" + (i + 1))) };
+    if (h.kind === "generic") return { title: h.code ? t("app.error_n", { n: h.code }) : h.title, steps: h.tips.map(i => t("help.tip_" + (i + 1))) };
+    if (h.kind === "vendor") return vendorHelp(h.code) || h;
+    return h;
+  }
+  function vendorHelp(code) {                         // iRobot's text in the page language, or null (English is already in hand)
+    if (I18n.lang === "en") return null;
+    const key = code + ":" + I18n.lang, hit = helpCache[key];
+    if (hit === undefined) {
+      helpCache[key] = null;
+      api(`error-help?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(I18n.lang)}`).then(r => { helpCache[key] = r; if (state) render(state); }).catch(() => {});
+    }
+    return hit || null;
+  }
+  const phaseLabel = s => I18n.has("phase." + s.phase) ? t("phase." + s.phase) : (s.phaseText || t("common.unknown"));
   async function api(path, body, method) {
     const r = await fetch("/api/" + path, {
       method: method || (body === undefined ? "GET" : "POST"),
       headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (r.status === 401) { location.href = "/login"; throw new Error("Sign in required"); }
+    if (r.status === 401) { location.href = "/login"; throw new Error(t("app.sign_in_required")); }
     if (!r.ok) throw new Error(errText((await r.text()) || r.statusText));
     return r.json();
   }
 
-  const fmtTime = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const fmtTime = ts => I18n.time(new Date(ts * 1000));
 
   // ---------- battery figure + light ring ----------
   const RING = 2 * Math.PI * 84;
@@ -989,12 +1092,12 @@ svg { display: block; }
     const dot = $("dot");
     dot.classList.toggle("on", live && !robotOff);
     dot.classList.toggle("bad", !live || robotOff);
-    $("conn").textContent = !sseOpen ? "App reconnecting" : !s.connected ? "No cloud connection"
-      : robotOff ? "Robot offline" : "Live";
-    $("phase").textContent = robotOff ? "Offline" : (s.phaseText || "Unknown");
+    $("conn").textContent = !sseOpen ? t("app.reconnecting") : !s.connected ? t("app.no_cloud")
+      : robotOff ? t("app.robot_offline") : t("app.live");
+    $("phase").textContent = robotOff ? t("app.offline") : phaseLabel(s);
     const sub = [];
-    if (robotOff) sub.push(`Last seen ${(s.phaseText || "unknown").toLowerCase()} at ${s.battery ?? "unknown"}%`);
-    if (s.phase === "run" && s.sqm) sub.push(`${s.sqm} m² so far`);
+    if (robotOff) sub.push(t("app.last_seen", { phase: phaseLabel(s).toLowerCase(), pct: s.battery ?? t("common.unknown").toLowerCase() }));
+    if (s.phase === "run" && s.sqm) sub.push(t("app.sqm_so_far", { sqm: s.sqm }));
     $("sub").textContent = sub.join(", ");
     setBattery(typeof s.battery === "number" ? s.battery : null);
 
@@ -1007,11 +1110,11 @@ svg { display: block; }
 
     $("alert").hidden = !showAlert;
     if (showAlert) {
-      const h = s.help || {};
-      $("alertTitle").textContent = h.title || s.errorTitle || `Error ${s.error}`;
+      const h = helpText(s);
+      $("alertTitle").textContent = h.title || s.errorTitle || t("app.error_n", { n: s.error });
       $("alertText").textContent = "";
       $("alertSteps").hidden = !(h.steps && h.steps.length);
-      $("alertSteps").innerHTML = (h.steps || []).map(t => `<li>${esc(t)}</li>`).join("");
+      $("alertSteps").innerHTML = (h.steps || []).map(step => `<li>${esc(step)}</li>`).join("");
     }
     $("upChip").hidden = !s.upstairs;
 
@@ -1022,7 +1125,7 @@ svg { display: block; }
     pb.querySelector("svg").innerHTML = paused
       ? '<polygon points="6 3 20 12 6 21 6 3"/>'
       : '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>';
-    pb.querySelector("span").textContent = paused ? "Resume" : "Pause";
+    pb.querySelector("span").textContent = paused ? t("app.resume") : t("app.pause");
     const ok = live && !robotOff;
     document.querySelectorAll("button[data-cmd]").forEach(btn => { btn.disabled = !ok; });
     pb.disabled = !ok || !(running || paused);
@@ -1033,7 +1136,7 @@ svg { display: block; }
     lastIdle = ok && idle;
     { const map = (s.maps || []).find(m => m.id === selMap), n = selRooms.size;
       const names = map ? map.rooms.filter(r => selRooms.has(r.id)).map(r => r.name) : [];
-      $("startLbl").textContent = n && ok && idle ? (n === 1 ? `Clean ${names[0]}` : `Clean ${n} rooms`) : "Clean"; }
+      $("startLbl").textContent = n && ok && idle ? (n === 1 ? t("app.clean_room", { name: names[0] }) : t("app.clean_n", { n })) : t("app.clean"); }
     renderOptions(s, ok);
     if (s.position !== undefined && !livePos && s.position) onPosition(s.position);
     if (s.phase !== lastPhase) { if (s.phase === "run" && lastPhase === "charge") trail = []; lastPhase = s.phase; if (tab === "hist") loadHistory(true); }
@@ -1042,24 +1145,24 @@ svg { display: block; }
     $("upToggle").disabled = !live;
     if (!toggleBusy) $("upToggle").checked = !!s.upstairs;
     $("upInfo").textContent = s.upstairs
-      ? (s.upstairsInterventions ? `Sent back to cleaning ${s.upstairsInterventions} times this run` : "On. Switches off by itself once the robot is back on its base")
+      ? (s.upstairsInterventions ? t("app.nonstop_sent_back", { n: s.upstairsInterventions }) : t("app.nonstop_on_info"))
       : "";
 
     const st = s.settings || {};
     const facts = [
-      ["Bin", s.binPresent === false ? "Missing" : s.binPresent ? "In place" : "Unknown", s.binPresent === false],
-      ["Connection", s.robotOnline === false ? "Offline" : s.robotOnline ? "Online" : "Unknown", s.robotOnline === false],
-      ["Missions", s.missions ?? "Unknown"],
-      ["Runtime", s.runtimeHours != null ? `${s.runtimeHours} h` : "Unknown"],
-      ["Suction", st.suctionLevel ?? "Unknown"],
-      ["Carpet boost", st.carpetBoost ? "On" : "Off"],
+      [t("app.fact_bin"), s.binPresent === false ? t("app.bin_missing") : s.binPresent ? t("app.bin_in_place") : t("common.unknown"), s.binPresent === false],
+      [t("app.fact_connection"), s.robotOnline === false ? t("app.offline") : s.robotOnline ? t("app.online") : t("common.unknown"), s.robotOnline === false],
+      [t("app.fact_missions"), s.missions ?? t("common.unknown")],
+      [t("app.fact_runtime"), s.runtimeHours != null ? t("app.hours", { n: s.runtimeHours }) : t("common.unknown")],
+      [t("app.fact_suction"), st.suctionLevel ?? t("common.unknown")],
+      [t("app.fact_carpet"), st.carpetBoost ? t("common.on") : t("common.off")],
     ];
     $("facts").innerHTML = facts.map(([k, v, warn]) =>
       `<div><dt>${esc(k)}</dt><dd class="${warn ? "warn" : ""}">${esc(v)}</dd></div>`).join("");
 
     $("log").innerHTML = (s.events || []).map(e =>
-      `<li><time class="num">${fmtTime(e.t)}</time><span class="lv-${esc(e.level)}">${esc(e.text)}</span></li>`
-    ).join("") || '<li><span class="empty">Nothing yet</span></li>';
+      `<li><time class="num">${fmtTime(e.t)}</time><span class="lv-${esc(e.level)}">${esc(evText(e))}</span></li>`
+    ).join("") || `<li><span class="empty">${esc(t("app.nothing_yet"))}</span></li>`;
   }
 
   // ---------- dust field: the room's dust reacts to what the robot does (see dust.js) ----------
@@ -1070,7 +1173,7 @@ svg { display: block; }
   const visibleRooms = map => { const q = roomFilter.trim().toLowerCase(); return q ? map.rooms.filter(r => r.name.toLowerCase().includes(q)) : map.rooms; };
   function renderRooms(s, idle) {
     const maps = (s.maps || []).filter(m => (m.rooms || []).length);
-    if (!maps.length) { if (roomsSig !== "none") { $("rooms").innerHTML = '<span class="none">No rooms found</span>'; roomsSig = "none"; } $("roomGo").disabled = true; return; }
+    if (!maps.length) { if (roomsSig !== "none") { $("rooms").innerHTML = `<span class="none">${esc(t("rooms.none"))}</span>`; roomsSig = "none"; } $("roomGo").disabled = true; return; }
     if (!maps.some(m => m.id === selMap)) { selMap = maps[0].id; selRooms.clear(); roomFilter = ""; }
     const map = maps.find(m => m.id === selMap);
     selRooms = new Set([...selRooms].filter(id => map.rooms.some(r => r.id === id)));
@@ -1088,12 +1191,12 @@ svg { display: block; }
       const list = visibleRooms(map);
       $("rooms").innerHTML = list.length ? list.map(r =>
         `<button type="button" class="room" title="${esc(r.name)}" aria-pressed="${selRooms.has(r.id)}" data-room="${esc(r.id)}"${idle ? "" : " disabled"}><span class="rn">${esc(r.name)}</span><small>${r.area} m²</small></button>`).join("")
-        : '<span class="none">No room matches</span>';
+        : `<span class="none">${esc(t("rooms.no_match"))}</span>`;
     }
     const go = $("roomGo"), n = selRooms.size;
     const area = map.rooms.filter(r => selRooms.has(r.id)).reduce((t, r) => t + (+r.area || 0), 0);
     go.disabled = !idle || !n;
-    go.querySelector("span").textContent = n ? `Clean ${n} ${n === 1 ? "room" : "rooms"} · ${Math.round(area * 10) / 10} m²` : "Clean selected";
+    go.querySelector("span").textContent = n ? t("rooms.go", { n, area: Math.round(area * 10) / 10 }) : t("rooms.clean_selected");
   }
   const pickMap = id => { selMap = id; selRooms.clear(); roomFilter = ""; $("roomFilter").value = ""; roomsSig = ""; state && render(state); };
   $("mapSeg").addEventListener("click", e => { const b = e.target.closest("button[data-map]"); if (b) pickMap(b.dataset.map); });
@@ -1109,15 +1212,22 @@ svg { display: block; }
   $("roomNone").addEventListener("click", () => { selRooms.clear(); roomsSig = ""; state && render(state); });
   $("roomGo").addEventListener("click", async () => {
     const go = $("roomGo"); go.disabled = true; go.setAttribute("aria-busy", "true");
-    try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? "Cleaning started" : "Robot did not acknowledge"); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
-    catch (e) { toast("Failed: " + e.message); }
+    try { const r = await api("clean", { map: selMap, rooms: [...selRooms] }); toast(r.ok ? t("app.cleaning_started") : t("app.no_ack")); if (r.ok) { selRooms.clear(); roomsSig = ""; } }
+    catch (e) { toast(failed(e)); }
     finally { go.removeAttribute("aria-busy"); state && render(state); }
   });
 
   // ---------- bottom tabs: log, history, schedule, options ----------
   let histLoaded = 0, tab = "log", lastIdle = false;
-  const dayFmt = t => { const d = new Date(t * 1000), n = new Date();
-    return d.toDateString() === n.toDateString() ? fmtTime(t) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+  const dayFmt = ts => { const d = new Date(ts * 1000), n = new Date();
+    return d.toDateString() === n.toDateString() ? fmtTime(ts) : I18n.date(d, { day: "numeric", month: "short" }); };
+  // The server sends English words for a few values (and a code for the result); show them in the chosen language.
+  const RESULT_KEYS = { ok: "hist.result_finished", cncl: "hist.result_cancelled", stuck: "hist.result_stuck" };
+  const BY_KEYS = { "App": "hist.by_app", "Schedule": "hist.by_schedule", "On the robot": "hist.by_robot" };
+  const WHAT_KEYS = { "Mapping run": "hist.what_mapping", "Zone": "hist.what_zone", "Rooms": "hist.what_rooms", "Whole house": "hist.what_whole" };
+  const PART_KEYS = { "Main brush": "part.main_brush", "Side brush": "part.side_brush", "Filter": "part.filter", "Cleaning pad": "part.pad",
+                      "Dirt bag": "part.bag", "Bin": "part.bin", "Brush": "part.brush" };
+  const histResult = h => RESULT_KEYS[h.done] ? t(RESULT_KEYS[h.done]) : h.result === "Unknown" ? t("common.unknown") : h.result;
   let histLimit = 0;
   async function loadHistory(force) {
     if (!force && Date.now() - histLoaded < 20000) return;
@@ -1125,63 +1235,65 @@ svg { display: block; }
     try {
       const rows = await api("history" + (histLimit ? `?limit=${histLimit}` : ""));
       const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
-      const dayLabel = t => { const d = new Date(t * 1000), k = d.toDateString();
-        return k === today ? "Today" : k === yest ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }); };
+      const dayLabel = ts => { const d = new Date(ts * 1000), k = d.toDateString();
+        return k === today ? t("hist.today") : k === yest ? t("hist.yesterday") : I18n.date(d, { weekday: "short", day: "numeric", month: "short" }); };
       let html = "", last = "";
       for (const h of rows) {
         const d = dayLabel(h.t);
         if (d !== last) { html += `<li class="day-h">${esc(d)}</li>`; last = d; }
-        const cls = h.ok ? "" : h.result === "Cancelled" ? "warn" : "bad";
-        html += `<li class="row" data-ok="${h.ok ? 1 : 0}" data-by="${esc(h.by)}"><time class="num">${esc(fmtTime(h.t))}</time><span class="what"><b>${esc(h.what)}</b>` +
-          `<span class="sub"><span class="st ${cls}">${esc(h.result)}</span> · ${esc(h.by)} · ${h.min ?? 0} min</span></span>` +
+        const cls = h.ok ? "" : h.done === "cncl" || h.result === "Cancelled" ? "warn" : "bad";
+        html += `<li class="row" data-ok="${h.ok ? 1 : 0}" data-by="${esc(h.by)}"><time class="num">${esc(fmtTime(h.t))}</time><span class="what"><b>${esc(WHAT_KEYS[h.what] ? t(WHAT_KEYS[h.what]) : h.what)}</b>` +
+          `<span class="sub"><span class="st ${cls}">${esc(histResult(h))}</span> · ${esc(BY_KEYS[h.by] ? t(BY_KEYS[h.by]) : h.by)} · ${esc(t("hist.min", { n: h.min ?? 0 }))}</span></span>` +
           `<span class="meta num">${h.sqm} m²</span></li>`;
       }
       const done = rows.filter(h => h.ok).length, area = rows.reduce((t, h) => t + (+h.sqm || 0), 0);
-      $("histSum").textContent = rows.length ? `${rows.length} cleans · ${done} finished · ${Math.round(area)} m²` : "";
+      $("histSum").textContent = rows.length ? t("hist.summary", { n: rows.length, done, area: Math.round(area) }) : "";
       $("histSum").hidden = tab !== "hist" || !rows.length;
-      $("hist").innerHTML = html || '<li><span class="empty">No cleans yet</span></li>';
+      $("hist").innerHTML = html || `<li><span class="empty">${esc(t("hist.none"))}</span></li>`;
     } catch (e) { $("hist").innerHTML = `<li><span class="empty">${esc(e.message)}</span></li>`; histLoaded = 0; }
   }
 
   // schedules (day 0 is Sunday)
-  const DAYS = [["Mo", 1], ["Tu", 2], ["We", 3], ["Th", 4], ["Fr", 5], ["Sa", 6], ["Su", 0]];
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];   // Monday first
+  const dayLbl = n => I18n.weekday(n, "short").replace(/\.$/, "").slice(0, 2);   // two letters: Mo, Tu / ma, di
+  const weekDays = () => DAY_ORDER.map(n => [dayLbl(n), n]);
   const pad2 = n => String(n).padStart(2, "0");
-  let sched = [], schedEdits = {}, draft = null;
+  let sched = [], schedEdits = {}, draft = null, schedLoaded = false;
   const schedTime = x => `${pad2(x.hour ?? 0)}:${pad2(x.min ?? 0)}`;
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
-  const dayButtons = (days, attr) => DAYS.map(([l, n]) => `<button type="button" class="day" ${attr}="${n}" aria-pressed="${days.includes(n)}">${l}</button>`).join("");
+  const dayButtons = (days, attr) => weekDays().map(([l, n]) => `<button type="button" class="day" ${attr}="${n}" aria-pressed="${days.includes(n)}" title="${esc(I18n.weekday(n, "long"))}">${esc(l)}</button>`).join("");
   const routineMaps = () => (state && state.maps || []).filter(m => (m.rooms || []).length);
   const newDraft = () => { const m = routineMaps()[0]; return m ? { name: "", map: m.id, rooms: new Set(), days: [1, 2, 3, 4, 5], time: "09:00" } : null; };
-  const PRESETS = [["Every day", [0, 1, 2, 3, 4, 5, 6]], ["Weekdays", [1, 2, 3, 4, 5]], ["Weekends", [0, 6]]];
+  const PRESETS = [["everyday", "sched.preset_everyday", [0, 1, 2, 3, 4, 5, 6]], ["weekdays", "sched.preset_weekdays", [1, 2, 3, 4, 5]], ["weekends", "sched.preset_weekends", [0, 6]]];   // [stable id, label key, days]
   const sameDays = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
   const draftRooms = () => { const m = routineMaps().find(x => x.id === draft.map); return m ? m.rooms.filter(r => draft.rooms.has(r.id)) : []; };
   function autoName() {
-    const p = PRESETS.find(([, d]) => sameDays(d, draft.days));
-    const days = p ? (p[0] === "Every day" ? "Daily" : p[0]) : DAYS.filter(([, n]) => draft.days.includes(n)).map(([l]) => l).join(" ");
+    const p = PRESETS.find(([, , d]) => sameDays(d, draft.days));
+    const days = p ? (p[0] === "everyday" ? t("sched.daily") : t(p[1])) : weekDays().filter(([, n]) => draft.days.includes(n)).map(([l]) => l).join(" ");
     const rooms = draftRooms().map(r => r.name);
     return `${days} ${draft.time}${rooms.length && rooms.length <= 2 ? " · " + rooms.join(", ") : ""}`.slice(0, 40);
   }
   function draftHtml() {
     const maps = routineMaps(), m = maps.find(x => x.id === draft.map) || maps[0];
     const picked = draftRooms(), area = Math.round(picked.reduce((s, r) => s + (Number(r.area) || 0), 0) * 10) / 10;
-    const dayNames = DAYS.filter(([, n]) => draft.days.includes(n)).map(([, n]) => DAY_NAMES[n]);
+    const dayNames = weekDays().filter(([, n]) => draft.days.includes(n)).map(([, n]) => dayName(n));
     const timeOk = /^\d\d:\d\d$/.test(draft.time || "");
-    const need = !picked.length ? "Pick at least one room." : !draft.days.length ? "Pick at least one day." : !timeOk ? "Set a start time." : "";
-    const preset = PRESETS.find(([, d]) => sameDays(d, draft.days)), when = preset ? preset[0].toLowerCase() : dayNames.join(", ");
-    const summary = need || `Runs ${when} at ${draft.time}, cleaning ${picked.length} ${picked.length === 1 ? "room" : "rooms"} (${area} m²).`;
+    const need = !picked.length ? t("sched.need_room") : !draft.days.length ? t("sched.need_day") : !timeOk ? t("sched.need_time") : "";
+    const preset = PRESETS.find(([, , d]) => sameDays(d, draft.days)), when = preset ? t(preset[1]).toLowerCase() : dayNames.join(", ");
+    const summary = need || t("sched.summary", { when, time: draft.time, n: picked.length, area });
     return `<form class="sched-new" id="schedForm" novalidate>` +
-      `<div class="sn-head"><b>New routine</b><button type="button" class="linkbtn" data-cancel>Cancel</button></div>` +
-      (maps.length > 1 ? `<div class="sn-sec"><div class="sn-label"><b>Map</b></div><div class="seg" role="radiogroup" aria-label="Map">${maps.map(x => `<button type="button" role="radio" aria-checked="${x.id === m.id}" data-dmap="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div></div>` : "") +
-      `<div class="sn-sec"><div class="sn-label"><span><b>Rooms</b> <span class="sn-count">${picked.length} of ${m.rooms.length}</span></span><span><button type="button" class="linkbtn" data-dall>All</button><button type="button" class="linkbtn" data-dnone>None</button></span></div>` +
+      `<div class="sn-head"><b>${esc(t("sched.new_routine"))}</b><button type="button" class="linkbtn" data-cancel>${esc(t("common.cancel"))}</button></div>` +
+      (maps.length > 1 ? `<div class="sn-sec"><div class="sn-label"><b>${esc(t("rooms.map"))}</b></div><div class="seg" role="radiogroup" aria-label="${esc(t("rooms.map"))}">${maps.map(x => `<button type="button" role="radio" aria-checked="${x.id === m.id}" data-dmap="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div></div>` : "") +
+      `<div class="sn-sec"><div class="sn-label"><span><b>${esc(t("rooms.title"))}</b> <span class="sn-count">${esc(t("sched.rooms_count", { n: picked.length, total: m.rooms.length }))}</span></span><span><button type="button" class="linkbtn" data-dall>${esc(t("common.all"))}</button><button type="button" class="linkbtn" data-dnone>${esc(t("common.none"))}</button></span></div>` +
       `<div class="rooms">${m.rooms.map(r => `<button type="button" class="room" aria-pressed="${draft.rooms.has(r.id)}" data-droom="${esc(r.id)}" title="${esc(r.name)}"><span class="rn">${esc(r.name)}</span><small>${r.area} m²</small></button>`).join("")}</div></div>` +
-      `<div class="sn-sec"><div class="sn-label"><b>When</b><span class="seg" role="group" aria-label="Day presets">${PRESETS.map(([l, d]) => `<button type="button" aria-checked="${sameDays(d, draft.days)}" data-dpreset="${l}">${l}</button>`).join("")}</span></div>` +
-      `<div class="sn-when"><div class="days" role="group" aria-label="Days">${dayButtons(draft.days, "data-dday")}</div>` +
-      `<input type="time" class="time" data-d="time" value="${esc(draft.time)}" aria-label="Start time"></div></div>` +
-      `<div class="sn-sec"><label class="sn-label" for="snName"><b>Name</b><span class="sn-count">optional</span></label><input id="snName" class="sn-text" type="text" data-d="name" maxlength="40" value="${esc(draft.name)}" placeholder="${esc(autoName())}" autocomplete="off"></div>` +
-      `<div class="sn-foot"><div class="sn-info"><p class="sn-sum${need ? " need" : ""}" role="status">${esc(summary)}</p><p class="sn-note">Uses your current suction and carpet boost. You can switch it off or delete it afterwards.</p></div>` +
-      `<div class="sn-actions"><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn primary" data-create${need ? " disabled" : ""}>Add routine</button></div></div></form>`;
+      `<div class="sn-sec"><div class="sn-label"><b>${esc(t("sched.when"))}</b><span class="seg" role="group" aria-label="${esc(t("sched.presets_aria"))}">${PRESETS.map(([id, key, d]) => `<button type="button" aria-checked="${sameDays(d, draft.days)}" data-dpreset="${id}">${esc(t(key))}</button>`).join("")}</span></div>` +
+      `<div class="sn-when"><div class="days" role="group" aria-label="${esc(t("sched.days_aria"))}">${dayButtons(draft.days, "data-dday")}</div>` +
+      `<input type="time" class="time" data-d="time" value="${esc(draft.time)}" aria-label="${esc(t("sched.start_time"))}"></div></div>` +
+      `<div class="sn-sec"><label class="sn-label" for="snName"><b>${esc(t("sched.name"))}</b><span class="sn-count">${esc(t("sched.optional"))}</span></label><input id="snName" class="sn-text" type="text" data-d="name" maxlength="40" value="${esc(draft.name)}" placeholder="${esc(autoName())}" autocomplete="off"></div>` +
+      `<div class="sn-foot"><div class="sn-info"><p class="sn-sum${need ? " need" : ""}" role="status">${esc(summary)}</p><p class="sn-note">${esc(t("sched.note"))}</p></div>` +
+      `<div class="sn-actions"><button type="button" class="btn" data-cancel>${esc(t("common.cancel"))}</button><button type="submit" class="btn primary" data-create${need ? " disabled" : ""}>${esc(t("sched.add"))}</button></div></div></form>`;
   }
-  const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayName = n => I18n.weekday(n, "short");   // 0 = Sunday
   const schedItems = () => sched.map((x, i) => {
     const e = schedEdits[x.id] || {};
     return { id: x.id, i, name: x.name, days: e.days ?? x.days, time: e.time ?? schedTime(x), on: e.enabled ?? x.enabled, rooms: x.rooms };
@@ -1210,7 +1322,7 @@ svg { display: block; }
     const axis = [];
     for (let hr = from; hr <= to; hr += step) axis.push(`<span style="top:${(hr - from) * HH}px">${pad2(hr % 24)}:00</span>`);
     let heads = "", cols = "";
-    DAYS.forEach(([label, n], k) => {
+    weekDays().forEach(([label, n], k) => {
       const date = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k), today = n === now.getDay();
       heads += `<div class="cal-h${today ? " today" : ""}"><span>${label}</span><b>${date.getDate()}</b></div>`;
       const list = items.filter(q => q.days.includes(n) && toMin(q.time) != null).sort((p, q) => toMin(p.time) - toMin(q.time));
@@ -1221,42 +1333,42 @@ svg { display: block; }
       });
       const lanes = Math.max(1, laneEnd.length);
       const evs = placed.map(({ q, top, lane }) =>
-        `<button type="button" class="cal-ev c${q.i % 5 + 1}${q.on ? "" : " off"}${q.draft ? " draft" : ""}" data-goto="${esc(q.id)}" title="${esc(q.name)}, ${esc(q.time)}${q.on ? "" : " (off)"}" ` +
+        `<button type="button" class="cal-ev c${q.i % 5 + 1}${q.on ? "" : " off"}${q.draft ? " draft" : ""}" data-goto="${esc(q.id)}" title="${esc(t(q.on ? "sched.ev_title" : "sched.ev_title_off", { name: q.name, time: q.time }))}" ` +
         `style="top:${top.toFixed(1)}px;height:${EV}px;left:calc(${lane} * 100% / ${lanes} + 2px);width:calc(100% / ${lanes} - 4px)"><b>${esc(q.time)}</b><span>${esc(q.name)}</span></button>`).join("");
       const mark = today && now.getHours() >= from && now.getHours() < to ? `<i class="cal-now" style="top:${((now.getHours() * 60 + now.getMinutes()) / 60 - from) * HH}px"></i>` : "";
       cols += `<div class="cal-col${today ? " today" : ""}">${mark}${evs}</div>`;
     });
-    return `<div class="cal" role="group" aria-label="Week at a glance" style="--hh:${HH}px"><div></div>${heads}` +
+    return `<div class="cal" role="group" aria-label="${esc(t("sched.week_aria"))}" style="--hh:${HH}px"><div></div>${heads}` +
       `<div class="cal-axis" style="height:${(to - from) * HH}px">${axis.join("")}</div>${cols}</div>`;
   }
   function renderSched() {
     const el = $("sched");
     const canAdd = routineMaps().length > 0, items = schedItems(), nx = nextRun(items);
-    const nxText = !sched.length ? "Nothing scheduled yet" : nx
-      ? `Next run ${nx.d === 0 ? "today" : nx.d === 1 ? "tomorrow" : DAY_NAMES[nx.at.getDay()]} at ${nx.q.time}: ${nx.q.name}` : "Everything is switched off";
+    const nxText = !sched.length ? t("sched.next_none") : nx
+      ? t("sched.next_run", { when: nx.d === 0 ? t("sched.today") : nx.d === 1 ? t("sched.tomorrow") : dayName(nx.at.getDay()), time: nx.q.time, name: nx.q.name }) : t("sched.all_off");
     const keep = el.querySelector(".sched-new .rooms"), keepTop = keep ? keep.scrollTop : 0;
-    let html = `<div class="sched-top"><div><b>Routines</b><p class="hint">${esc(nxText)}</p></div>` +
-      (canAdd && !draft ? `<button type="button" class="btn" data-add>Add routine</button>` : "") + `</div>`;
+    let html = `<div class="sched-top"><div><b>${esc(t("sched.routines"))}</b><p class="hint">${esc(nxText)}</p></div>` +
+      (canAdd && !draft ? `<button type="button" class="btn" data-add>${esc(t("sched.add"))}</button>` : "") + `</div>`;
     if (draft) html += draftHtml();
-    const ghost = draft && draft.days.length && /^\d\d:\d\d$/.test(draft.time || "") ? [{ id: "", i: 0, name: draft.name.trim() || "New routine", days: draft.days, time: draft.time, on: true, draft: true }] : [];
+    const ghost = draft && draft.days.length && /^\d\d:\d\d$/.test(draft.time || "") ? [{ id: "", i: 0, name: draft.name.trim() || t("sched.new_routine"), days: draft.days, time: draft.time, on: true, draft: true }] : [];
     if (sched.length || ghost.length) html += calendarHtml(items.concat(ghost));
-    else if (!draft && canAdd) html += `<div class="sched-empty"><p>The robot only cleans when you tell it to. Add a routine to have it clean chosen rooms on chosen days by itself.</p></div>`;
+    else if (!draft && canAdd) html += `<div class="sched-empty"><p>${esc(t("sched.empty"))}</p></div>`;
     html += `<div class="sched-list">` + sched.map((x, i) => {
       const e = schedEdits[x.id] || {}, dirty = Object.keys(e).length > 0;
       const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
       return `<div class="sched${enabled ? "" : " off"}" data-id="${esc(x.id)}">` +
         `<div class="sched-id"><i class="sched-dot c${i % 5 + 1}"></i><div><span class="sched-name">${esc(x.name)}</span><span class="sched-rooms" title="${esc(x.rooms.join(", "))}">${esc(x.rooms.join(", "))}</span></div></div>` +
-        `<div class="days" role="group" aria-label="Days">${dayButtons(days, "data-day")}</div>` +
-        `<input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
-        `<span class="sched-tools"><button type="button" class="btn" data-save${dirty ? "" : " hidden"}>Save</button>` +
-        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label>` +
-        `<button type="button" class="icon-btn" data-del aria-label="Delete ${esc(x.name)}" title="Delete">${TRASH}</button></span></div>`;
+        `<div class="days" role="group" aria-label="${esc(t("sched.days_aria"))}">${dayButtons(days, "data-day")}</div>` +
+        `<input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="${esc(t("sched.start_time"))}">` +
+        `<span class="sched-tools"><button type="button" class="btn" data-save${dirty ? "" : " hidden"}>${esc(t("common.save"))}</button>` +
+        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="${esc(t("sched.enabled"))}"${enabled ? " checked" : ""}><span></span></label>` +
+        `<button type="button" class="icon-btn" data-del aria-label="${esc(t("sched.delete_aria", { name: x.name }))}" title="${esc(t("sched.delete"))}">${TRASH}</button></span></div>`;
     }).join("") + `</div>`;
     el.innerHTML = html;
     const nr = el.querySelector(".sched-new .rooms"); if (nr) nr.scrollTop = keepTop;
   }
   async function loadSched() {
-    try { sched = await api("schedules"); schedEdits = {}; renderSched(); }
+    try { sched = await api("schedules"); schedEdits = {}; schedLoaded = true; renderSched(); }
     catch (e) { $("sched").innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
   }
   function schedEdit(id, key, value) {
@@ -1288,39 +1400,39 @@ svg { display: block; }
       if (e.target.closest("[data-dnone]")) { draft.rooms.clear(); renderSched(); return; }
       const dm = e.target.closest("button[data-dmap]"), dp = e.target.closest("button[data-dpreset]");
       if (dm) { if (dm.dataset.dmap !== draft.map) { draft.map = dm.dataset.dmap; draft.rooms.clear(); } renderSched(); return; }
-      if (dp) { draft.days = [...PRESETS.find(([l]) => l === dp.dataset.dpreset)[1]].sort(); renderSched(); return; }
+      if (dp) { draft.days = [...PRESETS.find(([id]) => id === dp.dataset.dpreset)[2]].sort(); renderSched(); return; }
       if (dd) { const n = Number(dd.dataset.dday); draft.days = draft.days.includes(n) ? draft.days.filter(d => d !== n) : [...draft.days, n].sort(); renderSched(); return; }
     }
     const create = e.target.closest("[data-create]");
     if (create && draft) {
       e.preventDefault();
-      if (!draft.rooms.size) { toast("Pick at least one room"); return; }
-      if (!draft.days.length) { toast("Pick at least one day"); return; }
+      if (!draft.rooms.size) { toast(t("sched.toast_room")); return; }
+      if (!draft.days.length) { toast(t("sched.toast_day")); return; }
       create.disabled = true;
-      try { sched = await api("schedules", { name: draft.name.trim() || autoName(), map: draft.map, rooms: [...draft.rooms], days: draft.days, time: draft.time }); draft = null; schedEdits = {}; toast("Routine added"); }
-      catch (err) { toast("Failed: " + err.message); }
+      try { sched = await api("schedules", { name: draft.name.trim() || autoName(), map: draft.map, rooms: [...draft.rooms], days: draft.days, time: draft.time }); draft = null; schedEdits = {}; toast(t("sched.added")); }
+      catch (err) { toast(failed(err)); }
       renderSched(); return;
     }
     const card = e.target.closest(".sched"); if (!card) return;
     const id = card.dataset.id, x = sched.find(q => q.id === id);
     if (e.target.closest("[data-del]") && x) {
-      if (!confirm(`Delete the routine "${x.name}"? A copy of your routines is saved first.`)) return;
-      try { sched = await api("schedule/" + encodeURIComponent(id), undefined, "DELETE"); delete schedEdits[id]; toast("Routine deleted"); }
-      catch (err) { toast("Failed: " + err.message); }
+      if (!confirm(t("sched.delete_confirm", { name: x.name }))) return;
+      try { sched = await api("schedule/" + encodeURIComponent(id), undefined, "DELETE"); delete schedEdits[id]; toast(t("sched.deleted")); }
+      catch (err) { toast(failed(err)); }
       renderSched(); return;
     }
     const day = e.target.closest("button[data-day]");
     if (day && x) {
       const cur = (schedEdits[id] || {}).days ?? x.days, n = Number(day.dataset.day);
       const next = cur.includes(n) ? cur.filter(d => d !== n) : [...cur, n].sort();
-      if (!next.length) { toast("Pick at least one day"); return; }
+      if (!next.length) { toast(t("sched.toast_day")); return; }
       schedEdit(id, "days", next);
     }
     const save = e.target.closest("button[data-save]");
     if (save && !save.disabled) {
       save.disabled = true; save.setAttribute("aria-busy", "true");
-      try { sched = await api("schedule/" + encodeURIComponent(id), schedEdits[id] || {}); delete schedEdits[id]; toast("Schedule saved"); }
-      catch (err) { toast("Failed: " + err.message); }
+      try { sched = await api("schedule/" + encodeURIComponent(id), schedEdits[id] || {}); delete schedEdits[id]; toast(t("sched.saved")); }
+      catch (err) { toast(failed(err)); }
       renderSched();
     }
   });
@@ -1338,28 +1450,28 @@ svg { display: block; }
   $("sched").addEventListener("keydown", e => { if (e.key === "Escape" && draft) { draft = null; renderSched(); } });
 
   // options
-  const SUCTION = [[1, "Low", "Quiet"], [2, "Medium", "Everyday"], [3, "High", "Deep clean"], [4, "Turbo", "Maximum"]];
+  const SUCTION = [[1, "opts.low", "opts.low_desc"], [2, "opts.medium", "opts.medium_desc"], [3, "opts.high", "opts.high_desc"], [4, "opts.turbo", "opts.turbo_desc"]];
   let carpetBusy = false;
   function renderOptions(s, ok) {
     const st = s.settings || {};
     $("suctionSeg").innerHTML = SUCTION.map(([n, l, d]) =>
       `<button type="button" class="power-opt" role="radio" aria-checked="${st.suctionLevel === n}" data-suction="${n}"${ok ? "" : " disabled"}>` +
-      `<span class="lv" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= n ? ' class="on"' : ""}></i>`).join("")}</span><b>${l}</b><small>${d}</small></button>`).join("");
+      `<span class="lv" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= n ? ' class="on"' : ""}></i>`).join("")}</span><b>${esc(t(l))}</b><small>${esc(t(d))}</small></button>`).join("");
     const cur = SUCTION.find(([n]) => n === st.suctionLevel);
-    $("suctionNow").textContent = cur ? `Now: ${cur[1]}` : "";
+    $("suctionNow").textContent = cur ? t("opts.now", { level: t(cur[1]) }) : "";
     $("optsNote").hidden = ok;
     if (!carpetBusy) $("carpetToggle").checked = !!st.carpetBoost;
     $("carpetToggle").disabled = !ok;
   }
   $("suctionSeg").addEventListener("click", async e => {
     const b = e.target.closest("button[data-suction]"); if (!b || b.disabled) return;
-    try { const r = await api("setting", { key: "suctionLevel", value: Number(b.dataset.suction) }); toast(r.ok ? "Suction changed" : "Robot did not confirm"); }
-    catch (err) { toast("Failed: " + err.message); }
+    try { const r = await api("setting", { key: "suctionLevel", value: Number(b.dataset.suction) }); toast(r.ok ? t("opts.suction_changed") : t("app.not_confirmed")); }
+    catch (err) { toast(failed(err)); }
   });
   $("carpetToggle").addEventListener("change", async e => {
     carpetBusy = true;
-    try { const r = await api("setting", { key: "carpetBoost", value: e.target.checked }); if (!r.ok) throw new Error("Robot did not confirm"); }
-    catch (err) { toast("Failed: " + err.message); e.target.checked = !e.target.checked; }
+    try { const r = await api("setting", { key: "carpetBoost", value: e.target.checked }); if (!r.ok) throw new Error(t("app.not_confirmed")); }
+    catch (err) { toast(failed(err)); e.target.checked = !e.target.checked; }
     finally { carpetBusy = false; }
   });
 
@@ -1378,12 +1490,13 @@ svg { display: block; }
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const navEl = id => document.querySelector(`[data-nav="${id}"]`);
+  // label is an i18n key (a plain English string still works: unknown keys show as they are); the created element re-translates by itself
   function addNav(id, label, beforeId) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "navitem"; b.dataset.nav = id;
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>'}</svg><span>${esc(label)}</span>`;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>'}</svg><span data-i18n="${esc(label)}">${esc(t(label))}</span>`;
     if (beforeId === "bottom") {                       // text links at the bottom of the sidebar, styled like Notifications
-      b.className = "linkbtn"; b.textContent = label;
+      b.className = "linkbtn"; b.dataset.i18n = label; b.textContent = t(label);
       document.querySelector(".top-right").insertBefore(b, $("settingsBtn")); return;
     }
     const ref = beforeId && navEl(beforeId);
@@ -1398,7 +1511,7 @@ svg { display: block; }
     else if (name !== "home") showTab(name);
     document.querySelectorAll("[data-nav]").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   }
-  [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"]].forEach(([id, label]) => addNav(id, label));
+  [["home", "nav.home"], ["log", "nav.log"], ["hist", "nav.hist"], ["sched", "nav.sched"], ["opts", "nav.opts"]].forEach(([id, label]) => addNav(id, label));
   document.addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
   navEl("home").setAttribute("aria-current", "page");
   function showTab(name) {
@@ -1469,7 +1582,7 @@ svg { display: block; }
     mapSig = sig;
     const g = selMap ? await geoFor(selMap) : null;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    if (!g || !g.rooms.length || W < 60 || H < 60) { mapFrame = null; svg.innerHTML = `<text class="none-text" x="${W / 2}" y="${H / 2}">No map yet</text>`; return; }
+    if (!g || !g.rooms.length || W < 60 || H < 60) { mapFrame = null; svg.innerHTML = `<text class="none-text" x="${W / 2}" y="${H / 2}">${esc(t("rooms.no_map"))}</text>`; return; }
     const pts = g.rooms.flatMap(r => r.poly).concat(g.dock ? [[g.dock.x, g.dock.y]] : []);
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
@@ -1549,87 +1662,98 @@ svg { display: block; }
     if (!ev.notify || ev.t <= lastNotified) return;
     lastNotified = ev.t;
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-      new Notification("Dustboard", { body: ev.text });
+      new Notification("Dustboard", { body: evText(ev) });
     }
   }
 
   document.querySelectorAll("button[data-cmd]").forEach(btn => btn.addEventListener("click", async () => {
     const cmd = btn.dataset.cmd;
     if (cmd === "start" && selRooms.size && lastIdle) { $("roomGo").click(); return; }  // rooms are selected: clean those, not the whole house
-    if (cmd === "stop" && !confirm("Stop the current cleaning job?")) return;
+    if (cmd === "stop" && !confirm(t("app.stop_confirm"))) return;
     btn.disabled = true; btn.setAttribute("aria-busy", "true");
-    try { const r = await api("cmd/" + cmd, {}); toast(r.ok ? `Sent ${btn.textContent.trim().toLowerCase()}` : "Robot did not acknowledge"); }
-    catch (e) { toast("Failed: " + e.message); }
+    try { const r = await api("cmd/" + cmd, {}); toast(r.ok ? t("app.sent", { cmd: btn.textContent.trim().toLowerCase() }) : t("app.no_ack")); }
+    catch (e) { toast(failed(e)); }
     finally { btn.removeAttribute("aria-busy"); setTimeout(() => state && render(state), 800); }
   }));
 
   $("evacBtn").addEventListener("click", async () => {
-    if (!confirm("This robot cannot empty on command. The robot will clean one small room and come home, and the base empties by itself on its own schedule after finished jobs, so emptying is not guaranteed. Go?")) return;
+    if (!confirm(t("app.evac_confirm"))) return;
     const b = $("evacBtn"); b.disabled = true; b.setAttribute("aria-busy", "true");
-    try { const r = await api("emptybin", {}); toast(r.ok ? `Cleaning ${r.room}, the base may empty on return` : "Robot did not acknowledge"); }
-    catch (e) { toast("Failed: " + e.message); }
+    try { const r = await api("emptybin", {}); toast(r.ok ? t("app.cleaning_room", { room: r.room }) : t("app.no_ack")); }
+    catch (e) { toast(failed(e)); }
     finally { b.removeAttribute("aria-busy"); }
   });
 
   $("upToggle").addEventListener("change", async e => {
     toggleBusy = true;
     try { await api("upstairs", { on: e.target.checked }); }
-    catch (err) { toast("Failed: " + err.message); e.target.checked = !e.target.checked; }
+    catch (err) { toast(failed(err)); e.target.checked = !e.target.checked; }
     finally { toggleBusy = false; }
   });
   $("upStart").addEventListener("click", async () => {
-    try { await api("upstairs", { on: true, start: true }); toast("Upstairs clean started"); }
-    catch (err) { toast("Failed: " + err.message); }
+    try { await api("upstairs", { on: true, start: true }); toast(t("app.nonstop_started")); }
+    catch (err) { toast(failed(err)); }
   });
 
   const nb = $("notifBtn");
-  const updNb = () => { if (!("Notification" in window)) { nb.textContent = "No browser notifications"; return; }
+  const updNb = () => { if (!("Notification" in window)) { nb.textContent = t("app.notif_none"); return; }
                         const pm = Notification.permission;
-                        nb.textContent = pm === "granted" ? "Notifications on" : pm === "denied" ? "Notifications blocked" : "Enable notifications"; };
+                        nb.textContent = pm === "granted" ? t("app.notif_on") : pm === "denied" ? t("app.notif_blocked") : t("app.notif_enable"); };
   nb.addEventListener("click", async () => {
-    if (!("Notification" in window)) { toast("This browser has no notifications here. The Mac still shows them."); return; }
-    if (!window.isSecureContext) { toast("Needs https or localhost. Open http://localhost:8799 on the Mac, or rely on Mac notifications."); updNb(); return; }
-    if (Notification.permission === "denied") { toast("Blocked. Allow notifications for this site in the browser settings."); return; }
-    if (Notification.permission === "granted") { new Notification("Dustboard", { body: "Notifications work" }); return; }
+    if (!("Notification" in window)) { toast(t("app.notif_unsupported")); return; }
+    if (!window.isSecureContext) { toast(t("app.notif_needs_https")); updNb(); return; }
+    if (Notification.permission === "denied") { toast(t("app.notif_blocked_toast")); return; }
+    if (Notification.permission === "granted") { new Notification("Dustboard", { body: t("app.notif_works") }); return; }
     try { await Notification.requestPermission(); } catch (_) {}
     updNb();
-    if (Notification.permission === "granted") new Notification("Dustboard", { body: "Notifications on" });
+    if (Notification.permission === "granted") new Notification("Dustboard", { body: t("app.notif_on") });
   });
   updNb();
 
   // ---------- settings dialog ----------
   const sx = { cfg: null };
   const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
-  const SX_CATS = [["general", "General"], ["notify", "Notifications"], ["robot", "Robot"], ["connect", "Integrations"], ["about", "About"]];
+  const SX_CATS = [["general", "set.cat_general"], ["notify", "set.cat_notify"], ["robot", "set.cat_robot"], ["connect", "set.cat_connect"], ["about", "set.cat_about"]];
+  // keyed by the ENGLISH title; features pass i18n keys to addSettingsSection, which are looked up through I18n.en()
   const CAT_OF = { "Maps": "general", "Notification events": "notify", "Robot quiet hours": "robot", "Rooms": "robot", "Quick clean presets": "robot",
                    "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Install as an app and push": "connect", "Updates": "about" };
   let sxCat = "general";
-  function showCat(cat) {
+  function showCat(cat, keepScroll) {
     sxCat = cat;
-    $("sxCats").innerHTML = SX_CATS.map(([id, label]) => `<button type="button" class="sx-cat" data-cat="${id}" aria-current="${id === cat}">${esc(label)}</button>`).join("");
+    $("sxCats").innerHTML = SX_CATS.map(([id, key]) => `<button type="button" class="sx-cat" data-cat="${id}" data-i18n="${key}" aria-current="${id === cat}">${esc(t(key))}</button>`).join("");
     $("sxBody").querySelectorAll(":scope > section").forEach(sec => { sec.hidden = sec.dataset.cat !== cat; });
-    $("sxBody").scrollTop = 0;
+    if (!keepScroll) $("sxBody").scrollTop = 0;
   }
   $("sxCats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) showCat(b.dataset.cat); });
   $("sxBack").addEventListener("click", () => showPage("home"));
+  // texts in the settings page that depend on what the server told us
+  function fillSxTexts() {
+    const c = sx.cfg;
+    if (c) {                                         // texts built from the loaded settings; typed values are not touched
+      const f = c.config;
+      $("sxWho").innerHTML = `${tHtml("set.signed_in", { email: f.email })}<br>${tHtml("set.robot_line", { name: f.robot_name || t("common.unknown").toLowerCase() })}${f.robot_sku ? " · " + esc(t("set.model", { sku: f.robot_sku })) : ""}`;
+      $("sxVersion").innerHTML = tHtml("set.version", { version: c.version });
+      const none = $("sxMap").options[0]; if (none && none.value === "") none.textContent = t("set.not_set");
+    }
+    $("sxDeskLbl").textContent = !c ? t("set.desktop_default") : c.desktop === "macos" ? t("set.desktop_macos")
+      : c.desktop === "linux" ? t("set.desktop_linux") : t("set.desktop_none");
+    $("sxBrowserNote").textContent = !c ? "" : c.secure || location.hostname === "localhost" ? t("set.browser_ok") : t("set.browser_https");
+  }
   async function openSettings() {
     showCat(sxCat);
+    I18n.mountPicker($("sxLang"));
     settingsOpeners.forEach(f => { try { f(); } catch (_) {} });
     ["sxConnMsg", "sxAccessMsg", "sxNotifMsg", "sxRobotMsg", "sxForgetMsg"].forEach(i => say(i, ""));
     try {
       const [c, a] = await Promise.all([api("config"), api("about")]);
       sx.cfg = c; const f = c.config;
-      $("sxWho").innerHTML = `Signed in to iRobot as <b>${esc(f.email)}</b><br>Robot <b>${esc(f.robot_name || "unknown")}</b>${f.robot_sku ? " · model " + esc(f.robot_sku) : ""}`;
       $("sxLan").checked = f.lan_access; $("sxLan").disabled = c.env_host;
       $("sxDesk").checked = !!f.desktop_notifications; $("sxDesk").disabled = !c.desktop;
-      $("sxDeskLbl").textContent = c.desktop === "macos" ? "Show macOS notifications from this computer"
-        : c.desktop === "linux" ? "Show desktop notifications from this computer" : "Desktop notifications are not available on this computer";
+      fillSxTexts();
       $("sxNtfy").value = f.ntfy_topic || "";
-      $("sxBrowserNote").textContent = c.secure || location.hostname === "localhost" ? "Browser notifications: use the Enable notifications button at the top."
-        : "Browser notifications need https or the address http://localhost. Use ntfy for your phone, or open Dustboard at http://localhost on this computer.";
-      $("sxVersion").innerHTML = `Dustboard <b>${esc(c.version)}</b>`; $("sxDiag").value = a.diagnostics;
+      $("sxDiag").value = a.diagnostics;
       const maps = (state && state.maps || []).filter(m => (m.rooms || []).length);
-      $("sxMap").innerHTML = '<option value="">Not set</option>' + maps.map(m => `<option>${esc(m.name)}</option>`).join("");
+      $("sxMap").innerHTML = `<option value="">${esc(t("set.not_set"))}</option>` + maps.map(m => `<option>${esc(m.name)}</option>`).join("");
       const cur = f.empty_bin_room;
       if (cur && maps.some(m => m.name === cur.map)) $("sxMap").value = cur.map;
       fillRooms(cur && cur.room);
@@ -1647,34 +1771,41 @@ svg { display: block; }
   $("sxMap").addEventListener("change", () => fillRooms());
   $("sxPwToggle").addEventListener("click", () => { $("sxPwForm").hidden = !$("sxPwForm").hidden; $("sxPw").focus(); });
   $("sxPwForm").addEventListener("submit", async e => {
-    e.preventDefault(); say("sxConnMsg", "Signing in to iRobot...", true);
-    try { await api("connection", { password: $("sxPw").value }); $("sxPw").value = ""; $("sxPwForm").hidden = true; say("sxConnMsg", "Signed in again. Reconnecting to your robot.", true); }
+    e.preventDefault(); say("sxConnMsg", t("set.signing_in"), true);
+    try { await api("connection", { password: $("sxPw").value }); $("sxPw").value = ""; $("sxPwForm").hidden = true; say("sxConnMsg", t("set.signed_again"), true); }
     catch (err) { say("sxConnMsg", err.message); }
   });
   $("sxAccessForm").addEventListener("submit", async e => {
     e.preventDefault();
-    try { await api("access", { current: $("sxCur").value, new: $("sxNew").value }); $("sxCur").value = $("sxNew").value = ""; say("sxAccessMsg", "Code changed. Other devices are signed out.", true); }
+    try { await api("access", { current: $("sxCur").value, new: $("sxNew").value }); $("sxCur").value = $("sxNew").value = ""; say("sxAccessMsg", t("set.code_changed"), true); }
     catch (err) { say("sxAccessMsg", err.message); }
   });
   $("sxSignOut").addEventListener("click", async () => { try { await api("logout", {}); } finally { location.href = "/login"; } });
   $("sxLan").addEventListener("change", async () => {
     const r = await patch({ lan_access: $("sxLan").checked }, "sxAccessMsg", "");
-    if (r) say("sxAccessMsg", r.restart_required ? "Saved. Restart Dustboard to apply." : "Saved.", true); else $("sxLan").checked = !$("sxLan").checked;
+    if (r) say("sxAccessMsg", r.restart_required ? t("set.saved_restart") : t("set.saved"), true); else $("sxLan").checked = !$("sxLan").checked;
   });
-  $("sxNotifSave").addEventListener("click", () => patch({ desktop_notifications: $("sxDesk").checked, ntfy_topic: $("sxNtfy").value.trim() }, "sxNotifMsg", "Saved."));
-  $("sxNotifTest").addEventListener("click", async () => { try { await api("notify/test", {}); say("sxNotifMsg", "Test sent. It uses what you saved.", true); } catch (e) { say("sxNotifMsg", e.message); } });
-  $("sxRoomSave").addEventListener("click", () => patch({ empty_bin_room: $("sxMap").value ? { map: $("sxMap").value, room: $("sxRoom").value } : null }, "sxRobotMsg", "Saved."));
-  $("sxCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sxDiag").value); toast("Copied"); } catch (_) { $("sxDiag").select(); toast("Press Ctrl or Cmd + C"); } });
+  $("sxNotifSave").addEventListener("click", () => patch({ desktop_notifications: $("sxDesk").checked, ntfy_topic: $("sxNtfy").value.trim() }, "sxNotifMsg", t("set.saved")));
+  $("sxNotifTest").addEventListener("click", async () => { try { await api("notify/test", {}); say("sxNotifMsg", t("set.test_sent"), true); } catch (e) { say("sxNotifMsg", e.message); } });
+  $("sxRoomSave").addEventListener("click", () => patch({ empty_bin_room: $("sxMap").value ? { map: $("sxMap").value, room: $("sxRoom").value } : null }, "sxRobotMsg", t("set.saved")));
+  $("sxCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sxDiag").value); toast(t("common.copied")); } catch (_) { $("sxDiag").select(); toast(t("set.press_copy")); } });
   $("sxForgetForm").addEventListener("submit", async e => {
     e.preventDefault();
-    if (!confirm("Forget this robot and return to first-run setup?")) return;
+    if (!confirm(t("set.forget_confirm"))) return;
     try { await api("connection/forget", { code: $("sxForgetCode").value }); location.href = "/setup"; } catch (err) { say("sxForgetMsg", err.message); }
   });
 
   // ---------- API for features (static/features/*.js, served together as /features.js) ----------
   const stateListeners = [], settingsOpeners = [];
   window.Dustboard = {
-    api, toast, esc, fmtTime, errText,
+    api, toast, esc, fmtTime, errText, t, tHtml,
+    // Server words shown as data (history "what"/"by", part names): translated here so every page says them the same way.
+    label: {
+      what: v => WHAT_KEYS[v] ? t(WHAT_KEYS[v]) : v,
+      by: v => v === "Unknown" ? t("common.unknown") : BY_KEYS[v] ? t(BY_KEYS[v]) : v,
+      part: v => PART_KEYS[v] ? t(PART_KEYS[v]) : v,
+    },
+    onLang(fn) { I18n.onChange(fn); },   // called after the language changed (static data-i18n text is already updated)
     get state() { return state; },
     onState(fn) { stateListeners.push(fn); if (state) fn(state); },
     onEvent(fn) { eventListeners.push(fn); },
@@ -1682,7 +1813,7 @@ svg { display: block; }
     onMapRender(fn) { mapListeners.push(fn); },
     // A whole page of its own, with a text link at the bottom of the menu: Dustboard.addPage("manual", "Manual", element, onShow)
     // nav: "bottom" (text link, default), "appbar" (an icon already in the top bar, data-nav=id) or "none" (reached another way)
-    addPage(id, label, el, onShow, nav = "bottom") {
+    addPage(id, label, el, onShow, nav = "bottom") {   // label: i18n key
       el.classList.add("panel", "x-page"); el.hidden = true; el.id = "xp-" + id; $("layout").appendChild(el);
       XPAGES[id] = { el, onShow }; if (nav === "bottom") addNav(id, label, "bottom");
     },
@@ -1690,7 +1821,7 @@ svg { display: block; }
     // A strip of quick settings at the top of a page (a tab): Dustboard.addQuick("log", element)
     addQuick(tabId, el) {
       const first = $(TABS[tabId][0]); if (!first) return;
-      el.id = el.id || "qs-" + tabId; el.classList.add("qs", "sx"); el.hidden = tabId !== tab;
+      el.id = el.id || "qs-" + tabId; el.classList.add("qs", "sx"); el.hidden = tabId !== tab; el.dataset.qsLabel = t("common.quick_settings");
       first.parentNode.insertBefore(el, first); TABS[tabId].unshift(el.id);
     },
     setHistoryLimit(n) { histLimit = n; loadHistory(true); },
@@ -1698,7 +1829,7 @@ svg { display: block; }
     addTab(id, label, el, onShow) {
       addNav(id, label, "opts");
       const btn = document.createElement("button");
-      btn.type = "button"; btn.setAttribute("role", "tab"); btn.setAttribute("aria-selected", "false"); btn.dataset.tab = id; btn.textContent = label;
+      btn.type = "button"; btn.setAttribute("role", "tab"); btn.setAttribute("aria-selected", "false"); btn.dataset.tab = id; btn.dataset.i18n = label; btn.textContent = t(label);
       $("logTabs").appendChild(btn);
       el.id = el.id || "tab-" + id; el.hidden = true; TABS[id] = [el.id]; tabShow[id] = onShow;
       $("opts").parentNode.appendChild(el);
@@ -1706,7 +1837,7 @@ svg { display: block; }
     // opts.first puts the section above the others of its group
     addSettingsSection(title, el, onOpen, opts = {}) {
       const sec = document.createElement("section"), h = document.createElement("h3");
-      h.textContent = title; sec.append(h, el); sec.dataset.cat = CAT_OF[title] || "general"; sec.hidden = sec.dataset.cat !== sxCat;
+      h.dataset.i18n = title; h.textContent = t(title); sec.append(h, el); sec.dataset.cat = CAT_OF[I18n.en(title)] || CAT_OF[title] || "general"; sec.hidden = sec.dataset.cat !== sxCat;
       const peer = opts.first && $("sxBody").querySelector(`:scope > section[data-cat="${sec.dataset.cat}"]`);
       $("sxBody").insertBefore(sec, peer || null);
       if (onOpen) settingsOpeners.push(onOpen);
@@ -1740,6 +1871,19 @@ svg { display: block; }
       }
     };
   }
+  // Language switch at runtime: static data-i18n text was updated by i18n.js already; rebuild everything the script drew.
+  I18n.onChange(() => {
+    updNb(); fillSxTexts();
+    document.querySelectorAll(".qs").forEach(el => { el.dataset.qsLabel = t("common.quick_settings"); });
+    if (state) { roomsSig = ""; render(state); }
+    if (schedLoaded) renderSched();
+    if (tab === "hist") loadHistory(true);
+    if (view === "map") renderMap(true);
+    showCat(sxCat, true);
+    I18n.mountPicker($("sxLang"));
+  });                                              // Settings keeps what you typed: only its texts are redrawn (fillSxTexts, showCat)
+  updNb(); fillSxTexts();
+  document.querySelectorAll(".qs").forEach(el => { el.dataset.qsLabel = t("common.quick_settings"); });
   connect();
   api("config").then(c => { $("ver").textContent = "v" + c.version; $("ver").hidden = false; }).catch(() => {});
   $("ver").addEventListener("click", () => showPage("changelog"));

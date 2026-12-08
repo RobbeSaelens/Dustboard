@@ -42,12 +42,18 @@ def verify_code(code: str, stored: dict | None) -> bool:
     return hmac.compare_digest(got, want)
 
 
-def check_code_strength(code: str) -> str | None:
+def code_problem(code: str) -> tuple[str, str, dict[str, int] | None] | None:
+    """What is wrong with a new access code as (English message, stable error code, message args), or None."""
     if len(code) < MIN_CODE_LENGTH:
-        return f"Use at least {MIN_CODE_LENGTH} characters."
+        return f"Use at least {MIN_CODE_LENGTH} characters.", "code_too_short", {"min": MIN_CODE_LENGTH}
     if len(set(code)) < 4:
-        return "Use a code with more variety."
+        return "Use a code with more variety.", "code_low_variety", None
     return None
+
+
+def check_code_strength(code: str) -> str | None:
+    problem = code_problem(code)
+    return problem[0] if problem else None
 
 
 def rotate_hook_token(cfg) -> bool:

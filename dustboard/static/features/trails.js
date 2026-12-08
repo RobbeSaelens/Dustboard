@@ -2,9 +2,10 @@
 (() => {
   const D = window.Dustboard;
   if (!D) return;
+  const { t } = window.I18n;
   const NS = "http://www.w3.org/2000/svg";
   const REPLAY_MS = 8000, HEAT_DAYS = 30, TTL = 20000;
-  const MODES = [["off", "Off"], ["last", "Last clean"], ["heat", "Heat " + HEAT_DAYS + " d"]];
+  const MODES = [["off", "f.trails.off"], ["last", "f.trails.last"], ["heat", "f.trails.heat"]];   // i18n keys; "heat" = "Heat 30 d" (HEAT_DAYS)
 
   const css = document.createElement("style");
   css.textContent = `
@@ -27,10 +28,10 @@
 
   const bar = document.createElement("div");
   bar.className = "tr-ctl";
-  bar.innerHTML = '<span class="tr-name" id="trName">Path</span>' +
+  bar.innerHTML = '<span class="tr-name" id="trName" data-i18n="f.trails.path">Path</span>' +
     '<div class="seg" role="radiogroup" aria-labelledby="trName" id="trSeg">' +
-    MODES.map(([id, label]) => `<button type="button" role="radio" aria-checked="false" data-trail="${D.esc(id)}">${D.esc(label)}</button>`).join("") +
-    '</div><button type="button" class="linkbtn tr-replay" id="trReplay">Replay</button><span class="tr-note" id="trNote" role="status"></span>';
+    MODES.map(([id, label]) => `<button type="button" role="radio" aria-checked="false" data-trail="${D.esc(id)}" data-i18n="${label}">${D.esc(t(label))}</button>`).join("") +
+    '</div><button type="button" class="linkbtn tr-replay" id="trReplay" data-i18n="f.trails.replay">Replay</button><span class="tr-note" id="trNote" role="status"></span>';
   const vs = document.getElementById("viewSeg");
   if (vs && vs.parentNode) vs.parentNode.insertBefore(bar, vs.nextSibling);
   const note = bar.querySelector("#trNote"), replayBtn = bar.querySelector("#trReplay");
@@ -49,7 +50,11 @@
     return p;
   }
 
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; replayBtn.textContent = "Replay"; }
+  function setReplayLabel(running) {
+    const key = running ? "f.trails.stop" : "f.trails.replay";
+    replayBtn.dataset.i18n = key; replayBtn.textContent = t(key);
+  }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; setReplayLabel(false); }
 
   function layer() {
     const { svg } = ctx;
@@ -68,7 +73,7 @@
 
   async function lastClean(mapId) {
     const list = await fetchCached("trails");
-    const pick = (Array.isArray(list) ? list : []).find(t => t.points > 1 && (t.map_id === mapId || t.map_id == null));
+    const pick = (Array.isArray(list) ? list : []).find(x => x.points > 1 && (x.map_id === mapId || x.map_id == null));
     if (!pick) return null;
     const doc = await fetchCached("trails/" + encodeURIComponent(pick.id));
     return doc && Array.isArray(doc.points) && doc.points.length > 1 ? doc : null;
@@ -86,7 +91,7 @@
     };
     if (!animate) { place(xy.length); return; }
     const mine = token, t0 = performance.now();
-    replayBtn.textContent = "Stop";
+    setReplayLabel(true);
     const step = now => {
       if (mine !== token) return;
       const k = Math.min(1, (now - t0) / REPLAY_MS);
@@ -98,7 +103,7 @@
 
   function drawHeat(g, frame, data) {
     const cell = data.cell, cells = data.cells || [];
-    if (!cells.length) { setNote("No recorded cleans yet"); return; }
+    if (!cells.length) { setNote(t("f.trails.no_cleans")); return; }
     const max = Math.max(...cells.map(c => c[2])), w = Math.abs(frame.fx(cell) - frame.fx(0)), h = Math.abs(frame.fy(0) - frame.fy(cell));
     const frag = document.createDocumentFragment();
     for (const [cx, cy, n] of cells) {
@@ -111,7 +116,7 @@
       frag.appendChild(r);
     }
     g.appendChild(frag);
-    setNote(data.trails + (data.trails === 1 ? " clean" : " cleans"));
+    setNote(t("f.trails.cleans", { n: data.trails }));
   }
 
   async function draw(animate) {
@@ -126,7 +131,7 @@
       if (mode === "last") {
         const doc = await lastClean(mapId);
         if (mine !== token) return;
-        if (!doc) { setNote("No recorded clean for this map yet"); return; }
+        if (!doc) { setNote(t("f.trails.no_clean_map")); return; }
         const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
         drawLast(g, frame, doc, animate && !reduce);
       } else {
@@ -136,7 +141,7 @@
         drawHeat(g, frame, data);
       }
     } catch (e) {
-      if (mine === token) setNote("Could not load paths");
+      if (mine === token) setNote(t("f.trails.load_failed"));
     }
   }
 
@@ -153,5 +158,6 @@
     draw(true);
   });
 
+  window.I18n.onChange(() => { bar.querySelectorAll("button[data-trail]").forEach(b => { b.textContent = t(b.dataset.i18n); }); if (raf) setReplayLabel(true); else draw(false); });
   D.onMapRender((svg, frame, mapId) => { ctx = { svg, frame, mapId }; draw(false); });
 })();
