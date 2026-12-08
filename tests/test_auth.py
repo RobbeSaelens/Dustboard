@@ -47,3 +47,21 @@ def test_rotate_hook_token_only_when_one_is_set():
     cfg = {"features": {"hooks": {"token": "old"}}}
     assert rotate_hook_token(cfg) is True and cfg["features"]["hooks"]["token"] not in ("old", "")
     assert rotate_hook_token({"features": {}}) is False and rotate_hook_token({}) is False
+
+
+def test_rotating_the_client_address_does_not_get_unlimited_guesses():
+    lim = auth.RateLimiter(limit=3, window=60, total_limit=10)
+    now = 1000.0
+    for i in range(10):                                   # a different "address" for every guess
+        assert not lim.blocked(f"10.0.0.{i}", now)
+        lim.fail(f"10.0.0.{i}", now)
+    assert lim.blocked("10.0.0.99", now)                  # a fresh address is refused too while the total is used up
+    assert not lim.blocked("10.0.0.99", now + 61)         # and it recovers when the window passes
+
+
+def test_a_correct_code_does_not_clear_the_total():
+    lim = auth.RateLimiter(limit=3, window=60, total_limit=4)
+    for i in range(4):
+        lim.fail(f"a{i}", 1000.0)
+    lim.reset("a0")
+    assert lim.blocked("someone", 1000.0)

@@ -6,6 +6,7 @@ DUSTBOARD_PASSWORD in the environment overrides both.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import keyring
@@ -22,13 +23,26 @@ def fallback_path() -> Path:
     return home() / "password"
 
 
+def _kr():
+    """On a Mac always the real Keychain: a keyringrc file or PYTHON_KEYRING_BACKEND must not be able to send the iRobot
+    password to a plain-text file backend. Elsewhere the configured backend (a failure falls back to the private file)."""
+    if sys.platform == "darwin":
+        try:
+            from keyring.backends import macOS
+
+            return macOS.Keyring()
+        except Exception:
+            return keyring
+    return keyring
+
+
 def get_password(email: str) -> str | None:
     env = os.environ.get("DUSTBOARD_PASSWORD") or os.environ.get("SNUFFER_PASSWORD")
     if env:
         return env
     try:
         for service in (SERVICE, OLD_SERVICE):
-            pw = keyring.get_password(service, email)
+            pw = _kr().get_password(service, email)
             if pw:
                 return pw
     except Exception:
@@ -46,8 +60,9 @@ def get_password(email: str) -> str | None:
 def set_password(email: str, password: str) -> str:
     """Stores the password, returns where it went."""
     try:
-        keyring.set_password(SERVICE, email, password)
-        if keyring.get_password(SERVICE, email) == password:
+        kr = _kr()
+        kr.set_password(SERVICE, email, password)
+        if kr.get_password(SERVICE, email) == password:
             return "keychain"
     except Exception:
         pass

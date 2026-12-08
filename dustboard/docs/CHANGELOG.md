@@ -2,6 +2,17 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.6.1 - 2026-12-08
+
+Easier Raspberry Pi setup and two security hardening changes.
+
+### Added
+- **Raspberry Pi installer from PyPI:** `install_pi.sh` now installs Dustboard with pipx and sets up the service, with one command and no project folder to copy. Update the Pi with `pipx upgrade dustboard && systemctl --user restart dustboard`.
+
+### Changed
+- **Sign-in limit across all devices:** besides 5 wrong tries a minute per device, wrong access codes are now also limited to 30 a minute in total, so a program on the same computer can no longer get unlimited guesses by changing the address it claims.
+- **iRobot password on a Mac:** it always goes to the macOS Keychain, whatever keyring configuration is set, never to a plain-text file backend.
+
 ## 0.6.0 - 2026-12-08
 
 Dustboard now speaks Dutch, comes with an optional menu-bar helper for macOS, and has tidier dropdowns and sign-in pages.

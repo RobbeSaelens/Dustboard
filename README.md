@@ -202,14 +202,18 @@ first one offline.
 1. **SD card.** In Raspberry Pi Imager choose Raspberry Pi 3, Raspberry Pi OS Lite (64-bit).
    Under Edit settings set the hostname `dustboard`, a username and password, your Wi-Fi, country BE,
    time zone Europe/Brussels, and tick Enable SSH. Write the card, put it in the Pi, power it on.
-2. **Copy the app** from your computer to the Pi (this folder only; your settings and password stay behind):
-   `rsync -a --exclude .venv --exclude __pycache__ ~/projects/dustboard/ youruser@dustboard.local:dustboard/`
-3. **Install** on the Pi: `ssh youruser@dustboard.local`, then `cd dustboard && ./install_pi.sh`.
-   It installs Python packages and a systemd service that starts on boot and restarts if it stops.
-4. **Set up**: open `http://dustboard.local:8799/` and follow the wizard. The setup code is in `journalctl -u dustboard -n 20`.
+2. **Install** on the Pi: `ssh youruser@dustboard.local`, then run the installer (it needs Python 3.11 or newer, which
+   Raspberry Pi OS Bookworm has):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/install_pi.sh | bash
+   ```
+   It installs Dustboard from PyPI with pipx and sets it up as a service that starts on boot and restarts if it stops
+   (`sudo loginctl enable-linger` plus `dustboard service install --lan`). To read the script first, open it on GitHub.
+3. **Set up**: open `http://dustboard.local:8799/` and follow the wizard. The setup code is in `journalctl --user -u dustboard -n 20`.
    With no Keychain on the Pi the iRobot password goes in `~/.config/dustboard/password` (mode 600).
-5. **Stop the copy on the Mac**, then on the Pi: `sudo systemctl start dustboard`.
-   Logs: `journalctl -u dustboard -f`. Restart after a change: `sudo systemctl restart dustboard`.
+4. **Only one copy may run**: stop Dustboard on your Mac first (`dustboard service uninstall`, or quit it), because a second copy signed in
+   to the same iRobot account kicks the first one offline. Logs: `journalctl --user -u dustboard -f`.
+   Restart: `systemctl --user restart dustboard`.
 
 ### Reach it from anywhere with Tailscale
 
@@ -219,9 +223,11 @@ then at `http://dustboard:8799/` from anywhere. You sign in with your access cod
 `sudo tailscale serve --bg 8799` on the Pi and use the `https://` address it prints; that also makes
 browser notifications work on your phone.
 
-### Update the Pi after changing the app
+### Update the Pi
 
-Run the rsync line from step 2 again, then `ssh youruser@dustboard.local sudo systemctl restart dustboard`.
+```bash
+ssh youruser@dustboard.local 'pipx upgrade dustboard && systemctl --user restart dustboard'
+```
 
 ## Things learned about this robot
 
@@ -252,14 +258,14 @@ Run the rsync line from step 2 again, then `ssh youruser@dustboard.local sudo sy
 
 Working: live status and dashboard (desktop and phone), notifications, Find / Clean / Dock / Pause / Stop,
 room cleaning, map with live position, history, schedule editing, suction and carpet boost, Empty bin as a
-short clean, Pi install files (`install_pi.sh`, `creds.py`; not yet run on a Pi), start at login (`dustboard service install`).
+short clean, Pi installer (`install_pi.sh`, tested in a Debian Bookworm container but not yet on a real Pi), start at login (`dustboard service install`).
 
 Non-stop clean: the guard logic passes its offline tests, and on the real robot `resume` was confirmed to
 bring the robot back from "heading home" to cleaning within 3 seconds (tested from `hmUsrDock`; the real
 trigger is `hmMidMsn`). Not yet tested with the robot actually upstairs on Boven.
 
 Open:
-- Raspberry Pi 3 B+ is found; flash it, run `install_pi.sh`, then Tailscale (steps above).
+- Raspberry Pi 3 B+ is found; flash it, run the installer, then Tailscale (steps above).
 - Carry the robot upstairs and run "Start non-stop clean" once to see the whole flow.
 - Ideas: ntfy phone push, a short 'tid' zone next to the base for a faster Empty bin (only useful if the
   base empties after it; depends on `autoevacFreq`, which this robot does not expose).

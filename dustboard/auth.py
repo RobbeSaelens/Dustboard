@@ -100,9 +100,13 @@ def set_login_cookie(request: web.Request, response: web.StreamResponse, secret:
 class RateLimiter:
     """Counts failed attempts per key (an IP address) inside a sliding window."""
 
-    def __init__(self, limit: int = LOGIN_FAILS, window: float = LOGIN_WINDOW):
+    def __init__(self, limit: int = LOGIN_FAILS, window: float = LOGIN_WINDOW, total_limit: int | None = None):
         self.limit, self.window = limit, window
+        # Across all keys: a local process can rotate the (forwarded) address it claims, so one bucket per address
+        # alone would not slow it down. Normal use never comes near this.
+        self.total_limit = total_limit if total_limit is not None else limit * 6
         self._fails: dict[str, deque] = defaultdict(deque)
+        self._all: deque = deque()
 
     def _prune(self, key: str, now: float) -> deque:
         q = self._fails[key]
@@ -112,11 +116,14 @@ class RateLimiter:
 
     def blocked(self, key: str, now: float | None = None) -> bool:
         now = now or time.time()
-        return len(self._prune(key, now)) >= self.limit
+        while self._all and now - self._all[0] > self.window:
+            self._all.popleft()
+        return len(self._prune(key, now)) >= self.limit or len(self._all) >= self.total_limit
 
     def fail(self, key: str, now: float | None = None) -> None:
         now = now or time.time()
         self._prune(key, now).append(now)
+        self._all.append(now)
 
     def reset(self, key: str) -> None:
         self._fails.pop(key, None)

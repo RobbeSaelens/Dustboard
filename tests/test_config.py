@@ -76,3 +76,22 @@ def test_a_saved_assistant_key_is_forgotten_after_the_feature_was_removed():
     again = load_config()
     assert "assistant" not in again["features"] and "presets" in again["features"]
     assert "sk-OLD-SECRET" not in again.path.read_text()
+
+
+def test_the_irobot_password_never_goes_through_a_configured_keyring_backend_on_a_mac(monkeypatch):
+    """A keyringrc / PYTHON_KEYRING_BACKEND pointing at a plain-file backend must not receive the iRobot password."""
+    import sys
+
+    import keyring
+    from keyring.backends import macOS
+
+    from dustboard import creds
+
+    store = {}
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(keyring, "set_password", lambda *a: (_ for _ in ()).throw(AssertionError("configured backend used")))
+    monkeypatch.setattr(keyring, "get_password", lambda *a: (_ for _ in ()).throw(AssertionError("configured backend used")))
+    monkeypatch.setattr(macOS.Keyring, "set_password", lambda self, s, u, p: store.__setitem__((s, u), p))
+    monkeypatch.setattr(macOS.Keyring, "get_password", lambda self, s, u: store.get((s, u)))
+    assert creds.set_password("me@example.com", "pw-123") == "keychain"
+    assert creds.get_password("me@example.com") == "pw-123"

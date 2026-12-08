@@ -14,7 +14,7 @@ Dustboard is an unofficial, self-hosted dashboard for iRobot Roomba robots that 
 - **Docker:** run `docker compose up -d --build` in the project folder, then `docker compose logs dustboard` to see the setup code. Settings live in the `dustboard-data` volume.
 - **pipx:** run `pipx install dustboard`, then `dustboard`. Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`).
 - **Project folder:** create a virtual environment, install with `pip install .`, then run `.venv/bin/python -m dustboard`. Stop it with Ctrl+C in that terminal.
-- **Raspberry Pi:** run `./install_pi.sh` on the Pi. It installs a service that starts on boot and restarts if it stops.
+- **Raspberry Pi:** on the Pi (Python 3.11 or newer, for example Raspberry Pi OS Bookworm) run `curl -fsSL https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/install_pi.sh | bash`. It installs Dustboard from PyPI with pipx and sets it up as a service that starts on boot and restarts if it stops. Update it later with `pipx upgrade dustboard && systemctl --user restart dustboard`.
 
 ### Start at login
 After a pipx, pip or project-folder install, run `dustboard service install` once. On a Mac this adds a launchd agent, on Linux a systemd user service. Dustboard then starts when you log in, restarts if it stops, and writes its log to `dustboard.log` in the settings folder (on Linux: `journalctl --user -u dustboard`).
@@ -44,7 +44,7 @@ When there are no saved settings, Dustboard starts in setup mode and prints a **
 4. Choose an **access code** (8 or more characters) and decide about notifications. You can change everything later in Settings.
 
 ### Signing in
-You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a minute per device). A sign-in lasts 30 days on that browser. Changing the access code signs out every other device.
+You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a minute per device, 30 in total). A sign-in lasts 30 days on that browser. Changing the access code signs out every other device.
 
 ### Opening Dustboard from your phone
 By default Dustboard only answers on the computer it runs on (`localhost`). To use it from a phone, turn on network access in **Settings, General, Access** and restart Dustboard, then open `http://<computer address>:8799/`. Anyone on your Wi-Fi can reach the sign-in page, so keep the access code private. For use away from home, see "Reaching Dustboard from anywhere".
@@ -256,7 +256,7 @@ Reload the page. A browser that installed Dustboard as an app may need to be clo
 
 ### Limits at a glance
 - Presets: 24. Routines: 20. Webhook: 12 calls a minute.
-- Sign-in: 5 wrong tries a minute per device, sessions last 30 days.
+- Sign-in: 5 wrong tries a minute per device and 30 across all devices together, sessions last 30 days.
 - Non-stop clean: up to 6 resends per job, switches off after 4 hours.
 - History shows 15 or 45 cleans; stats cover 7, 30 or 90 days; recorded paths keep the newest 60 cleans.
 - The log shows the 20 latest events.
