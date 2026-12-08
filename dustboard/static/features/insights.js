@@ -122,7 +122,7 @@
   D.addTab("stats", "Stats", stats, loadStats);
   const statsQs = document.createElement("div");
   statsQs.innerHTML = `<div class="qs-item">Period <div class="seg" role="radiogroup" aria-label="Period"><button type="button" role="radio" aria-checked="false" data-v="7">7 days</button><button type="button" role="radio" aria-checked="true" data-v="30">30 days</button><button type="button" role="radio" aria-checked="false" data-v="90">90 days</button></div></div>
-    <div class="qs-item">A room is overdue after <input id="qsOverdue" type="text" inputmode="numeric" aria-label="Days">days<button class="sx-btn" type="button" id="qsOverdueSave">Save</button><span class="qs-msg" id="qsOverdueMsg" role="status"></span></div>`;
+    <div class="qs-item"><span>A room is overdue after</span><span class="qs-row"><input id="qsOverdue" type="text" inputmode="numeric" aria-label="Days">days<button class="sx-btn" type="button" id="qsOverdueSave">Save</button></span><span class="qs-msg" id="qsOverdueMsg" role="status"></span></div>`;
   D.addQuick("stats", statsQs);
   statsQs.addEventListener("click", e => {
     const b = e.target.closest("button[data-v]"); if (!b) return;
@@ -157,7 +157,7 @@
   });
   D.addTab("care", "Care", care, loadCare);
   const careQs = document.createElement("div");
-  careQs.innerHTML = `<div class="qs-item">Flag a part as worn at <input id="qsSoon" type="text" inputmode="numeric" aria-label="Percent used">% used<button class="sx-btn" type="button" id="qsSoonSave">Save</button><span class="qs-msg" id="qsSoonMsg" role="status"></span></div>`;
+  careQs.innerHTML = `<div class="qs-item"><span>Flag a part as worn at</span><span class="qs-row"><input id="qsSoon" type="text" inputmode="numeric" aria-label="Percent used">% used<button class="sx-btn" type="button" id="qsSoonSave">Save</button></span><span class="qs-msg" id="qsSoonMsg" role="status"></span></div>`;
   D.addQuick("care", careQs);
   (async () => { try { $("qsSoon").value = (await api("insights/settings")).soon_pct; } catch (_) { /* shown empty */ } })();
   $("qsSoonSave").addEventListener("click", async () => {

@@ -131,6 +131,7 @@ svg { display: block; }
 .navitem:hover { color: var(--color-text); background: var(--color-raised); }
 .navitem[aria-current="page"] { color: var(--color-text); background: var(--color-raised-2); }
 .navitem[aria-current="page"] svg { color: var(--color-accent); }
+.top-right .navitem { display: none; }
 
 .layout { display: grid; gap: 16px; }
 .main-col, .side-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
@@ -434,9 +435,16 @@ svg { display: block; }
   .layout[data-page="settings"] { grid-template-columns: minmax(0, 1fr); }
   .layout[data-page="settings"] > .settings-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 28px 32px; }
   #settingsBtn { display: none; }
-  .panel.activity { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 24px 28px; }
+  .top-right .navitem { display: flex; }
+  /* the page's content on the left, its quick settings on the right */
+  .panel.activity { display: grid; grid-template-columns: minmax(0, 1fr) 288px; grid-template-rows: auto minmax(0, 1fr); column-gap: 32px; height: 100%; min-height: 0; padding: 24px 28px; }
   .activity .panel-head { display: none; }
-  .activity .log, .activity .hist, .activity .pane { overflow-y: auto; flex: 1 1 0; min-height: 80px; margin-right: -12px; padding-right: 12px; max-width: 880px; }
+  .activity .log, .activity .pane { grid-column: 1; grid-row: 1 / span 2; }
+  .activity #histSum { grid-column: 1; grid-row: 1; }
+  .activity .hist { grid-column: 1; grid-row: 2; }
+  .activity .log, .activity .hist, .activity .pane { overflow-y: auto; min-height: 80px; margin-right: 0; padding-right: 12px; max-width: none; }
+  .activity > .qs { grid-column: 2; grid-row: 1 / span 2; align-self: start; max-height: 100%; overflow-y: auto; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 20px; margin: 0; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--r-panel); background: var(--color-sunk); }
+  .activity > .qs::before { content: "Quick settings"; color: var(--color-muted); font-size: 13px; }
 }
 @media (min-width: 1024px) and (min-height: 860px) { .rig { transform: scale(1.1); } }
 @media (min-width: 1024px) and (min-height: 1000px) { .rig { transform: scale(1.25); } }
@@ -495,6 +503,7 @@ svg { display: block; }
 .qs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid var(--color-line); }
 .qs[hidden] { display: none; }
 .qs-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-2); }
+.qs-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .qs-item .seg button { height: 28px; padding: 0 12px; font-size: 13px; }
 .qs-item input[type=text], .qs-item select { height: 32px; width: 88px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line-2); background: var(--color-sunk); color: var(--color-text); font: 13px var(--font-ui); }
 .qs-item select { width: auto; max-width: 150px; }
@@ -522,6 +531,11 @@ svg { display: block; }
 .sx .sx-msg.ok { color: var(--color-good); }
 .sx .sx-facts { margin: 0 0 12px; color: var(--color-text-2); font-size: 14px; }
 .sx .sx-facts b { color: var(--color-text); font-weight: 500; }
+/* desktop: quick settings sit in a column, each label above its control (after the base .qs-item rule so it wins) */
+@media (min-width: 1024px) {
+  .qs-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .qs .seg { flex-wrap: wrap; }
+}
 /* phone overrides for the settings page and the right-column card; these come last so they win over the base rules above */
 @media (max-width: 1023.98px) {
   .settings-page { padding: 20px; }
@@ -997,6 +1011,7 @@ svg { display: block; }
       }
       const done = rows.filter(h => h.ok).length, area = rows.reduce((t, h) => t + (+h.sqm || 0), 0);
       $("histSum").textContent = rows.length ? `${rows.length} cleans · ${done} finished · ${Math.round(area)} m²` : "";
+      $("histSum").hidden = tab !== "hist" || !rows.length;
       $("hist").innerHTML = html || '<li><span class="empty">No cleans yet</span></li>';
     } catch (e) { $("hist").innerHTML = `<li><span class="empty">${esc(e.message)}</span></li>`; histLoaded = 0; }
   }
@@ -1145,11 +1160,12 @@ svg { display: block; }
     care: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
-  const navEl = id => document.querySelector(`#sideNav [data-nav="${id}"]`);
+  const navEl = id => document.querySelector(`.topbar [data-nav="${id}"]`);
   function addNav(id, label, beforeId) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "navitem"; b.dataset.nav = id;
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>'}</svg><span>${esc(label)}</span>`;
+    if (id === "settings") { document.querySelector(".top-right").appendChild(b); return; }       // bottom of the sidebar
     const ref = beforeId && navEl(beforeId);
     $("sideNav").insertBefore(b, ref || null);
   }
@@ -1157,11 +1173,10 @@ svg { display: block; }
     $("layout").dataset.page = name === "home" ? "home" : name === "settings" ? "settings" : "activity";
     if (name === "settings") openSettings();
     else if (name !== "home") showTab(name);
-    document.querySelectorAll("#sideNav .navitem").forEach(b => b.toggleAttribute("aria-current", b.dataset.nav === name));
-    document.querySelectorAll("#sideNav .navitem").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.querySelectorAll(".topbar .navitem").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   }
   [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"], ["settings", "Settings"]].forEach(([id, label]) => addNav(id, label));
-  $("sideNav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
+  document.querySelector(".topbar").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
   navEl("home").setAttribute("aria-current", "page");
   function showTab(name) {
     tab = name;

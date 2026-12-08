@@ -54,8 +54,9 @@
   pick(groups[2], v => { $("hist").dataset.by = v === "all" ? "" : v; tidyDays(); });
 
   // ---------- Schedule: the robot's quiet hours ----------
-  const sched = strip(`<div class="qs-item" id="qsDnd" hidden>Robot quiet hours <input id="qsDndFrom" type="text" inputmode="numeric" placeholder="22:00" aria-label="Quiet from">to
-    <input id="qsDndTo" type="text" inputmode="numeric" placeholder="07:00" aria-label="Quiet until"><button class="sx-btn" type="button" id="qsDndSave">Save</button><span class="qs-msg" id="qsDndMsg" role="status"></span></div>`);
+  const sched = strip(`<div class="qs-item" id="qsDnd" hidden><span>Robot quiet hours</span>
+    <span class="qs-row"><input id="qsDndFrom" type="text" inputmode="numeric" placeholder="22:00" aria-label="Quiet from">to<input id="qsDndTo" type="text" inputmode="numeric" placeholder="07:00" aria-label="Quiet until"></span>
+    <span class="qs-row"><button class="sx-btn" type="button" id="qsDndSave">Save</button><span class="qs-msg" id="qsDndMsg" role="status"></span></span></div>`);
   D.addQuick("sched", sched);
   const note = (t) => { $("qsDndMsg").textContent = t || ""; };
   (async () => { try { const d = await api("dnd"); $("qsDnd").hidden = false; if (d.daily) { $("qsDndFrom").value = d.daily.start; $("qsDndTo").value = d.daily.end; } } catch (_) { /* the cloud may not offer it */ } })();
@@ -65,8 +66,8 @@
   });
 
   // ---------- Options: empty-bin room and the non-stop battery floor ----------
-  const opts = strip(`<div class="qs-item">Empty bin room <select id="qsMap" aria-label="Map"></select><select id="qsRoom" aria-label="Room"></select><button class="sx-btn" type="button" id="qsRoomSave">Save</button></div>
-    <div class="qs-item">Non-stop clean: go home to charge below <input id="qsBat" type="text" inputmode="numeric" aria-label="Battery percentage">%<button class="sx-btn" type="button" id="qsBatSave">Save</button></div>
+  const opts = strip(`<div class="qs-item"><span>Empty bin room</span><span class="qs-row"><select id="qsMap" aria-label="Map"></select><select id="qsRoom" aria-label="Room"></select></span><span class="qs-row"><button class="sx-btn" type="button" id="qsRoomSave">Save</button></span></div>
+    <div class="qs-item"><span>Non-stop clean: go home to charge below</span><span class="qs-row"><input id="qsBat" type="text" inputmode="numeric" aria-label="Battery percentage">%<button class="sx-btn" type="button" id="qsBatSave">Save</button></span></div>
     <span class="qs-msg" id="qsOptMsg" role="status"></span>`);
   D.addQuick("opts", opts);
   const maps = () => ((D.state && D.state.maps) || []).filter(m => (m.rooms || []).length);
