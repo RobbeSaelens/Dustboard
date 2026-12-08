@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dustboard"
-version = "0.1.0"
+version = "0.3.0"
 description = "Unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / Prime)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,7 +28,7 @@ dustboard = "dustboard.server:main"
 packages = ["dustboard", "dustboard.features"]
 
 [tool.setuptools.package-data]
-dustboard = ["static/*", "static/fonts/*", "static/features/*", "static/icons/*"]
+dustboard = ["static/*", "static/fonts/*", "static/features/*", "static/icons/*", "docs/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

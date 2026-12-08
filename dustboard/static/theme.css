@@ -131,7 +131,12 @@ svg { display: block; }
 /* the card's footer: help on top (when there is some), the legal line below, a rule above it all, full width of the card */
 .gate-foot { margin: 24px -32px 0; padding: 16px 32px 20px; border-top: 1px solid var(--color-line); background: var(--color-sunk); }
 .gate-foot p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-muted); }
-.gate-foot .help + p { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.gate-foot .help + .legal-row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.legal-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.legal-row .maker { flex: none; display: inline-flex; padding: 4px; margin: -4px; border-radius: 6px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease); }
+.legal-row .maker:hover { color: var(--color-text); }
+.rs-i { fill: currentColor; }
+.rs-d { fill: var(--color-accent); }
 .help summary { display: flex; align-items: center; justify-content: space-between; min-height: 24px; cursor: pointer; list-style: none; font-size: 14px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease); }
 .help summary::-webkit-details-marker { display: none; }
 .help summary::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--dur-micro) var(--ease); }
