@@ -369,39 +369,51 @@ svg { display: block; }
 .sched-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .sched-top b { display: block; font-size: 16px; font-weight: 500; }
 .sched-top .hint { margin-top: 2px; }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.wk-day { display: grid; align-content: start; gap: 4px; min-height: 96px; padding: 8px 6px; border-radius: 10px; background: var(--color-sunk); border: 1px solid var(--color-line); }
-.wk-day.today { border-color: var(--color-accent); }
-.wk-name { font-size: 12px; color: var(--color-muted); text-align: center; line-height: 16px; }
-.wk-day.today .wk-name { color: var(--color-accent); }
-.wk-none { text-align: center; color: var(--color-line-2); font-size: 13px; }
-.wk-chip {
-  display: grid; gap: 0; width: 100%; padding: 4px 6px; text-align: left; font: inherit; border-radius: 6px; cursor: pointer;
-  color: var(--color-text); background: var(--color-room-1); border: 0; border-left: 3px solid var(--color-accent); min-width: 0;
+.cal { --hh: 32px; display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); column-gap: 6px; padding: 12px 12px 12px 4px; min-width: 0; overflow-x: auto; border-radius: var(--r-control); background: var(--color-sunk); border: 1px solid var(--color-line); }
+.cal > * { min-width: 0; }
+.cal-h { display: grid; justify-items: center; gap: 2px; padding-bottom: 8px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.cal-h b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; font: 500 13px/1 var(--font-figure); color: var(--color-text-2); }
+.cal-h.today { color: var(--color-accent); }
+.cal-h.today b { background: var(--color-accent); color: var(--color-accent-ink); }
+.cal-axis { position: relative; }
+.cal-axis span { position: absolute; right: 6px; transform: translateY(-50%); font: 12px/16px var(--font-figure); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.cal-col { position: relative; border-left: 1px solid var(--color-line);
+  background: repeating-linear-gradient(to bottom, var(--color-line) 0, var(--color-line) 1px, transparent 1px, transparent var(--hh)); }
+.cal-col.today { background-color: rgba(242, 178, 92, 0.04); }
+.cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--color-accent); pointer-events: none; }
+.cal-now::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
+.cal-ev {
+  position: absolute; display: grid; align-content: center; gap: 0; padding: 0 6px; min-width: 0; text-align: left; font: inherit; cursor: pointer;
+  color: var(--color-text); background: var(--color-room-1); border: 0; border-left: 3px solid #6cc5d9; border-radius: 6px; overflow: hidden;
   transition: filter var(--dur-micro) var(--ease);
 }
-.wk-chip:hover { filter: brightness(1.25); }
-.wk-chip b { font: 500 12px/16px var(--font-figure); font-variant-numeric: tabular-nums; }
-.wk-chip span { font-size: 11px; line-height: 14px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wk-chip.c2 { background: var(--color-room-2); border-left-color: #d9a45b; }
-.wk-chip.c3 { background: var(--color-room-3); border-left-color: #8e9bf0; }
-.wk-chip.c4 { background: var(--color-room-4); border-left-color: #d48cc4; }
-.wk-chip.c5 { background: var(--color-room-5); border-left-color: #6fcf97; }
-.wk-chip.c1 { border-left-color: #6cc5d9; }
-.wk-chip.off { opacity: 0.45; border-left-color: var(--color-muted); }
-.sched-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.sched { display: grid; gap: 12px; align-content: start; padding: 16px; border-radius: var(--r-control); background: var(--color-sunk); border: 1px solid var(--color-line); }
+.cal-ev:hover { filter: brightness(1.3); }
+.cal-ev b { font: 500 12px/15px var(--font-figure); font-variant-numeric: tabular-nums; }
+.cal-ev span { font-size: 11px; line-height: 14px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev.c2 { background: var(--color-room-2); border-left-color: #d9a45b; }
+.cal-ev.c3 { background: var(--color-room-3); border-left-color: #8e9bf0; }
+.cal-ev.c4 { background: var(--color-room-4); border-left-color: #d48cc4; }
+.cal-ev.c5 { background: var(--color-room-5); border-left-color: #6fcf97; }
+.cal-ev.off { background: transparent; border: 1px dashed var(--color-line-2); opacity: 0.6; }
+.sched-empty { display: grid; justify-items: start; gap: 12px; padding: 24px; border-radius: var(--r-control); background: var(--color-sunk); border: 1px dashed var(--color-line-2); }
+.sched-empty p { margin: 0; max-width: 46ch; color: var(--color-text-2); font-size: 14px; line-height: 20px; }
+.sched-list { display: grid; gap: 8px; }
+.sched { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 16px; border-radius: var(--r-control); background: var(--color-sunk); border: 1px solid var(--color-line); transition: border-color var(--dur-short) var(--ease); }
 .sched.flash { border-color: var(--color-accent); }
-.sched.off .sched-name { color: var(--color-muted); }
+.sched.off .sched-name, .sched.off .sched-rooms { color: var(--color-muted); }
+.sched-id { display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-width: 0; }
+.sched-id > div { display: grid; gap: 2px; min-width: 0; }
+.sched-name { font-size: 14px; line-height: 20px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-rooms { font-size: 13px; line-height: 18px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sched-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #6cc5d9; }
 .sched-dot.c2 { background: #d9a45b; } .sched-dot.c3 { background: #8e9bf0; } .sched-dot.c4 { background: #d48cc4; } .sched-dot.c5 { background: #6fcf97; }
-.sched-rooms { display: flex; flex-wrap: wrap; gap: 4px; }
-.sched-rooms .tag { padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--color-text-2); background: var(--color-raised); }
-.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; }
-.sched-head .sched-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sched .days { flex: none; gap: 4px; }
+.sched .day { flex: none; width: 32px; min-height: 32px; border-radius: 16px; font-size: 12px; }
+.sched .time { min-height: 36px; width: 96px; }
+.sched .btn { min-height: 36px; }
+.btn[hidden] { display: none; }
+.sched-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
-.sched-head .sched-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sched-tools { display: flex; align-items: center; gap: 12px; }
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--color-muted); cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
 .icon-btn:hover { color: var(--color-bad-text); background: var(--color-bad-soft); }
 .icon-btn svg { width: 16px; height: 16px; }
@@ -419,14 +431,11 @@ svg { display: block; }
 }
 .day:hover { border-color: var(--color-line-2); color: var(--color-text); }
 .day[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-text); }
-.sched-row { display: flex; gap: 8px; align-items: center; }
 .time {
   font: inherit; font-size: 14px; color: var(--color-text); background: var(--color-raised); border: 1px solid var(--color-line);
   border-radius: var(--r-control); min-height: 44px; padding: 0 12px; color-scheme: dark; font-variant-numeric: tabular-nums;
 }
 .time:hover { border-color: var(--color-line-2); }
-.sched-row .btn { margin-left: auto; }
-@media (max-width: 640px) { .week { grid-template-columns: repeat(7, minmax(40px, 1fr)); overflow-x: auto; } .wk-chip span { display: none; } }
 .opt { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .opt b { font-size: 14px; font-weight: 500; }
 .opt .hint { margin-top: 4px; max-width: 24ch; }
@@ -1132,33 +1141,57 @@ svg { display: block; }
     }
     return best;
   }
-  function weekHtml(items) {
-    const today = new Date().getDay();
-    return `<div class="week" role="group" aria-label="Week at a glance">` + DAYS.map(([label, n]) => {
-      const list = items.filter(q => q.days.includes(n)).sort((p, q) => p.time.localeCompare(q.time));
-      return `<div class="wk-day${n === today ? " today" : ""}"><span class="wk-name">${label}</span>` +
-        (list.map(q => `<button type="button" class="wk-chip c${q.i % 5 + 1}${q.on ? "" : " off"}" data-goto="${esc(q.id)}" title="${esc(q.name)}${q.on ? "" : " (off)"}"><b>${esc(q.time)}</b><span>${esc(q.name)}</span></button>`).join("") || '<span class="wk-none">–</span>') + `</div>`;
-    }).join("") + `</div>`;
+  const toMin = s => { const m = /^(\d\d):(\d\d)$/.exec(s || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  // One column per weekday (Monday first), time runs down. A run is a block that starts at its time; overlapping blocks share the column.
+  function calendarHtml(items) {
+    const HH = 32, EV = 36, now = new Date();
+    const mins = items.map(q => toMin(q.time)).filter(m => m != null);
+    let from = Math.max(0, Math.floor(Math.min(...mins, 8 * 60) / 60) - 1), to = Math.min(24, Math.ceil(Math.max(...mins, 12 * 60) / 60) + 2);
+    if (to - from < 8) { to = Math.min(24, from + 8); from = Math.max(0, to - 8); }
+    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const step = to - from > 10 ? 2 : 1;
+    const axis = [];
+    for (let hr = from; hr <= to; hr += step) axis.push(`<span style="top:${(hr - from) * HH}px">${pad2(hr % 24)}:00</span>`);
+    let heads = "", cols = "";
+    DAYS.forEach(([label, n], k) => {
+      const date = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k), today = n === now.getDay();
+      heads += `<div class="cal-h${today ? " today" : ""}"><span>${label}</span><b>${date.getDate()}</b></div>`;
+      const list = items.filter(q => q.days.includes(n) && toMin(q.time) != null).sort((p, q) => toMin(p.time) - toMin(q.time));
+      const laneEnd = [], placed = list.map(q => {
+        const top = (toMin(q.time) / 60 - from) * HH;
+        let lane = laneEnd.findIndex(end => end <= top); if (lane < 0) lane = laneEnd.length;
+        laneEnd[lane] = top + EV; return { q, top, lane };
+      });
+      const lanes = Math.max(1, laneEnd.length);
+      const evs = placed.map(({ q, top, lane }) =>
+        `<button type="button" class="cal-ev c${q.i % 5 + 1}${q.on ? "" : " off"}" data-goto="${esc(q.id)}" title="${esc(q.name)}, ${esc(q.time)}${q.on ? "" : " (off)"}" ` +
+        `style="top:${top.toFixed(1)}px;height:${EV}px;left:calc(${lane} * 100% / ${lanes} + 2px);width:calc(100% / ${lanes} - 4px)"><b>${esc(q.time)}</b><span>${esc(q.name)}</span></button>`).join("");
+      const mark = today && now.getHours() >= from && now.getHours() < to ? `<i class="cal-now" style="top:${((now.getHours() * 60 + now.getMinutes()) / 60 - from) * HH}px"></i>` : "";
+      cols += `<div class="cal-col${today ? " today" : ""}">${mark}${evs}</div>`;
+    });
+    return `<div class="cal" role="group" aria-label="Week at a glance" style="--hh:${HH}px"><div></div>${heads}` +
+      `<div class="cal-axis" style="height:${(to - from) * HH}px">${axis.join("")}</div>${cols}</div>`;
   }
   function renderSched() {
     const el = $("sched");
     const canAdd = routineMaps().length > 0, items = schedItems(), nx = nextRun(items);
-    const nxText = !sched.length ? "No routines yet" : nx
-      ? `Next: ${nx.d === 0 ? "today" : nx.d === 1 ? "tomorrow" : DAY_NAMES[nx.at.getDay()]} ${nx.q.time}, ${nx.q.name}` : "Nothing is switched on";
+    const nxText = !sched.length ? "Nothing scheduled yet" : nx
+      ? `Next run ${nx.d === 0 ? "today" : nx.d === 1 ? "tomorrow" : DAY_NAMES[nx.at.getDay()]} at ${nx.q.time}: ${nx.q.name}` : "Everything is switched off";
     let html = `<div class="sched-top"><div><b>Routines</b><p class="hint">${esc(nxText)}</p></div>` +
       (canAdd && !draft ? `<button type="button" class="btn" data-add>Add routine</button>` : "") + `</div>`;
     if (draft) html += draftHtml();
-    if (sched.length) html += weekHtml(items);
+    if (sched.length) html += calendarHtml(items);
+    else if (!draft && canAdd) html += `<div class="sched-empty"><p>The robot only cleans when you tell it to. Add a routine to have it clean chosen rooms on chosen days by itself.</p></div>`;
     html += `<div class="sched-list">` + sched.map((x, i) => {
-      const e = schedEdits[x.id] || {};
+      const e = schedEdits[x.id] || {}, dirty = Object.keys(e).length > 0;
       const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
-      return `<div class="sched${enabled ? "" : " off"}" data-id="${esc(x.id)}"><div class="sched-head"><span class="sched-who"><i class="sched-dot c${i % 5 + 1}"></i><span class="sched-name">${esc(x.name)}</span></span>` +
-        `<span class="sched-tools"><button type="button" class="icon-btn" data-del aria-label="Delete ${esc(x.name)}" title="Delete">${TRASH}</button>` +
-        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label></span></div>` +
+      return `<div class="sched${enabled ? "" : " off"}" data-id="${esc(x.id)}">` +
+        `<div class="sched-id"><i class="sched-dot c${i % 5 + 1}"></i><div><span class="sched-name">${esc(x.name)}</span><span class="sched-rooms" title="${esc(x.rooms.join(", "))}">${esc(x.rooms.join(", "))}</span></div></div>` +
         `<div class="days" role="group" aria-label="Days">${dayButtons(days, "data-day")}</div>` +
-        `<div class="sched-row"><input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
-        `<button type="button" class="btn" data-save${Object.keys(e).length ? "" : " disabled"}>Save</button></div>` +
-        `<div class="sched-rooms">${x.rooms.map(r => `<span class="tag">${esc(r)}</span>`).join("")}</div></div>`;
+        `<input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
+        `<span class="sched-tools"><button type="button" class="btn" data-save${dirty ? "" : " hidden"}>Save</button>` +
+        `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label>` +
+        `<button type="button" class="icon-btn" data-del aria-label="Delete ${esc(x.name)}" title="Delete">${TRASH}</button></span></div>`;
     }).join("") + `</div>`;
     el.innerHTML = html;
   }
