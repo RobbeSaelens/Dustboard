@@ -27,3 +27,31 @@ Running installs notice the new release within four hours (the dot on the versio
   and the image name in `docker-compose.yml`).
 - Settings, Actions, General: allow workflows to read and write (the release job needs `contents: write`).
 - After the first image is published, set its visibility to public under the package's settings so `docker compose pull` works without a login.
+
+## Publishing to PyPI (optional, once)
+
+PyPI (pypi.org) is the public package index. With Dustboard on it, people install with `pipx install dustboard` and update with
+`pipx upgrade dustboard`. Everything else (Docker, the GitHub release files, installing from the project folder) works without it.
+The release workflow already has a `pypi` job; it stays skipped until you do this:
+
+1. **Check the name is free:** https://pypi.org/project/dustboard/ should show "404 Not Found" (it did on 2026-12-08).
+2. **Create a PyPI account** at pypi.org and turn on two-factor sign-in (required).
+3. **Add a pending trusted publisher** on PyPI: Your account, Publishing, "Add a new pending publisher", with:
+   - PyPI project name: `dustboard`
+   - Owner: `RobbeSaelens`
+   - Repository name: `Dustboard`
+   - Workflow name: `release.yml`
+   - Environment name: `pypi`
+
+   Trusted publishing lets GitHub publish without a password or API token.
+4. **Create the environment on GitHub:** repository Settings, Environments, New environment, named `pypi`.
+5. **Switch the job on:** repository Settings, Secrets and variables, Actions, Variables, new variable `PUBLISH_PYPI` with value `true`.
+6. **Release a new version** (a new tag, for example `v0.4.1`). The `pypi` job then uploads the package. Do not re-push an existing tag.
+7. **Check it:** `pipx install dustboard` in a clean shell, then `dustboard --version`.
+
+Things to know:
+- A version on PyPI cannot be replaced or re-uploaded; you can only publish a newer one, so the first upload should be a clean release.
+- The package page shows the README, the licence and the project links from `pyproject.toml`.
+- The optional push feature installs with `pipx install "dustboard[push]"`.
+- To stop publishing to PyPI later, set `PUBLISH_PYPI` to `false` or delete the variable.
+
