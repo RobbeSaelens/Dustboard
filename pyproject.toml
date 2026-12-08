@@ -14,7 +14,7 @@ dependencies = [
   "aiohttp>=3.9,<4",
   "keyring>=24",
   "paho-mqtt>=2,<3",
-  "roombapy-prime==0.9.6",
+  "roombapy-prime==1.0.0",
 ]
 
 [project.optional-dependencies]
