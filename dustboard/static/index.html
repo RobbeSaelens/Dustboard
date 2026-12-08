@@ -366,9 +366,39 @@ svg { display: block; }
 /* ---------- schedule and options ---------- */
 .pane { display: grid; gap: 16px; align-content: start; }
 .pane[hidden] { display: none; }
-.sched { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--color-line); }
-.sched:last-child { border-bottom: 0; padding-bottom: 0; }
+.sched-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sched-top b { display: block; font-size: 16px; font-weight: 500; }
+.sched-top .hint { margin-top: 2px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wk-day { display: grid; align-content: start; gap: 4px; min-height: 96px; padding: 8px 6px; border-radius: 10px; background: var(--color-sunk); border: 1px solid var(--color-line); }
+.wk-day.today { border-color: var(--color-accent); }
+.wk-name { font-size: 12px; color: var(--color-muted); text-align: center; line-height: 16px; }
+.wk-day.today .wk-name { color: var(--color-accent); }
+.wk-none { text-align: center; color: var(--color-line-2); font-size: 13px; }
+.wk-chip {
+  display: grid; gap: 0; width: 100%; padding: 4px 6px; text-align: left; font: inherit; border-radius: 6px; cursor: pointer;
+  color: var(--color-text); background: var(--color-room-1); border: 0; border-left: 3px solid var(--color-accent); min-width: 0;
+  transition: filter var(--dur-micro) var(--ease);
+}
+.wk-chip:hover { filter: brightness(1.25); }
+.wk-chip b { font: 500 12px/16px var(--font-figure); font-variant-numeric: tabular-nums; }
+.wk-chip span { font-size: 11px; line-height: 14px; color: var(--color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-chip.c2 { background: var(--color-room-2); border-left-color: #d9a45b; }
+.wk-chip.c3 { background: var(--color-room-3); border-left-color: #8e9bf0; }
+.wk-chip.c4 { background: var(--color-room-4); border-left-color: #d48cc4; }
+.wk-chip.c5 { background: var(--color-room-5); border-left-color: #6fcf97; }
+.wk-chip.c1 { border-left-color: #6cc5d9; }
+.wk-chip.off { opacity: 0.45; border-left-color: var(--color-muted); }
+.sched-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.sched { display: grid; gap: 12px; align-content: start; padding: 16px; border-radius: var(--r-control); background: var(--color-sunk); border: 1px solid var(--color-line); }
+.sched.flash { border-color: var(--color-accent); }
+.sched.off .sched-name { color: var(--color-muted); }
+.sched-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #6cc5d9; }
+.sched-dot.c2 { background: #d9a45b; } .sched-dot.c3 { background: #8e9bf0; } .sched-dot.c4 { background: #d48cc4; } .sched-dot.c5 { background: #6fcf97; }
+.sched-rooms { display: flex; flex-wrap: wrap; gap: 4px; }
+.sched-rooms .tag { padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--color-text-2); background: var(--color-raised); }
 .sched-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; }
+.sched-head .sched-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
 .sched-head .sched-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sched-tools { display: flex; align-items: center; gap: 12px; }
@@ -396,6 +426,7 @@ svg { display: block; }
 }
 .time:hover { border-color: var(--color-line-2); }
 .sched-row .btn { margin-left: auto; }
+@media (max-width: 640px) { .week { grid-template-columns: repeat(7, minmax(40px, 1fr)); overflow-x: auto; } .wk-chip span { display: none; } }
 .opt { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .opt b { font-size: 14px; font-weight: 500; }
 .opt .hint { margin-top: 4px; max-width: 24ch; }
@@ -1084,22 +1115,51 @@ svg { display: block; }
       `<p class="hint">Uses your current suction and carpet boost. You can switch it off or delete it afterwards.</p>` +
       `<div class="sched-actions"><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn" data-create>Add routine</button></div></form>`;
   }
+  const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const schedItems = () => sched.map((x, i) => {
+    const e = schedEdits[x.id] || {};
+    return { id: x.id, i, name: x.name, days: e.days ?? x.days, time: e.time ?? schedTime(x), on: e.enabled ?? x.enabled, rooms: x.rooms };
+  });
+  function nextRun(items) {
+    const now = new Date(); let best = null;
+    for (const q of items) {
+      if (!q.on || !/^\d\d:\d\d$/.test(q.time)) continue;
+      const [hh, mm] = q.time.split(":").map(Number);
+      for (let d = 0; d < 8; d++) {
+        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, hh, mm);
+        if (at > now && q.days.includes(at.getDay())) { if (!best || at < best.at) best = { at, q, d }; break; }
+      }
+    }
+    return best;
+  }
+  function weekHtml(items) {
+    const today = new Date().getDay();
+    return `<div class="week" role="group" aria-label="Week at a glance">` + DAYS.map(([label, n]) => {
+      const list = items.filter(q => q.days.includes(n)).sort((p, q) => p.time.localeCompare(q.time));
+      return `<div class="wk-day${n === today ? " today" : ""}"><span class="wk-name">${label}</span>` +
+        (list.map(q => `<button type="button" class="wk-chip c${q.i % 5 + 1}${q.on ? "" : " off"}" data-goto="${esc(q.id)}" title="${esc(q.name)}${q.on ? "" : " (off)"}"><b>${esc(q.time)}</b><span>${esc(q.name)}</span></button>`).join("") || '<span class="wk-none">–</span>') + `</div>`;
+    }).join("") + `</div>`;
+  }
   function renderSched() {
     const el = $("sched");
-    const canAdd = routineMaps().length > 0;
-    let html = draft ? draftHtml() : canAdd ? `<button type="button" class="btn full" data-add>Add routine</button>` : "";
-    if (!sched.length && !draft) html += '<p class="hint">No routines yet.</p>';
-    html += sched.map(x => {
+    const canAdd = routineMaps().length > 0, items = schedItems(), nx = nextRun(items);
+    const nxText = !sched.length ? "No routines yet" : nx
+      ? `Next: ${nx.d === 0 ? "today" : nx.d === 1 ? "tomorrow" : DAY_NAMES[nx.at.getDay()]} ${nx.q.time}, ${nx.q.name}` : "Nothing is switched on";
+    let html = `<div class="sched-top"><div><b>Routines</b><p class="hint">${esc(nxText)}</p></div>` +
+      (canAdd && !draft ? `<button type="button" class="btn" data-add>Add routine</button>` : "") + `</div>`;
+    if (draft) html += draftHtml();
+    if (sched.length) html += weekHtml(items);
+    html += `<div class="sched-list">` + sched.map((x, i) => {
       const e = schedEdits[x.id] || {};
       const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
-      return `<div class="sched" data-id="${esc(x.id)}"><div class="sched-head"><span class="sched-name">${esc(x.name)}</span>` +
+      return `<div class="sched${enabled ? "" : " off"}" data-id="${esc(x.id)}"><div class="sched-head"><span class="sched-who"><i class="sched-dot c${i % 5 + 1}"></i><span class="sched-name">${esc(x.name)}</span></span>` +
         `<span class="sched-tools"><button type="button" class="icon-btn" data-del aria-label="Delete ${esc(x.name)}" title="Delete">${TRASH}</button>` +
         `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="Enabled"${enabled ? " checked" : ""}><span></span></label></span></div>` +
         `<div class="days" role="group" aria-label="Days">${dayButtons(days, "data-day")}</div>` +
         `<div class="sched-row"><input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="Start time">` +
         `<button type="button" class="btn" data-save${Object.keys(e).length ? "" : " disabled"}>Save</button></div>` +
-        `<p class="hint">${esc(x.rooms.join(", "))}</p></div>`;
-    }).join("");
+        `<div class="sched-rooms">${x.rooms.map(r => `<span class="tag">${esc(r)}</span>`).join("")}</div></div>`;
+    }).join("") + `</div>`;
     el.innerHTML = html;
   }
   async function loadSched() {
@@ -1115,6 +1175,16 @@ svg { display: block; }
     renderSched();
   }
   $("sched").addEventListener("click", async e => {
+    const go = e.target.closest("[data-goto]");
+    if (go) {
+      const card = [...$("sched").querySelectorAll(".sched")].find(c => c.dataset.id === go.dataset.goto);
+      if (card) {
+        const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+        card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1200);
+      }
+      return;
+    }
     if (e.target.closest("[data-add]")) { draft = newDraft(); renderSched(); return; }
     if (e.target.closest("[data-cancel]")) { draft = null; renderSched(); return; }
     if (draft) {
@@ -1368,6 +1438,11 @@ svg { display: block; }
     $("stage").style.setProperty("--foot-h", h + "px");
   }).observe($("stage").querySelector(".stage-foot"));
   if (location.hash === "#map") $("viewSeg").querySelector("[data-view=map]").click();  // deep link to the map view
+  // deep link to a page, for example /#sched or /#stats (feature pages exist once all scripts have run)
+  window.addEventListener("load", () => {
+    const pg = decodeURIComponent(location.hash.slice(1));
+    if (pg && pg !== "map" && document.querySelector(`[data-nav="${CSS.escape(pg)}"]`)) showPage(pg);
+  });
 
   function notify(ev) {
     if (!ev.notify || ev.t <= lastNotified) return;

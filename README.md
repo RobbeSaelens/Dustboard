@@ -1,4 +1,4 @@
-<p align="center"><img src="dustboard/static/logo.svg" width="96" alt="Dustboard logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/dustboard/static/logo.svg" width="96" alt="Dustboard logo"></p>
 
 # Dustboard
 
@@ -9,13 +9,13 @@ carpet-boost switches, clean history and reliable notifications, in one small se
 Built because the official app was slow. It was developed on one robot (SKU Y351040) and may need
 tweaks on others.
 
-<p align="center"><img src="docs/img/dashboard.png" alt="Dustboard dashboard: robot status, rooms, non-stop clean and quick controls (demo data)" width="900"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/dashboard.png" alt="Dustboard dashboard: robot status, rooms, non-stop clean and quick controls (demo data)" width="900"></p>
 
 > **Unofficial.** Not affiliated with, endorsed by, or sponsored by iRobot. "iRobot" and "Roomba"
 > are trademarks of iRobot Corporation and are used here only to say which robots this works with.
 > This app talks to iRobot's private cloud, which is not a public API: iRobot can change or block it
 > at any time, and their terms of service may not allow it. Use it on your own account and your own
-> robot, at your own risk. No warranty (see [LICENSE](LICENSE)).
+> robot, at your own risk. No warranty (see [LICENSE](https://github.com/RobbeSaelens/Dustboard/blob/main/LICENSE)).
 
 Newer firmware switched local control off, so the app goes through iRobot's cloud using
 [roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
@@ -25,7 +25,7 @@ Newer firmware switched local control off, so the app goes through iRobot's clou
 The dot on the version number in the top bar means a newer release exists. Click the version for the update command that fits how you
 installed Dustboard (Docker, pipx, project folder or pip). Dustboard only tells you; it never installs anything itself. The check is
 one small request to GitHub at most every four hours, with nothing about you in it, and can be switched off in Settings, About.
-Maintainers: [docs/RELEASING.md](docs/RELEASING.md) (push a `v*` tag and the release workflow does the rest).
+Maintainers: [docs/RELEASING.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/RELEASING.md) (push a `v*` tag and the release workflow does the rest).
 
 ## Manual and changelog
 
@@ -91,10 +91,10 @@ account at a time: a second copy kicks the first one offline.
 - **Better error help:** short steps for what to try, also when iRobot has no text for the error.
 - **Robot quiet hours:** the robot's own Do Not Disturb at iRobot (may not be available on every account).
 - **Map tools:** Rotate button on the map (this view only), rename maps in Settings (changes the name at iRobot too, and
-  Empty bin and presets follow), heat map and replay of where the robot drove: see [docs/TRAILS.md](docs/TRAILS.md).
+  Empty bin and presets follow), heat map and replay of where the robot drove: see [docs/TRAILS.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/TRAILS.md).
 - **Today card:** the card under Non-stop clean shows the next scheduled run, the last clean, overdue rooms and worn parts.
-- **Home Assistant / MQTT:** see [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
-- **Install as an app and push notifications:** see [docs/INSTALL_AS_APP.md](docs/INSTALL_AS_APP.md). Needs https.
+- **Home Assistant / MQTT:** see [docs/HOME_ASSISTANT.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/HOME_ASSISTANT.md).
+- **Install as an app and push notifications:** see [docs/INSTALL_AS_APP.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/INSTALL_AS_APP.md). Needs https.
 
 ## Settings
 
@@ -266,9 +266,9 @@ robot id.
 
 ## Contributing and security
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the short version for pull requests; report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](https://github.com/RobbeSaelens/Dustboard/blob/main/CONTRIBUTING.md) has the short version for pull requests; report vulnerabilities privately as described in [SECURITY.md](https://github.com/RobbeSaelens/Dustboard/blob/main/SECURITY.md).
 
 ## Licence
 
-MIT for the code, see [LICENSE](LICENSE). The bundled IBM Plex fonts are under the SIL Open Font
-License 1.1, see [static/fonts/OFL.txt](static/fonts/OFL.txt).
+MIT for the code, see [LICENSE](https://github.com/RobbeSaelens/Dustboard/blob/main/LICENSE). The bundled IBM Plex fonts are under the SIL Open Font
+License 1.1, see [static/fonts/OFL.txt](https://github.com/RobbeSaelens/Dustboard/blob/main/dustboard/static/fonts/OFL.txt).

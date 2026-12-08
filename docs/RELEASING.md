@@ -55,3 +55,7 @@ Things to know:
 - The optional push feature installs with `pipx install "dustboard[push]"`.
 - To stop publishing to PyPI later, set `PUBLISH_PYPI` to `false` or delete the variable.
 
+
+## README on PyPI
+
+PyPI shows `README.md` outside GitHub, so images and links in it must be absolute `https://` URLs (images from `raw.githubusercontent.com`, pages from `github.com/.../blob/main`). A test enforces this.

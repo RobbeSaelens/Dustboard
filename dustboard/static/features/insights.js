@@ -13,16 +13,35 @@
     .seg.wide { overflow-x: auto; scrollbar-width: none; grid-auto-columns: minmax(max-content, 1fr); }
     .seg.wide::-webkit-scrollbar { display: none; }
     .seg.wide button { white-space: nowrap; padding: 0 12px; }
-    .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
-    .tile { padding: 12px; border-radius: 10px; background: var(--color-sunk); border: 1px solid var(--color-line); }
-    .tile b { display: block; font: 500 20px/24px var(--font-figure); font-variant-numeric: tabular-nums; }
-    .tile span { font-size: 12px; color: var(--color-muted); }
-    .bars { display: flex; align-items: flex-end; gap: 4px; height: 72px; margin: 4px 0 4px; }
-    .bars i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--color-accent-soft); border-top: 2px solid var(--color-accent); }
-    .bars-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-muted); margin-bottom: 16px; }
-    .kv { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 14px; }
-    .kv li { display: flex; justify-content: space-between; gap: 12px; color: var(--color-text-2); }
-    .kv b { font-weight: 400; color: var(--color-text); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; margin: 0 0 20px; }
+    .tile { display: grid; gap: 2px; padding: 16px; border-radius: 12px; background: var(--color-sunk); border: 1px solid var(--color-line); }
+    .tile span { font-size: 13px; color: var(--color-text-2); }
+    .tile b { font: 500 28px/32px var(--font-figure); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .tile b small { font-size: 14px; color: var(--color-muted); margin-left: 4px; letter-spacing: 0; }
+    .tile em { font-style: normal; font-size: 12px; color: var(--color-muted); }
+    .st-card { padding: 16px; border-radius: 12px; background: var(--color-sunk); border: 1px solid var(--color-line); margin: 0 0 12px; }
+    .st-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+    .st-head b { font-size: 14px; font-weight: 500; }
+    .st-head span { font-size: 12px; color: var(--color-muted); }
+    .chart { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; height: 140px; align-items: end;
+      border-bottom: 1px solid var(--color-line-2);
+      background: repeating-linear-gradient(to top, transparent 0, transparent 34px, var(--color-line) 34px, var(--color-line) 35px); }
+    .bc { display: grid; align-content: end; justify-items: center; gap: 4px; height: 100%; min-width: 0; }
+    .bc u { text-decoration: none; font-size: 12px; line-height: 16px; color: var(--color-text-2); font-variant-numeric: tabular-nums; }
+    .bc i { width: 100%; max-width: 48px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--color-accent-soft); border-top: 2px solid var(--color-accent); }
+    .bc.now i { background: var(--color-accent); }
+    .chart-axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+    .chart-axis span { text-align: center; font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chart-axis span.now { color: var(--color-accent); }
+    .chart-axis.dense span:not(.now):nth-child(even) { visibility: hidden; }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .split .st-card { margin: 0; }
+    .stm-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .stm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 14px; color: var(--color-text-2); }
+    .stm b { font-weight: 500; color: var(--color-text); font-variant-numeric: tabular-nums; }
+    .stm::after { content: ""; grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--bar, var(--color-accent)) var(--w), var(--color-raised) var(--w)); }
+    .stm-list.bad { --bar: var(--color-bad); }
+    .st-empty { margin: 0; font-size: 13px; color: var(--color-muted); }
     .sub-h { margin: 0 0 8px; font-size: 13px; color: var(--color-muted); font-weight: 400; }
     .part { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--color-line); }
     .part:first-child { border-top: 0; padding-top: 0; }
@@ -108,15 +127,26 @@
     stats.innerHTML = '<p class="hint">Loading</p>';
     try {
       const s = await api(`stats?days=${statsDays}`);
-      const max = Math.max(1, ...s.weeks.map(w => w.sqm));
+      const max = Math.max(1, ...s.weeks.map(w => w.sqm)), n = s.weeks.length;
+      const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const wk = w => { const [, m, d] = w.week.split("-").map(Number); return `${d} ${MON[m - 1]}`; };
+      const meters = (rows, cls) => {
+        const top = Math.max(1, ...rows.map(r => r[1]));
+        return `<div class="stm-list${cls ? " " + cls : ""}">${rows.map(([k, v, label]) => `<div class="stm" style="--w:${Math.round(100 * v / top)}%"><span>${esc(k)}</span><b>${esc(label ?? v)}</b></div>`).join("")}</div>`;
+      };
+      const by = Object.entries(s.by).sort((p, q) => q[1] - p[1]);
       stats.innerHTML =
-        `<div class="tiles"><div class="tile"><b>${s.finished}</b><span>finished cleans, ${statsDays} days</span></div>` +
-        `<div class="tile"><b>${s.success_pct == null ? "–" : s.success_pct + "%"}</b><span>of runs finished</span></div>` +
-        `<div class="tile"><b>${Math.round(s.sqm)}</b><span>m² cleaned</span></div><div class="tile"><b>${s.hours}</b><span>hours cleaning</span></div></div>` +
-        `<p class="sub-h">Area per week</p><div class="bars" role="img" aria-label="Area cleaned per week">${s.weeks.map(w => `<i style="height:${Math.round(100 * w.sqm / max)}%" title="${esc(w.week)}: ${w.sqm} m², ${w.cleans} cleans"></i>`).join("")}</div>` +
-        `<div class="bars-axis"><span>${esc(s.weeks[0].week.slice(5))}</span><span>this week</span></div>` +
-        `<p class="sub-h">Started by</p><ul class="kv">${Object.entries(s.by).map(([k, v]) => `<li>${esc(k)}<b>${v}</b></li>`).join("") || "<li>No runs yet</li>"}</ul>` +
-        (s.stuck_rooms.length ? `<p class="sub-h">Gets stuck most in</p><ul class="kv">${s.stuck_rooms.map(r => `<li>${esc(r.name)}<b>${r.count}×</b></li>`).join("")}</ul>` : "");
+        `<div class="tiles"><div class="tile"><span>Finished cleans</span><b>${s.finished}</b><em>last ${statsDays} days</em></div>` +
+        `<div class="tile"><span>Success rate</span><b>${s.success_pct == null ? "–" : s.success_pct + "<small>%</small>"}</b><em>${s.finished} of ${s.cleans} runs</em></div>` +
+        `<div class="tile"><span>Area cleaned</span><b>${Math.round(s.sqm)}<small>m²</small></b><em>finished runs</em></div>` +
+        `<div class="tile"><span>Cleaning time</span><b>${s.hours}<small>h</small></b><em>finished runs</em></div></div>` +
+        `<div class="st-card"><div class="st-head"><b>Area per week</b><span>m² of finished cleans</span></div>` +
+        `<div class="chart" style="--n:${n}" role="img" aria-label="Area cleaned per week">${s.weeks.map((w, i) => `<div class="bc${i === n - 1 ? " now" : ""}" title="${esc(wk(w))}: ${w.sqm} m², ${w.cleans} ${w.cleans === 1 ? "clean" : "cleans"}"><u>${w.sqm ? Math.round(w.sqm) : ""}</u><i style="height:${w.sqm ? Math.max(4, Math.round(88 * w.sqm / max)) : 2}px"></i></div>`).join("")}</div>` +
+        `<div class="chart-axis${n > 8 ? " dense" : ""}" style="--n:${n}">${s.weeks.map((w, i) => `<span${i === n - 1 ? ' class="now"' : ""}>${i === n - 1 ? "This week" : esc(wk(w))}</span>`).join("")}</div></div>` +
+        `<div class="split"><div class="st-card"><div class="st-head"><b>Started by</b><span>${s.cleans} runs</span></div>` +
+        (by.length ? meters(by) : '<p class="st-empty">No runs in this period</p>') + `</div>` +
+        `<div class="st-card"><div class="st-head"><b>Gets stuck most in</b><span>${s.stuck_rooms.reduce((a, r) => a + r.count, 0)}× in total</span></div>` +
+        (s.stuck_rooms.length ? meters(s.stuck_rooms.map(r => [r.name, r.count, r.count + "×"]), "bad") : '<p class="st-empty">Nothing got stuck in this period</p>') + `</div></div>`;
     } catch (e) { stats.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
   }
   D.addTab("stats", "Stats", stats, loadStats);

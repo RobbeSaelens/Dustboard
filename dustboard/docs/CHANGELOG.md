@@ -11,6 +11,9 @@ Dustboard can now start by itself.
 
 ### Changed
 - **Tidier robot panel:** the view switch, path controls and Rotate button now sit on one toolbar, and the details (bin, connection, missions, runtime, suction, carpet boost) form an aligned grid with the label above the value. The map keeps clear of the panel at every window width.
+- **Schedule:** a week-at-a-glance calendar on top (today highlighted, one coloured block per run, click one to jump to its routine), the next run in plain words, and routines as cards with their rooms as tags.
+- **Stats:** larger tiles with context (such as "17 of 41 runs"), a labelled weekly chart with the current week highlighted, and proportional bars for who started runs and where the robot gets stuck.
+- **Deep links:** `/#sched`, `/#stats` and the other page names open that page directly.
 
 ## 0.4.1 - 2026-12-08
 

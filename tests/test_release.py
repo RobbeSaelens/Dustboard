@@ -40,3 +40,10 @@ def test_the_release_workflow_checks_what_this_test_checks():
     for needed in ('tags: ["v*"]', "tools/release_notes.py", "docker/build-push-action", "linux/amd64,linux/arm64", "gh release create", "PUBLISH_PYPI"):
         assert needed in wf
     assert "id-token: write" in wf and wf.count("contents: write") == 1                    # only the release job may write to the repository
+
+
+def test_readme_links_work_outside_github():
+    """PyPI shows the README on its own page, where relative images and links point nowhere."""
+    text = (ROOT / "README.md").read_text()
+    assert not re.findall(r'src="(?!https://)', text), "use absolute image URLs in README.md"
+    assert not re.findall(r"\]\((?!https://|#|mailto:)", text), "use absolute links in README.md"

@@ -110,6 +110,7 @@ Your last cleans, grouped by day, with the result (Finished, Cancelled or Stuck)
 
 ### Schedule
 Your routines (weekly room schedules) from iRobot.
+- **Week at a glance:** a calendar strip shows every enabled and disabled routine on its days (today is outlined, switched-off routines are dimmed). Click a block to jump to that routine. Above it, a line tells you the next run.
 - **Edit:** switch a routine on or off, change its days and start time, then Save. Everything else in the routine is sent back unchanged.
 - **Add routine:** give it a name, pick a map, rooms, days and a time. New routines use your current suction and carpet boost and start enabled. You can have up to 20 routines.
 - **Delete:** the trash icon removes a routine after you confirm. Routines that share a group with others can only be deleted in the iRobot app.
@@ -117,7 +118,7 @@ Your routines (weekly room schedules) from iRobot.
 Quick settings: the robot's own quiet hours, when iRobot offers them for your account.
 
 ### Stats
-Finished cleans, success rate, square metres and hours for the last 7, 30 or 90 days, a weekly area chart, who started the runs, and where the robot gets stuck most. Quick settings: the period, and after how many days a room counts as overdue (1 to 60).
+Finished cleans, success rate, square metres and hours for the last 7, 30 or 90 days, a weekly area chart (the current week is highlighted, each bar shows its square metres), and proportional bars for who started the runs and where the robot gets stuck most. Quick settings: the period, and after how many days a room counts as overdue (1 to 60).
 
 ### Care
 How worn the filter, brushes and cleaning pad are. A bar shows the percentage used; the text shows what is left. Parts at or above the wear level (80% by default, adjustable from 50 to 95) are flagged, and at 100% they say "Replace now".
