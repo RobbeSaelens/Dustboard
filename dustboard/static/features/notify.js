@@ -4,7 +4,7 @@
   const { t } = window.I18n;
   const $ = id => document.getElementById(id);
   const box = document.createElement("div");
-  box.innerHTML = `
+  box.innerHTML = `<form class="sx-plain" autocomplete="off"><input type="text" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
     <p data-i18n="f.notify.intro" style="margin:0 0 12px;color:var(--color-text-2);font-size:14px">Choose what is worth a notification. This applies to desktop notifications, ntfy, Telegram and Discord.</p>
     <div id="nvKinds"></div>
     <label class="sx-check"><input type="checkbox" id="nvQuiet"><span data-i18n="f.notify.quiet">Quiet hours: stay silent between</span></label>
@@ -14,7 +14,8 @@
     <div class="sx-field"><label for="nvTgChat" data-i18n="f.notify.tg_chat">Telegram chat id</label><input id="nvTgChat" type="text" autocomplete="off" placeholder="123456789"></div>
     <div class="sx-field"><label for="nvDiscord" data-i18n="f.notify.discord">Discord webhook address (optional)</label><input id="nvDiscord" type="password" autocomplete="off" placeholder="Leave empty to keep the saved one" data-i18n-placeholder="f.notify.keep_saved"></div>
     <div class="sx-row"><button class="sx-btn" type="button" id="nvSave" data-i18n="f.notify.save">Save</button><button class="sx-btn" type="button" id="nvTest" data-i18n="f.notify.test">Send test to Telegram and Discord</button><button class="sx-btn danger" type="button" id="nvClear" data-i18n="f.notify.clear">Remove Telegram and Discord</button></div>
-    <p class="sx-msg" id="nvMsg" role="alert"></p>`;
+    <p class="sx-msg" id="nvMsg" role="alert"></p></form>`;
+  box.querySelector("form").addEventListener("submit", e => e.preventDefault());
   const say = (text, ok) => { $("nvMsg").textContent = text || ""; $("nvMsg").className = "sx-msg" + (ok ? " ok" : ""); };
   let cur = null;
   // The server sends English labels for the event kinds; translate the known ones, show others as sent.

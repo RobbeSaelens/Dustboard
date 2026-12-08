@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111112">
 <meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Dustboard: an unofficial dashboard for iRobot Roomba robots">
 <title>Dustboard</title>
@@ -872,6 +873,7 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
       <p class="sx-facts" id="sxWho"></p>
       <div class="sx-row"><button class="sx-btn" id="sxPwToggle" type="button" data-i18n="set.update_pw">Update iRobot password</button></div>
       <form class="sx-field" id="sxPwForm" hidden>
+        <input type="text" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
         <label for="sxPw" data-i18n="set.new_pw">New iRobot password</label>
         <input id="sxPw" type="password" autocomplete="current-password" required>
         <div class="sx-row"><button class="sx-btn" type="submit" data-i18n="set.sign_in_again">Sign in again</button></div>
@@ -881,6 +883,7 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
     <section data-cat="general">
       <h3 data-i18n="set.access">Access</h3>
       <form id="sxAccessForm">
+        <input type="text" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
         <div class="sx-field"><label for="sxCur" data-i18n="set.current_code">Current access code</label><input id="sxCur" type="password" autocomplete="current-password" required></div>
         <div class="sx-field"><label for="sxNew" data-i18n="set.new_code">New access code (8 or more characters)</label><input id="sxNew" type="password" autocomplete="new-password" minlength="8" required></div>
         <div class="sx-row"><button class="sx-btn" type="submit" data-i18n="set.change_code">Change code</button><button class="sx-btn" id="sxSignOut" type="button" data-i18n="set.sign_out">Sign out of this device</button></div>
@@ -921,6 +924,7 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
       <h3 data-i18n="set.reset">Reset</h3>
       <p data-i18n="set.reset_hint">Signs out of iRobot, deletes the saved password and returns Dustboard to first-run setup.</p>
       <form class="sx-field" id="sxForgetForm">
+        <input type="text" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
         <label for="sxForgetCode" data-i18n="set.forget_code">Access code to confirm</label>
         <input id="sxForgetCode" type="password" autocomplete="current-password" required>
         <div class="sx-row"><button class="sx-btn danger" type="submit" data-i18n="set.forget">Forget this robot and reset</button></div>

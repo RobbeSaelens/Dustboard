@@ -2,7 +2,7 @@
   const D = window.Dustboard;
   const { t } = window.I18n;
   const el = document.createElement("div");
-  el.innerHTML = `
+  el.innerHTML = `<form class="sx-plain" autocomplete="off"><input type="text" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
     <p class="sx-msg" data-i18n="f.mqtt.intro" style="color:var(--color-text-2)">Publish your robot to Home Assistant (or any MQTT client). Home Assistant finds it by itself.</p>
     <label class="sx-check"><input type="checkbox" id="mqEnabled"><span data-i18n="f.mqtt.enable">Turn the MQTT bridge on</span></label>
     <div class="sx-field"><label for="mqHost" data-i18n="f.mqtt.host">Broker host name or IP address</label><input id="mqHost" type="text" autocomplete="off" spellcheck="false" placeholder="homeassistant.local"></div>
@@ -14,7 +14,8 @@
     <div class="sx-field"><label for="mqDisc" data-i18n="f.mqtt.disc">Discovery prefix (Home Assistant's default is homeassistant)</label><input id="mqDisc" type="text" autocomplete="off" spellcheck="false" placeholder="homeassistant"></div>
     <div class="sx-row"><button class="sx-btn" id="mqSave" type="button" data-i18n="f.mqtt.save">Save</button><button class="sx-btn" id="mqTest" type="button" data-i18n="f.mqtt.test">Test connection</button></div>
     <p class="sx-msg" id="mqStatus" role="status"></p>
-    <p data-i18n="f.mqtt.warning" style="margin:12px 0 0;color:var(--color-text-2);font-size:13px">Anyone who can publish to this broker can start, stop and dock the robot. Use a broker that needs a username and password, and TLS when it is not on this computer.</p>`;
+    <p data-i18n="f.mqtt.warning" style="margin:12px 0 0;color:var(--color-text-2);font-size:13px">Anyone who can publish to this broker can start, stop and dock the robot. Use a broker that needs a username and password, and TLS when it is not on this computer.</p></form>`;
+  el.querySelector("form").addEventListener("submit", e => e.preventDefault());
   const $ = id => el.querySelector("#" + id);
   // The status line is kept as a function so it can be redrawn in another language.
   let statusFn = null, hasPw = false;

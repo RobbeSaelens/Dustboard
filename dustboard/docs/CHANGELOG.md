@@ -2,6 +2,14 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.6.4 - 2026-12-08
+
+Browser console clean-up.
+
+### Fixed
+- **Browser warnings about password fields:** every password field (sign-in, setup, settings, Telegram, Discord and MQTT) now sits in a form with a hidden username field, so Chrome no longer logs "Password field is not contained in a form" or asks for username fields, and password managers behave better.
+- **Deprecated tag:** added the standard `mobile-web-app-capable` tag next to the Apple one, so Chrome no longer warns that the Apple-only tag is deprecated.
+
 ## 0.6.3 - 2026-12-08
 
 The update check is now opt-in, and a sign-in lockout trick is closed.
