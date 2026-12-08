@@ -65,3 +65,13 @@ def test_a_correct_code_does_not_clear_the_total():
         lim.fail(f"a{i}", 1000.0)
     lim.reset("a0")
     assert lim.blocked("someone", 1000.0)
+
+
+def test_limiter_does_not_store_keys_it_only_looks_up_or_that_have_expired():
+    lim = auth.RateLimiter(limit=3, window=60)
+    for i in range(1000):
+        assert lim.blocked(f"unseen-{i}", now=100.0) is False
+    assert lim._fails == {}                                   # asking costs no memory
+    lim.fail("a", now=100.0)
+    assert "a" in lim._fails
+    assert lim.blocked("a", now=500.0) is False and "a" not in lim._fails   # expired entries are dropped

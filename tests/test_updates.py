@@ -88,6 +88,9 @@ async def test_routes_notice_throttle_and_switch(configured):
     ctx.http = session
     assert (await client.get("/api/update")).status == 401
     await client.post("/api/login", json={"code": "correct horse"})
+    first = await (await client.get("/api/update")).json()
+    assert first["enabled"] is False and session.calls == []                              # opt-in: nothing is sent until the user agrees
+    await client.put("/api/update/settings", json={"enabled": True})
     u = await (await client.get("/api/update")).json()
     assert u["available"] and u["latest"] == "99.0.0" and u["current"] == __version__ and u["command"] and u["method"]
     await client.get("/api/update")
@@ -113,6 +116,11 @@ async def test_a_failed_check_is_reported_without_breaking_anything(configured):
     client, ctx = await make_client(configured)
     ctx.http = Broken()
     await client.post("/api/login", json={"code": "correct horse"})
+    await client.put("/api/update/settings", json={"enabled": True})
     u = await (await client.get("/api/update")).json()
     assert u["available"] is False and "Could not reach GitHub" in u["error"]
     await client.close()
+
+
+def test_update_check_is_off_until_the_user_turns_it_on():
+    assert up.DEFAULTS["enabled"] is False

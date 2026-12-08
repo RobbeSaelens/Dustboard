@@ -119,10 +119,11 @@ class RobotProxy:
 
 def _client_key(request: web.Request) -> str:
     """Who is asking, for rate limits. Behind a proxy on this computer (tailscale serve, Caddy) every request comes
-    from 127.0.0.1, so there the proxy's X-Forwarded-For names the real caller. Only a loopback peer may set it."""
+    from 127.0.0.1, so there the proxy's X-Forwarded-For names the real caller. Only a loopback peer may set it, and
+    only the last entry counts: that is the address the proxy itself saw, while earlier entries are whatever the caller sent."""
     peer = request.remote or "unknown"
     if peer in ("127.0.0.1", "::1"):
-        forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        forwarded = request.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
         if forwarded and len(forwarded) <= 64:
             return forwarded
     return peer

@@ -9,8 +9,8 @@ who wants to check it against the GDPR (the EU data protection law). It is not l
 - **The maintainer receives nothing.** No telemetry, no analytics, no crash reports, no accounts, no advertising, no tracking
   cookies. Your data stays on the computer that runs Dustboard.
 - **Dustboard talks to iRobot's cloud with your own iRobot account**, the same cloud the iRobot app uses. That is how it works.
-- **Everything else is off unless you turn it on**, with one exception: Dustboard asks GitHub once every four hours whether a
-  newer version exists (see below). You can switch that off in Settings, About.
+- **Everything else is off unless you turn it on**, including the update check: if you switch it on in Settings, About,
+  Dustboard asks GitHub once every four hours whether a newer version exists (see below).
 - **You can delete everything yourself** (see "Deleting your data").
 
 ## Who is responsible for the data
@@ -50,7 +50,7 @@ Only the services below, and only as described.
 | Service | When | What it receives |
 |---|---|---|
 | **iRobot** (the cloud you already use) | Always | Your email and password to sign in; commands; the robot's state. iRobot's own privacy policy applies. Dustboard is not made or approved by iRobot, and using the cloud this way may not be allowed by iRobot's terms (see the README). |
-| **GitHub** | By default, every 4 hours | A request for the latest release number. GitHub sees the IP address of the computer. No personal data and no robot data are sent. Switch off in Settings, About. |
+| **GitHub** | Only if you turn on the update check (every 4 hours) | A request for the latest release number. GitHub sees the IP address of the computer. No personal data and no robot data are sent. Off by default; switch on or off in Settings, About. |
 | **ntfy.sh** | Only if you set a topic | The text of each notification (for example room names and results). Anyone who knows the topic name can read it, so choose a long random one. |
 | **Telegram, Discord** | Only if you add them | The text of each notification. |
 | **Browser push services** (Google, Mozilla, Apple, Microsoft) | Only if you turn on push | A notification message and the browser's push address. |

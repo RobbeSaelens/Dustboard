@@ -16,6 +16,7 @@ tweaks on others.
 > This app talks to iRobot's private cloud, which is not a public API: iRobot can change or block it
 > at any time, and their terms of service may not allow it. Use it on your own account and your own
 > robot, at your own risk. No warranty (see [LICENSE](https://github.com/RobbeSaelens/Dustboard/blob/main/LICENSE)).
+> Dustboard is unofficial and is not affiliated with or endorsed by iRobot Corporation. "iRobot" and "Roomba" are trademarks of iRobot Corporation.
 
 ## Screenshots
 

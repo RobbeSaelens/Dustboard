@@ -466,7 +466,7 @@
  "f.updates.chip_available": "Versie {latest} is beschikbaar. Klik om te zien hoe je update.",
  "f.updates.chip_new": "Wat is er nieuw in deze versie",
  "f.updates.how": "Zo update je",
- "f.updates.intro": "Dustboard vraagt GitHub hoogstens om de vier uur naar de nieuwste release en meldt het als er een is. Er wordt niets over jou of je robot verstuurd en er wordt nooit zelf iets geïnstalleerd.",
+ "f.updates.intro": "Staat uit tot je het aanzet. Dan vraagt Dustboard GitHub hoogstens om de vier uur naar de nieuwste release en meldt het als er een is. GitHub ziet het IP-adres van deze computer; er wordt niets over jou of je robot verstuurd. Er wordt nooit zelf iets geïnstalleerd.",
  "f.updates.none_yet": "Nog geen gepubliceerde release gevonden. Je hebt {current}.",
  "f.updates.off": "De controle staat uit.",
  "f.updates.section": "Updates",

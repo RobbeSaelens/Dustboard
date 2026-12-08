@@ -50,7 +50,7 @@ You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a 
 By default Dustboard only answers on the computer it runs on (`localhost`). To use it from a phone, turn on network access in **Settings, General, Access** and restart Dustboard, then open `http://<computer address>:8799/`. Anyone on your Wi-Fi can reach the sign-in page, so keep the access code private. For use away from home, see "Reaching Dustboard from anywhere".
 
 ### Updating
-Dustboard shows a small dot on the version number in the top bar when a newer release exists. Click the version number: the changelog page shows the new version, the command that updates your kind of install, and a link to the release notes. Run the command, then restart Dustboard.
+The update check is off until you turn it on in Settings, About (*Check for new versions*): it asks GitHub for the latest release number every four hours, and GitHub then sees this computer's IP address. With it on, Dustboard shows a small dot on the version number in the top bar when a newer release exists. Click the version number: the changelog page shows the new version, the command that updates your kind of install, and a link to the release notes. Run the command, then restart Dustboard.
 To restart a copy that runs as a login service (see Start at login), use `launchctl kickstart -k gui/$(id -u)/io.github.robbesaelens.dustboard` on a Mac or `systemctl --user restart dustboard` on Linux.
 - **Docker:** `docker compose pull && docker compose up -d`
 - **pipx:** `pipx upgrade dustboard`
@@ -193,7 +193,7 @@ Dustboard can publish your robot to Home Assistant through an MQTT broker, with 
 On a phone or desktop browser that allows it, Dustboard can be installed like an app (Settings, Integrations). Optional Web Push sends the same notifications to the installed app. Both need `https` or `http://localhost`: on your home network use Tailscale (`tailscale serve --bg 8799`) or a reverse proxy. Push also needs the optional package: `pip install "dustboard[push]"`.
 
 ### Reaching Dustboard from anywhere
-Never expose Dustboard to the open internet. Use Tailscale (free): install it on the computer running Dustboard and on your phone, then open `http://<computer name>:8799/` from anywhere. `tailscale serve --bg 8799` adds https, which also makes browser notifications and the installable app work. Another option is a reverse proxy such as Caddy with https.
+Never expose Dustboard to the open internet. Use Tailscale (free): install it on the computer running Dustboard and on your phone, then open `http://<computer name>:8799/` from anywhere. `tailscale serve --bg 8799` adds https, which also makes browser notifications and the installable app work. Another option is a reverse proxy such as Caddy with https. Run one proxy on the same computer: for the sign-in limit Dustboard identifies a visitor by the last `X-Forwarded-For` entry, the address your proxy itself saw, and ignores earlier entries a visitor could have made up.
 
 ## Security and privacy
 
@@ -205,7 +205,7 @@ Never expose Dustboard to the open internet. Use Tailscale (free): install it on
 - **In your browser:** the language choice and the map rotation. They are not stored on the server; the language is only passed along when the page asks for the manual, the changelog or iRobot's error text.
 
 ### What leaves your computer
-Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Apart from the update check (a version number request to GitHub, which you can turn off), nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.
+Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Apart from the update check (a version number request to GitHub, off until you turn it on), nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.
 
 ### How access is protected
 The access code is stored only as a scrypt hash. A sign-in is a signed, HttpOnly, SameSite=Strict cookie. Writes from other websites are refused. Wrong codes and wrong webhook tokens are rate-limited. First-run setup needs a code that is only printed where you started Dustboard.

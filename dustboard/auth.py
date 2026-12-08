@@ -12,7 +12,7 @@ import hashlib
 import hmac
 import secrets
 import time
-from collections import defaultdict, deque
+from collections import deque
 
 from aiohttp import web
 
@@ -105,13 +105,18 @@ class RateLimiter:
         # Across all keys: a local process can rotate the (forwarded) address it claims, so one bucket per address
         # alone would not slow it down. Normal use never comes near this.
         self.total_limit = total_limit if total_limit is not None else limit * 6
-        self._fails: dict[str, deque] = defaultdict(deque)
+        self._fails: dict[str, deque] = {}
         self._all: deque = deque()
 
     def _prune(self, key: str, now: float) -> deque:
-        q = self._fails[key]
+        q = self._fails.get(key)
+        if q is None:
+            return deque()                 # asking about an unknown key must not store it
         while q and now - q[0] > self.window:
             q.popleft()
+        if not q:
+            del self._fails[key]
+            return deque()
         return q
 
     def blocked(self, key: str, now: float | None = None) -> bool:
@@ -122,7 +127,8 @@ class RateLimiter:
 
     def fail(self, key: str, now: float | None = None) -> None:
         now = now or time.time()
-        self._prune(key, now).append(now)
+        self._fails.setdefault(key, deque()).append(now)
+        self._prune(key, now)
         self._all.append(now)
 
     def reset(self, key: str) -> None:

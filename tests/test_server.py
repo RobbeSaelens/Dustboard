@@ -177,7 +177,7 @@ async def test_proxy_header_only_counts_from_a_local_proxy_and_redirects_stay_lo
     from types import SimpleNamespace
 
     ask = lambda peer, xff: SimpleNamespace(remote=peer, headers={"X-Forwarded-For": xff})  # noqa: E731
-    assert server._client_key(ask("127.0.0.1", "100.64.0.9, 10.0.0.1")) == "100.64.0.9"     # behind tailscale serve or Caddy
+    assert server._client_key(ask("127.0.0.1", "6.6.6.6, 100.64.0.9")) == "100.64.0.9"     # behind tailscale serve or Caddy: the proxy's own entry, not the caller's
     assert server._client_key(ask("192.168.0.50", "6.6.6.6")) == "192.168.0.50"            # a LAN device cannot pick its own identity
     out = server._clean_url(SimpleNamespace(path="//evil.example/x", query={"token": "a", "k": "v"}))
     assert out == "/evil.example/x?k=v" and not out.startswith("//")                         # never a protocol-relative redirect

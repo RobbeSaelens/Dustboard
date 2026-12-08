@@ -466,7 +466,7 @@
  "f.updates.chip_available": "Version {latest} is available. Click to see how to update.",
  "f.updates.chip_new": "What is new in this version",
  "f.updates.how": "How to update",
- "f.updates.intro": "Dustboard asks GitHub for the newest release at most every four hours and tells you when there is one. It sends nothing about you or your robot and never installs anything by itself.",
+ "f.updates.intro": "Off until you turn it on. Then Dustboard asks GitHub for the newest release at most every four hours and tells you when there is one. GitHub sees this computer's IP address; nothing about you or your robot is sent. Nothing is ever installed by itself.",
  "f.updates.none_yet": "No published release found yet. You have {current}.",
  "f.updates.off": "The check is off.",
  "f.updates.section": "Updates",

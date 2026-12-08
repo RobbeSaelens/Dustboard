@@ -2,7 +2,7 @@
 
 It asks GitHub for the latest release of the project (one small request, at most every four hours, no account, no token and
 nothing about you in it) and compares the version number. It never downloads or installs anything: a running server must not
-replace itself behind your back, so you get the command and run it yourself. You can turn the check off in Settings, About.
+replace itself behind your back, so you get the command and run it yourself. The check is off until you turn it on in Settings, About.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from aiohttp import web
 
 from .. import REPO, __version__
 
-DEFAULTS = {"enabled": True}
+DEFAULTS = {"enabled": False}  # opt-in: the request shows GitHub this computer's IP address
 CHECK_EVERY = 4 * 3600
 MANUAL_MIN_GAP = 60
 MAX_BODY = 200_000

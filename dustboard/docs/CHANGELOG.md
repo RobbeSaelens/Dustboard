@@ -2,6 +2,18 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.6.3 - 2026-12-08
+
+The update check is now opt-in, and a sign-in lockout trick is closed.
+
+### Changed
+- **Update check is off until you turn it on:** Settings, About, *Check for new versions*. When on, it asks GitHub for the latest release number every four hours and GitHub sees this computer's IP address. Before, it was on by default. If you already switched it on yourself, it stays on.
+- **Sign-in limit behind a proxy:** Dustboard now identifies a visitor by the last `X-Forwarded-For` entry (the address your own proxy saw) instead of the first, which the visitor could make up to dodge the per-address limit or lock you out.
+
+### Fixed
+- The sign-in limiter no longer keeps a record for every address it merely looks at, so its memory stays small.
+- `LICENSE` is now the plain MIT text (so GitHub recognises it); the "unofficial, not affiliated with iRobot" notice moved to the README.
+
 ## 0.6.2 - 2026-12-08
 
 Fixes from a full security audit, plus the privacy documents.
