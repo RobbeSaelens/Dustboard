@@ -38,6 +38,8 @@ From the project folder use `.venv/bin/python -m dustboard reset-code`, and with
 
 ## The dashboard
 
+A **top bar** runs across the window: the Dustboard logo, the version number (click it to read the changelog), a **book icon** that opens this manual, and the maker mark. The **left menu** has the Dashboard and one page per section; Settings and the connection status are at the bottom of the menu. On a phone the menu collapses into one column.
+
 The Dashboard page shows the robot, its controls, your rooms and a Today card. It always fits the window.
 
 ### Status and battery
@@ -135,7 +137,7 @@ Browser notifications need `https` or the address `http://localhost`; on a phone
 Assistant, webhook, Home Assistant and the installable app: see Integrations.
 
 ### About
-The version, a diagnostics block for bug reports (it hides your email, robot id and codes), and **Reset**. Reset signs out of iRobot, deletes the saved password and all feature settings, and returns Dustboard to the first-run setup. It asks for your access code.
+The version (click it in the top bar for the changelog), buttons to open this manual and the changelog, a diagnostics block for bug reports (it hides your email, robot id and codes), and **Reset**. Reset signs out of iRobot, deletes the saved password and all feature settings, and returns Dustboard to the first-run setup. It asks for your access code.
 
 ## Integrations
 

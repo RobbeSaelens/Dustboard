@@ -119,14 +119,21 @@ svg { display: block; }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brand-mark { width: 28px; height: 28px; color: var(--color-text); }
 .brand h1 { text-wrap: balance; margin: 0; font-size: 17px; font-weight: 500; letter-spacing: 0; }
+.appbar-left, .appbar-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.appbar-right { gap: 16px; }
+.icon-action { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-2); cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
+.icon-action svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon-action:hover { color: var(--color-text); background: var(--color-raised); }
+.icon-action[aria-current="page"] { color: var(--color-text); background: var(--color-raised-2); }
+.icon-action[aria-current="page"] svg { color: var(--color-accent); }
+.sidebar { display: contents; }
 .top-right { display: flex; align-items: center; gap: 8px; }
 .conn { display: flex; align-items: center; gap: 8px; color: var(--color-text-2); font-size: 13px; }
 .conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-muted); }
 .conn i.on { background: var(--color-good); }
 .conn i.bad { background: var(--color-bad); }
 
-.brand-meta { display: flex; align-items: center; gap: 12px; }
-.brand-meta[hidden], .ver[hidden] { display: none; }
+.ver[hidden] { display: none; }
 .ver { height: 24px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-raised); color: var(--color-text-2); font: 12px var(--font-figure); cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
 .ver:hover { color: var(--color-text); background: var(--color-raised-2); }
 .maker { display: inline-flex; padding: 4px; margin: -4px; border-radius: 6px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease); }
@@ -411,14 +418,15 @@ svg { display: block; }
 .layout[data-page="settings"] > .settings-page { display: block; }
 @media (min-width: 1024px) {
   /* a left menu, and everything fits the window: nothing scrolls except lists inside their own panel */
-  .shell { max-width: none; margin: 0; padding: 0; gap: 0; height: 100vh; height: 100dvh; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .topbar { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 24px; min-height: 0; padding: 24px 16px 20px; border-right: 1px solid var(--color-line); overflow-y: auto; }
-  .brand { padding: 0 8px; }
+  .shell { max-width: none; margin: 0; padding: 0; gap: 0; height: 100vh; height: 100dvh; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); }
+  /* a top bar across the window (logo, version, manual, maker mark), the menu on the left, the page next to it */
+  .topbar { grid-column: 1 / -1; grid-row: 1; min-height: 0; padding: 0 24px 0 20px; border-bottom: 1px solid var(--color-line); }
+  .sidebar { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 24px; min-height: 0; padding: 16px 16px 20px; border-right: 1px solid var(--color-line); overflow-y: auto; }
   .sidenav { display: grid; gap: 4px; align-content: start; }
   .top-right { margin-top: auto; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 4px; }
   .top-right .conn { padding: 0 8px 8px; }
   .top-right .linkbtn { justify-content: flex-start; text-align: left; }
-  .layout { height: 100%; min-height: 0; padding: 24px 32px 28px; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; }
+  .layout { grid-column: 2; grid-row: 2; height: 100%; min-height: 0; padding: 24px 32px 28px; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; }
   .main-col, .side-col { min-height: 0; }
   .main-col { grid-template-rows: minmax(0, 1fr) auto; }
   .stage { height: auto; min-height: 0; }
@@ -554,14 +562,13 @@ svg { display: block; }
 @media (min-width: 1024px) {
   .layout[data-page="x"] { grid-template-columns: minmax(0, 1fr); }
   .layout[data-page="x"] > .x-page:not([hidden]) { height: 100%; padding: 28px 32px; }
-  .brand-meta { padding: 0 8px; }
-  .top-right [data-extra] { display: block; }
 }
 @media (max-width: 1023.98px) {
-  .top-right [data-extra] { display: none; }
-  .topbar { flex-wrap: wrap; row-gap: 8px; }
-  .brand-meta { margin-left: auto; }
-  .top-right { flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .topbar { padding: 0 0 12px; }
+  .appbar-right { margin-left: auto; flex: none; }
+  .sidebar { display: block; }
+  .top-right { flex-wrap: wrap; justify-content: space-between; }
   .x-page, .layout > * { min-width: 0; }
 }
 /* phone overrides for the settings page and the right-column card; these come last so they win over the base rules above */
@@ -580,6 +587,7 @@ svg { display: block; }
 <body>
 <div class="shell">
   <header class="topbar">
+    <div class="appbar-left">
     <div class="brand">
       <svg class="brand-mark" viewBox="20 20 56 56" aria-hidden="true">
         <rect x="20" y="20" width="34" height="56" rx="9" fill="var(--color-raised-2)"/>
@@ -591,17 +599,21 @@ svg { display: block; }
       </svg>
       <h1 id="name">Dustboard</h1>
     </div>
-    <div class="brand-meta">
       <button type="button" class="ver" id="ver" title="What is new in this version" aria-label="Version, open the changelog" hidden></button>
+    </div>
+    <div class="appbar-right">
+      <button type="button" class="icon-action" id="manualBtn" data-nav="manual" title="Manual" aria-label="Open the manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M8.5 7.5h7M8.5 11h7"/></svg></button>
       <a class="maker" href="https://robbesaelens.github.io/" target="_blank" rel="noopener" title="Made by Robbe Saelens" aria-label="Made by Robbe Saelens: portfolio"><svg class="rs-mark" viewBox="0 16 64 32" width="36" height="18" aria-hidden="true" focusable="false"><path class="rs-i" d="M1.02 46.63L1.02 18.23L8.12 18.23L8.12 21.43L9.15 21.43C9.57 20.29 10.27 19.45 11.24 18.91C12.21 18.38 13.35 18.11 14.65 18.11L18.08 18.11L18.08 24.53L14.53 24.53C12.7 24.53 11.19 25.01 10.01 25.99C8.82 26.96 8.23 28.46 8.23 30.48L8.23 46.63L1.02 46.63ZM33.89 47.43C30.19 47.43 27.15 46.63 24.78 45.03C22.42 43.43 20.99 41.13 20.49 38.16L27.13 36.44C27.4 37.77 27.85 38.82 28.48 39.59C29.11 40.35 29.89 40.9 30.83 41.22C31.76 41.55 32.78 41.71 33.89 41.71C35.57 41.71 36.81 41.41 37.61 40.82C38.41 40.23 38.82 39.49 38.82 38.61C38.82 37.74 38.43 37.06 37.67 36.58C36.91 36.1 35.68 35.71 34 35.41L32.4 35.12C30.42 34.74 28.6 34.21 26.96 33.55C25.32 32.88 24 31.95 23.01 30.77C22.02 29.58 21.52 28.06 21.52 26.19C21.52 23.36 22.55 21.19 24.61 19.69C26.67 18.18 29.38 17.42 32.74 17.42C35.91 17.42 38.55 18.13 40.65 19.54C42.75 20.96 44.12 22.81 44.77 25.1L38.07 27.16C37.77 25.71 37.14 24.68 36.21 24.07C35.27 23.46 34.12 23.15 32.74 23.15C31.37 23.15 30.32 23.39 29.59 23.87C28.87 24.34 28.51 25 28.51 25.84C28.51 26.76 28.89 27.44 29.65 27.88C30.42 28.32 31.45 28.65 32.74 28.88L34.35 29.17C36.49 29.55 38.42 30.05 40.16 30.68C41.9 31.31 43.27 32.21 44.28 33.37C45.3 34.54 45.8 36.11 45.8 38.1C45.8 41.08 44.72 43.38 42.57 45C40.41 46.62 37.52 47.43 33.89 47.43Z"/><rect class="rs-d" x="49.87" y="33.46" width="13.17" height="13.17" rx="2.15"/></svg></a>
     </div>
+  </header>
+  <aside class="sidebar">
     <nav class="sidenav" id="sideNav" aria-label="Sections"></nav>
     <div class="top-right">
       <div class="conn" role="status"><i id="dot"></i><span id="conn">Connecting</span></div>
       <button class="linkbtn" id="notifBtn" type="button">Enable notifications</button>
       <button class="linkbtn" id="settingsBtn" type="button" data-nav="settings">Settings</button>
     </div>
-  </header>
+  </aside>
 
   <div class="layout" id="layout" data-page="home">
     <div class="main-col">
@@ -1192,7 +1204,7 @@ svg { display: block; }
     care: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
-  const navEl = id => document.querySelector(`.topbar [data-nav="${id}"]`);
+  const navEl = id => document.querySelector(`[data-nav="${id}"]`);
   function addNav(id, label, beforeId) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "navitem"; b.dataset.nav = id;
@@ -1211,10 +1223,10 @@ svg { display: block; }
     if (XPAGES[name]) { XPAGES[name].el.hidden = false; if (XPAGES[name].onShow) XPAGES[name].onShow(); }
     if (name === "settings") openSettings();
     else if (name !== "home") showTab(name);
-    document.querySelectorAll(".topbar [data-nav]").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.querySelectorAll("[data-nav]").forEach(b => { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   }
   [["home", "Dashboard"], ["log", "Log"], ["hist", "History"], ["sched", "Schedule"], ["opts", "Options"]].forEach(([id, label]) => addNav(id, label));
-  document.querySelector(".topbar").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) showPage(b.dataset.nav); });
   navEl("home").setAttribute("aria-current", "page");
   function showTab(name) {
     tab = name;
@@ -1486,9 +1498,10 @@ svg { display: block; }
     // Called after the floor plan is drawn: fn(svg, frame, mapId). frame.fx(x) / frame.fy(y) turn robot metres into svg pixels.
     onMapRender(fn) { mapListeners.push(fn); },
     // A whole page of its own, with a text link at the bottom of the menu: Dustboard.addPage("manual", "Manual", element, onShow)
-    addPage(id, label, el, onShow) {
+    // nav: "bottom" (text link, default), "appbar" (an icon already in the top bar, data-nav=id) or "none" (reached another way)
+    addPage(id, label, el, onShow, nav = "bottom") {
       el.classList.add("panel", "x-page"); el.hidden = true; el.id = "xp-" + id; $("layout").appendChild(el);
-      XPAGES[id] = { el, onShow }; addNav(id, label, "bottom"); navEl(id).dataset.extra = "1";
+      XPAGES[id] = { el, onShow }; if (nav === "bottom") addNav(id, label, "bottom");
     },
     openPage(id) { showPage(id); },
     // A strip of quick settings at the top of a page (a tab): Dustboard.addQuick("log", element)

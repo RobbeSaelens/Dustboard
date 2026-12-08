@@ -137,7 +137,7 @@
   D.addPage("manual", "Manual", manual, async () => {
     if (!data) { try { data = await api("docs/manual"); } catch (e) { body.textContent = e.message; return; } }
     render(); search.focus({ preventScroll: true });
-  });
+  }, "appbar");
 
   // ---------- the changelog ----------
   const log = el("section");
@@ -158,5 +158,5 @@
         const b = el("button", { type: "button", text: v.version + (v.version === c.version ? " (current)" : "") }); b.dataset.target = "rel-" + v.version; b.setAttribute("aria-current", String(v === c.versions[0])); ltoc.append(b);
       }
     } catch (e) { lbody.textContent = e.message; }
-  });
+  }, "none");                                                       // reached through the version number in the top bar
 })();

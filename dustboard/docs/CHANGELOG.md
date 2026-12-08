@@ -8,13 +8,13 @@ The interface release. Dustboard now has a left menu, one page per section, a re
 fits the window without page scrolling, and an optional assistant answers questions about your robot.
 
 ### Added
-- **Left menu** with Dashboard, Log, History, Schedule, Stats, Care, Options, Manual, Changelog and Settings; the dashboard and every page fit the window with no page scroll.
+- **Top bar** with the Dustboard logo, the version number (click it for the changelog), a **manual icon** and the "rs." maker mark, and a **left menu** with Dashboard, Log, History, Schedule, Stats, Care and Options. Settings sits at the bottom of the menu. The dashboard and every page fit the window with no page scroll.
 - **Manual** with search, a table of contents and a heading for every feature, and this **Changelog**, both inside the app.
 - **Quick settings** in a column beside the content on Log, History, Schedule, Stats, Care and Options (filters, alert switches, history length, quiet hours, thresholds, Empty bin room).
 - **Settings page** in five groups (General, Notifications, Robot, Integrations, About) instead of a dialog.
 - **Today card** under Non-stop clean: next scheduled run, last clean, overdue rooms, worn parts.
 - **Optional assistant** (Anthropic or any OpenAI-compatible endpoint such as a local Ollama): ask about your robot or give an order. It only proposes actions, and each one needs your click.
-- **Version number and the "rs." maker mark** at the top of the menu.
+- **Version number and the "rs." maker mark** in the top bar.
 - Settings for the battery level where non-stop clean lets the robot go home to charge, the wear level that flags a part, and how many cleans History shows (15 or 45).
 - The dust animation on the sign-in and setup pages.
 

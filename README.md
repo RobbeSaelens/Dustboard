@@ -21,8 +21,8 @@ Newer firmware switched local control off, so the app goes through iRobot's clou
 ## Manual and changelog
 
 The app has its own **Manual** (search, table of contents, a heading for every feature, troubleshooting and limits) and
-**Changelog** (a summary per version), both in the left menu. The version number sits at the top of the menu; click it for the
-changelog. The same text lives in `dustboard/docs/manual.md` and `dustboard/docs/CHANGELOG.md` (the `CHANGELOG.md` in the project
+**Changelog** (a summary per version). Open the manual with the book icon in the top bar; the version number next to the logo opens
+the changelog. The same text lives in `dustboard/docs/manual.md` and `dustboard/docs/CHANGELOG.md` (the `CHANGELOG.md` in the project
 root is a link to it). When you release, add a changelog entry first: a test fails if the newest entry is not the current version.
 
 ## Quick start
