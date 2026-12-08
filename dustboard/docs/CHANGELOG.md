@@ -4,7 +4,7 @@ Newest version first. Dustboard follows semantic versioning: new features raise 
 
 ## 0.5.0 - 2026-12-08
 
-Dustboard can now start by itself.
+Dustboard can now start by itself at login, and the Schedule, Stats, Options and robot panel pages are redesigned: a week calendar with a guided Add routine form, clearer statistics, suction tiles and a tidier details row.
 
 ### Added
 - **Start at login:** `dustboard service install` sets Dustboard up as a launchd agent (macOS) or systemd user service (Linux). It starts when you log in and restarts if it stops. `--lan` also opens it to your phone, `dustboard service status` checks it, `dustboard service uninstall` removes it. No admin rights needed.
