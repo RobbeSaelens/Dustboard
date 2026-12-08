@@ -110,6 +110,12 @@ account at a time: a second copy kicks the first one offline.
 - **Today card:** the card under Non-stop clean shows the next scheduled run, the last clean, overdue rooms and worn parts.
 - **Home Assistant / MQTT:** see [docs/HOME_ASSISTANT.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/HOME_ASSISTANT.md).
 - **Install as an app and push notifications:** see [docs/INSTALL_AS_APP.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/INSTALL_AS_APP.md). Needs https.
+- **Menu-bar helper (macOS):** a small status-bar icon with the robot's battery and state, and Clean (after a confirmation), Pause,
+  Dock, Find and Open Dustboard in its menu. Install the extra (`pipx inject dustboard rumps`, or `pip install "dustboard[menubar]"`),
+  then run `dustboard menubar`. It signs in once with your access code, keeps the session only in the macOS Keychain, never uses a
+  proxy, and refuses plain `http://` to other computers. `dustboard menubar --install-login-item` starts it at login.
+- **English and Dutch:** Settings, General, Language (Automatic follows your browser). A new language is one file in
+  `dustboard/static/i18n/`.
 
 ## Settings
 
