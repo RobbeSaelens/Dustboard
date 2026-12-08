@@ -452,9 +452,30 @@ svg { display: block; }
   border-radius: var(--r-control); min-height: 44px; padding: 0 12px; color-scheme: dark; font-variant-numeric: tabular-nums;
 }
 .time:hover { border-color: var(--color-line-2); }
-.opt { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.opt b { font-size: 14px; font-weight: 500; }
-.opt .hint { margin-top: 4px; max-width: 24ch; }
+.opt-card { display: grid; gap: 16px; padding: 20px; border-radius: var(--r-panel); background: var(--color-sunk); border: 1px solid var(--color-line); }
+.opt-card b { font-size: 15px; font-weight: 500; }
+.opt-card .hint { margin-top: 4px; }
+.opt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.opt-now { flex: none; padding: 2px 10px; border-radius: 12px; font-size: 12px; line-height: 20px; color: var(--color-text-2); background: var(--color-raised); }
+.opt-now:empty { display: none; }
+.opt-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.power { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.power-opt {
+  display: grid; justify-items: start; gap: 2px; padding: 12px 12px 14px; font: inherit; text-align: left; cursor: pointer;
+  color: var(--color-text-2); background: var(--color-raised); border: 1px solid var(--color-line); border-radius: 10px;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+.power-opt .lv { display: flex; align-items: flex-end; gap: 3px; height: 20px; margin-bottom: 8px; }
+.power-opt .lv i { width: 5px; border-radius: 2px; background: var(--color-line-2); }
+.power-opt .lv i:nth-child(1) { height: 7px; } .power-opt .lv i:nth-child(2) { height: 11px; } .power-opt .lv i:nth-child(3) { height: 15px; } .power-opt .lv i:nth-child(4) { height: 20px; }
+.power-opt .lv i.on { background: var(--color-muted); }
+.power-opt b { font-size: 14px; font-weight: 500; color: var(--color-text); }
+.power-opt small { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.power-opt:hover:not(:disabled) { border-color: var(--color-line-2); }
+.power-opt[aria-checked="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.power-opt[aria-checked="true"] .lv i.on { background: var(--color-accent); }
+.power-opt:disabled { cursor: not-allowed; opacity: 0.6; }
+@media (max-width: 520px) { .power { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .alert-steps { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--color-text-2); }
 .alert-steps[hidden] { display: none; }
@@ -786,14 +807,18 @@ svg { display: block; }
         <ul class="hist" id="hist" hidden><li><span class="empty">Loading</span></li></ul>
         <div class="pane" id="sched" hidden><p class="hint">Loading</p></div>
         <div class="pane" id="opts" hidden>
-          <div class="opt">
-            <div><b>Suction</b><p class="hint">Used for cleans you start here. Your schedule keeps its own settings.</p></div>
-            <div class="seg" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
-          </div>
-          <div class="opt">
-            <div><b>Carpet boost</b><p class="hint">More suction when it detects carpet.</p></div>
+          <section class="opt-card">
+            <div class="opt-head">
+              <div><b>Suction</b><p class="hint">Used for cleans you start here. Your routines keep their own settings.</p></div>
+              <span class="opt-now" id="suctionNow"></span>
+            </div>
+            <div class="power" id="suctionSeg" role="radiogroup" aria-label="Suction"></div>
+          </section>
+          <section class="opt-card opt-row">
+            <div><b>Carpet boost</b><p class="hint">Extra suction when the robot detects carpet.</p></div>
             <label class="switch"><input type="checkbox" id="carpetToggle" aria-label="Carpet boost" disabled><span></span></label>
-          </div>
+          </section>
+          <p class="hint" id="optsNote" hidden>The robot is not reachable right now, so these cannot be changed.</p>
         </div>
       </section>
     </div>
@@ -1313,12 +1338,16 @@ svg { display: block; }
   $("sched").addEventListener("keydown", e => { if (e.key === "Escape" && draft) { draft = null; renderSched(); } });
 
   // options
-  const SUCTION = [[1, "Low"], [2, "Medium"], [3, "High"], [4, "Turbo"]];
+  const SUCTION = [[1, "Low", "Quiet"], [2, "Medium", "Everyday"], [3, "High", "Deep clean"], [4, "Turbo", "Maximum"]];
   let carpetBusy = false;
   function renderOptions(s, ok) {
     const st = s.settings || {};
-    $("suctionSeg").innerHTML = SUCTION.map(([n, l]) =>
-      `<button type="button" role="radio" aria-checked="${st.suctionLevel === n}" data-suction="${n}"${ok ? "" : " disabled"}>${l}</button>`).join("");
+    $("suctionSeg").innerHTML = SUCTION.map(([n, l, d]) =>
+      `<button type="button" class="power-opt" role="radio" aria-checked="${st.suctionLevel === n}" data-suction="${n}"${ok ? "" : " disabled"}>` +
+      `<span class="lv" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= n ? ' class="on"' : ""}></i>`).join("")}</span><b>${l}</b><small>${d}</small></button>`).join("");
+    const cur = SUCTION.find(([n]) => n === st.suctionLevel);
+    $("suctionNow").textContent = cur ? `Now: ${cur[1]}` : "";
+    $("optsNote").hidden = ok;
     if (!carpetBusy) $("carpetToggle").checked = !!st.carpetBoost;
     $("carpetToggle").disabled = !ok;
   }

@@ -1,3 +1,8 @@
+import re
+import subprocess
+import sys
+from pathlib import Path
+
 from dustboard import __version__, mdlite
 from dustboard.features import docs
 from tests.test_server import make_client
@@ -50,3 +55,22 @@ async def test_docs_need_login_and_are_served(configured):
     c = await (await client.get("/api/docs/changelog")).json()
     assert m["sections"] and c["versions"][0]["version"] == m["version"] == __version__
     await client.close()
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_manual_covers_every_command_and_page():
+    """Adding a command or a menu page without writing it up in the manual fails here."""
+    text = (ROOT / "dustboard" / "docs" / "manual.md").read_text()
+    out = subprocess.run([sys.executable, "-m", "dustboard", "--help"], capture_output=True, text=True, cwd=ROOT, timeout=60).stdout
+    commands = re.search(r"\{([a-z,-]+)\}", out).group(1).split(",")
+    assert commands, "the command line has no sub-commands to check"
+    for name in commands:
+        assert f"dustboard {name}" in text, f"manual.md does not mention `dustboard {name}`"
+    headings = re.findall(r"^#{2,3} (.+)$", text, re.M)
+    for page in ("Dashboard", "Log", "History", "Schedule", "Stats", "Care", "Options", "Settings"):
+        assert any(page.lower() in h.lower() for h in headings), f"manual.md has no heading for the {page} page"
+    index = (ROOT / "dustboard" / "static" / "index.html").read_text()
+    for label in re.findall(r'\["(?:home|log|hist|sched|opts)", "([A-Z][a-z]+)"\]', index):
+        assert label.lower() in text.lower(), f"the {label} page is not in the manual"

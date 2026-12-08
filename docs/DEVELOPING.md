@@ -22,3 +22,16 @@
   `set_map_orientation`, `delete_map`, `create_*`, `update_*`, `delete_*`. Unit-test them with fakes. Only the
   maintainer runs a live write, one at a time, after a backup.
 - Run `ruff check .` and `pytest -q` before committing.
+
+## Keep the manual in sync (required)
+
+The in-app manual (`dustboard/docs/manual.md`) and changelog (`dustboard/docs/CHANGELOG.md`) are part of the product, not an afterthought.
+**Every change a user can see or run must update them in the same commit**:
+
+- New, changed or removed feature, page, setting, button, command or limit: update its heading in the manual so the text describes what the app does now (and the "Limits at a glance" list if a number changed).
+- Add a line to the newest changelog entry (or a new entry if the version number changes), under Added, Changed or Fixed, in plain words.
+- Moved or renamed things: search the manual and README for the old name (`grep -rn "old name" dustboard/docs README.md docs`).
+- README images and links must be absolute `https://` URLs (PyPI shows the README on its own).
+- Run `pytest`: `tests/test_docs.py` fails when a command or page has no manual text, when the changelog does not start with the current version, or when README links break outside GitHub.
+
+Review the manual text the way you review code: if a sentence is no longer true, the change is not finished.

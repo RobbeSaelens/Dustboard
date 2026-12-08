@@ -14,6 +14,7 @@ Dustboard can now start by itself.
 - **Schedule:** a real week calendar (weekdays across, time of day down, today and the current time marked) shows when the robot will run; click a block to jump to its routine. Below it each routine is one slim row with its rooms, days, start time and switch, and Save appears only after you change something. The next run is written out in plain words, and an empty page explains what a routine is.
 - **Stats:** larger tiles with context (such as "17 of 41 runs"), a labelled weekly chart with the current week highlighted, and proportional bars for who started runs and where the robot gets stuck.
 - **Add routine:** a guided form. Pick rooms first (with a count and total area), then the days with Every day, Weekdays and Weekends shortcuts, then the time. A dashed preview block shows on the calendar while you work, a sentence says what it will do or what is still missing, and the name is optional (it is made for you, such as "Weekdays 09:00"). Enter adds the routine, Escape cancels.
+- **Options:** suction is four tiles with a level indicator and a short description (Quiet, Everyday, Deep clean, Maximum) instead of a plain switch row, the current level is named, and carpet boost is its own card. A note appears when the robot cannot be reached.
 - **Deep links:** `/#sched`, `/#stats` and the other page names open that page directly.
 
 ## 0.4.1 - 2026-12-08

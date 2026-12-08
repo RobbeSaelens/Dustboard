@@ -59,3 +59,7 @@ Things to know:
 ## README on PyPI
 
 PyPI shows `README.md` outside GitHub, so images and links in it must be absolute `https://` URLs (images from `raw.githubusercontent.com`, pages from `github.com/.../blob/main`). A test enforces this.
+
+## Before tagging
+
+Read the manual sections for everything in the new changelog entry and confirm they match the app. `pytest` checks the structure, not whether the sentences are true.

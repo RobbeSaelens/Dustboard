@@ -58,7 +58,7 @@ A **top bar** runs across the window: the Dustboard logo, the version number (cl
 The Dashboard page shows the robot, its controls, your rooms and a Today card. It always fits the window.
 
 ### Status and battery
-The big text is what the robot is doing (for example "Charging / on dock" or "Cleaning"). The ring around the robot shows the battery. Below it are small facts: bin in place, connection, missions, runtime, suction and carpet boost. If the robot reports an error, a red notice appears with short steps to try.
+The big text is what the robot is doing (for example "Charging / on dock" or "Cleaning"). The ring around the robot shows the battery. Under the Robot and Map switch is a row of details, each with its name above its value: bin, connection, missions, runtime, suction and carpet boost. If the robot reports an error, a red notice appears with short steps to try.
 
 ### Clean, Pause, Dock, Find and Stop
 - **Clean** starts a whole-house clean. If you have selected rooms and the robot is idle, the button changes to "Clean Slaapkamer" or "Clean 3 rooms" and cleans only those.
@@ -102,6 +102,8 @@ Switch the stage from Robot to Map to see the floor plan of the selected map, wi
 
 Each page in the left menu has a **Quick settings** column on the right with the settings people change most.
 
+You can open a page directly by adding its name to the address, for example `/#sched`, `/#stats`, `/#care` or `/#hist`, which also works in a bookmark. Adding `/#map` to the address opens the dashboard on the Map view.
+
 ### Log
 The latest events: cleaning started or finished, errors, bin missing, battery low, the robot going offline. Quick settings: filter by level (All, Warnings, Problems), desktop alerts on or off, and "tell me when a clean ends" or "when it is stuck". The log shows the 20 latest events and starts empty after a restart.
 
@@ -126,7 +128,7 @@ How worn the filter, brushes and cleaning pad are. A bar shows the percentage us
 - **Mark as replaced** resets that part's counter at iRobot to 0%. It asks first and cannot be undone. Press it only after you have really replaced the part.
 
 ### Options
-Suction (Low to Turbo) and carpet boost for cleans you start from Dustboard. A schedule keeps its own settings. Quick settings: the Empty bin room, and the battery level for Non-stop clean.
+**Suction** shows four tiles, Low (quiet), Medium (everyday), High (deep clean) and Turbo (maximum), each with a level indicator; the one the robot uses now is highlighted and named in the corner ("Now: Turbo"). Click a tile to change it. **Carpet boost** is a switch for extra suction when the robot detects carpet. Both apply to cleans you start from Dustboard; a routine keeps its own settings. If the robot is not reachable, the tiles are greyed out and a note says so. Quick settings: the Empty bin room, and the battery level for Non-stop clean.
 
 ## Settings
 
