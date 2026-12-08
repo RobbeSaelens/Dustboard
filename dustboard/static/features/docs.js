@@ -36,6 +36,15 @@
     .doc-pre button:hover { color: var(--color-text); background: var(--color-raised-2); }
     .doc-empty { padding: 24px 0; color: var(--color-text-2); }
     .doc-empty button { margin-left: 8px; }
+    .upd { margin: 0 0 24px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--color-accent); background: var(--color-accent-soft); }
+    .upd p { margin: 0 0 12px; font-size: 14px; color: var(--color-text-2); }
+    .upd p:last-child { margin: 12px 0 0; font-size: 13px; }
+    .upd .upd-title { color: var(--color-text); font-size: 15px; }
+    .upd a { color: var(--color-accent); text-underline-offset: 3px; }
+    .upd-cmd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-bg); }
+    .upd-cmd code { min-width: 0; overflow-wrap: anywhere; font: 13px var(--font-figure); color: var(--color-text); }
+    .upd-cmd button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--color-raised); color: var(--color-text-2); font: 13px var(--font-ui); cursor: pointer; }
+    .upd-cmd button:hover { color: var(--color-text); background: var(--color-raised-2); }
     .rel { margin: 0 0 40px; }
     .rel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; }
     .rel-head h3 { margin: 0; padding: 0; border: 0; font: 500 22px var(--font-ui); }
@@ -144,8 +153,22 @@
   const lbody = el("div", { className: "doc-body" }), ltoc = el("nav", { className: "doc-toc" }); ltoc.setAttribute("aria-label", "Versions");
   log.append(el("div", { className: "doc-head" }, el("h2", { text: "Changelog" })), el("div", { className: "doc-layout" }, ltoc, lbody));
   let loaded = false;
+  const banner = el("div", { className: "upd", hidden: true });
+  log.insertBefore(banner, log.querySelector(".doc-layout"));
+  async function showUpdate() {
+    let u; try { u = await api("update"); } catch (_) { return; }
+    banner.hidden = !u.available; if (!u.available) return;
+    const copy = el("button", { type: "button", text: "Copy" });
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(u.command); copy.textContent = "Copied"; } catch (_) { copy.textContent = "Select and copy"; } setTimeout(() => { copy.textContent = "Copy"; }, 1600); });
+    banner.replaceChildren(
+      el("p", { className: "upd-title" }, el("strong", { text: `Version ${u.latest} is available` }), ` (you have ${u.current}${u.published ? `, released ${u.published}` : ""}).`),
+      el("p", { text: "Run this where Dustboard is installed, then restart Dustboard:" }),
+      el("div", { className: "cmd upd-cmd" }, el("code", { text: u.command }), copy),
+      el("p", { className: "upd-foot" }, el("a", { href: u.url, target: "_blank", rel: "noopener noreferrer", text: "Release notes on GitHub" }), "  ·  Dustboard only checks; it never installs anything. Turn the check off in Settings, About."));
+  }
   ltoc.addEventListener("click", e => { const b = e.target.closest("button[data-target]"); if (!b) return; document.getElementById(b.dataset.target).scrollIntoView({ block: "start" }); ltoc.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", String(x === b))); });
   D.addPage("changelog", "Changelog", log, async () => {
+    showUpdate();
     if (loaded) return;
     try {
       const c = await api("docs/changelog"); loaded = true;

@@ -18,6 +18,13 @@ tweaks on others.
 Newer firmware switched local control off, so the app goes through iRobot's cloud using
 [roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
 
+## Updates and releases
+
+The dot on the version number in the top bar means a newer release exists. Click the version for the update command that fits how you
+installed Dustboard (Docker, pipx, project folder or pip). Dustboard only tells you; it never installs anything itself. The check is
+one small request to GitHub at most every four hours, with nothing about you in it, and can be switched off in Settings, About.
+Maintainers: [docs/RELEASING.md](docs/RELEASING.md) (push a `v*` tag and the release workflow does the rest).
+
 ## Manual and changelog
 
 The app has its own **Manual** (search, table of contents, a heading for every feature, troubleshooting and limits) and
@@ -34,7 +41,7 @@ and choose an access code.
 **Docker** (a NAS, a server, a Raspberry Pi):
 
 ```bash
-docker compose up -d --build
+docker compose up -d               # uses the published image; add --build to build from this folder
 docker compose logs dustboard      # shows the setup code
 ```
 

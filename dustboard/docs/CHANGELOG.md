@@ -2,6 +2,19 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.4.0 - 2026-12-08
+
+The updates release. Dustboard tells you when a newer version is out and which command updates your kind of install, and releases are
+now built and published automatically.
+
+### Added
+- **Update notice:** a small dot on the version number in the top bar when a newer release exists. The changelog page then shows the new version, the exact update command for how you installed Dustboard (Docker, pipx, a project folder or pip), and a link to the release notes. Dustboard only checks and tells; it never installs anything itself.
+- **Check for updates** setting under Settings, About: switch the check off, or check right now. The check is one small request to GitHub at most every four hours and sends nothing about you.
+- **Release automation:** pushing a version tag builds and tests the package, publishes the Docker image for amd64 and arm64, and creates the GitHub release with the changelog text as its notes. PyPI publishing is ready but off until you switch it on.
+
+### Changed
+- `docker-compose.yml` uses the published image; `docker compose up -d --build` still builds from the project folder.
+
 ## 0.3.0 - 2026-12-08
 
 The interface release. Dustboard now has a top bar, a left menu, one page per section, a real Settings page, a manual, and a changelog.

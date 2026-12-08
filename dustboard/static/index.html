@@ -136,6 +136,7 @@ svg { display: block; }
 .ver[hidden] { display: none; }
 .ver { height: 24px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-raised); color: var(--color-text-2); font: 12px var(--font-figure); cursor: pointer; transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease); }
 .ver:hover { color: var(--color-text); background: var(--color-raised-2); }
+.ver.has-update::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 1px 6px; border-radius: 50%; background: var(--color-accent); }
 .maker { display: inline-flex; padding: 4px; margin: -4px; border-radius: 6px; color: var(--color-text-2); transition: color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease); }
 .maker:hover { color: var(--color-text); }
 .maker:active { transform: scale(0.97); }
@@ -1414,7 +1415,7 @@ svg { display: block; }
   const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
   const SX_CATS = [["general", "General"], ["notify", "Notifications"], ["robot", "Robot"], ["connect", "Integrations"], ["about", "About"]];
   const CAT_OF = { "Maps": "general", "Notification events": "notify", "Robot quiet hours": "robot", "Rooms": "robot", "Quick clean presets": "robot",
-                   "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Install as an app and push": "connect" };
+                   "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Install as an app and push": "connect", "Updates": "about" };
   let sxCat = "general";
   function showCat(cat) {
     sxCat = cat;
@@ -1515,9 +1516,12 @@ svg { display: block; }
       el.id = el.id || "tab-" + id; el.hidden = true; TABS[id] = [el.id]; tabShow[id] = onShow;
       $("opts").parentNode.appendChild(el);
     },
-    addSettingsSection(title, el, onOpen) {
+    // opts.first puts the section above the others of its group
+    addSettingsSection(title, el, onOpen, opts = {}) {
       const sec = document.createElement("section"), h = document.createElement("h3");
-      h.textContent = title; sec.append(h, el); sec.dataset.cat = CAT_OF[title] || "general"; sec.hidden = sec.dataset.cat !== sxCat; $("sxBody").appendChild(sec);
+      h.textContent = title; sec.append(h, el); sec.dataset.cat = CAT_OF[title] || "general"; sec.hidden = sec.dataset.cat !== sxCat;
+      const peer = opts.first && $("sxBody").querySelector(`:scope > section[data-cat="${sec.dataset.cat}"]`);
+      $("sxBody").insertBefore(sec, peer || null);
       if (onOpen) settingsOpeners.push(onOpen);
     },
     // where: "main" (end of the wide column), "side-top" (above Rooms), "side-bottom" (end of the right column), anything else (below Rooms)

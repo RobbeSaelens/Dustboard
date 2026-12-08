@@ -29,6 +29,14 @@ You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a 
 ### Opening Dustboard from your phone
 By default Dustboard only answers on the computer it runs on (`localhost`). To use it from a phone, turn on network access in **Settings, General, Access** and restart Dustboard, then open `http://<computer address>:8799/`. Anyone on your Wi-Fi can reach the sign-in page, so keep the access code private. For use away from home, see "Reaching Dustboard from anywhere".
 
+### Updating
+Dustboard shows a small dot on the version number in the top bar when a newer release exists. Click the version number: the changelog page shows the new version, the command that updates your kind of install, and a link to the release notes. Run the command, then restart Dustboard.
+- **Docker:** `docker compose pull && docker compose up -d`
+- **pipx:** `pipx upgrade dustboard`
+- **Project folder:** `git pull && .venv/bin/pip install .`
+- **pip:** `pip install --upgrade dustboard`
+Dustboard never installs anything by itself, because a running server should not replace itself while it is looking after your robot. The check is one small request to GitHub at most every four hours; it sends no information about you or your robot. Turn it off, or check right now, in Settings, About.
+
 ### Forgot the access code
 Run this on the computer where Dustboard is installed. It proves the computer is yours:
 ```
@@ -170,7 +178,7 @@ Never expose Dustboard to the open internet. Use Tailscale (free): install it on
 - **Other files:** schedule backups and recorded cleaning paths, in the same folder.
 
 ### What leaves your computer
-Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.
+Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Apart from the update check (a version number request to GitHub, which you can turn off), nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.
 
 ### How access is protected
 The access code is stored only as a scrypt hash. A sign-in is a signed, HttpOnly, SameSite=Strict cookie. Writes from other websites are refused. Wrong codes and wrong webhook tokens are rate-limited. First-run setup needs a code that is only printed where you started Dustboard.
@@ -214,6 +222,7 @@ Reload the page. A browser that installed Dustboard as an app may need to be clo
 - It does not support Classic robots, or more than one robot, yet.
 - It cannot add a room to a map. Open the room's door and run a mapping run in the iRobot app.
 - Unofficial: iRobot can change its cloud at any time.
+- It does not update itself; it only tells you when an update exists (see Updating).
 
 ### Limits at a glance
 - Presets: 24. Routines: 20. Webhook: 12 calls a minute.

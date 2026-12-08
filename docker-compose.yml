@@ -1,7 +1,7 @@
 services:
   dustboard:
-    build: .
-    # image: ghcr.io/OWNER/dustboard:latest   # once published
+    image: ghcr.io/robbesaelens/dustboard:latest   # published by the release workflow
+    build: .                                       # `docker compose up -d --build` builds from this folder instead
     restart: unless-stopped
     ports:
       - "8799:8799"
