@@ -112,7 +112,7 @@ Your last cleans, grouped by day, with the result (Finished, Cancelled or Stuck)
 Your routines (weekly room schedules) from iRobot.
 - **Week calendar:** weekdays run across and the time of day runs down. Every routine appears as a block at its start time on its days (today is highlighted and a line marks the current time; switched-off routines are dashed). Click a block to jump to that routine. A line above it tells you the next run.
 - **Edit:** each routine is one row. Switch it on or off, change its days and start time, then press Save (it appears once you change something). Everything else in the routine is sent back unchanged.
-- **Add routine:** give it a name, pick a map, rooms, days and a time. New routines use your current suction and carpet boost and start enabled. You can have up to 20 routines.
+- **Add routine:** press Add routine and work top to bottom: the rooms (with All and None), the days (or the Every day, Weekdays and Weekends shortcuts) and the start time. A dashed block on the calendar previews the routine, and a sentence under the form says what it will do or what is missing. The name is optional; leave it empty and Dustboard names it from the days and time. New routines use your current suction and carpet boost and start enabled. Enter adds it, Escape cancels. You can have up to 20 routines.
 - **Delete:** the trash icon removes a routine after you confirm. Routines that share a group with others can only be deleted in the iRobot app.
 - **Backup:** before every change Dustboard saves a copy of your routines in its settings folder (`backups`).
 Quick settings: the robot's own quiet hours, when iRobot offers them for your account.
