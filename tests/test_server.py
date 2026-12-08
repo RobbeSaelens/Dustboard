@@ -181,3 +181,74 @@ async def test_proxy_header_only_counts_from_a_local_proxy_and_redirects_stay_lo
     assert server._client_key(ask("192.168.0.50", "6.6.6.6")) == "192.168.0.50"            # a LAN device cannot pick its own identity
     out = server._clean_url(SimpleNamespace(path="//evil.example/x", query={"token": "a", "k": "v"}))
     assert out == "/evil.example/x?k=v" and not out.startswith("//")                         # never a protocol-relative redirect
+
+
+async def test_reset_code_also_replaces_the_webhook_token_in_a_running_server(configured):
+    configured.feature("hooks")["token"] = "OLD-TOKEN"
+    configured.save()
+    client, _ = await make_client(configured)
+    await client.post("/api/login", json={"code": "correct horse"})
+    import io
+    from contextlib import redirect_stdout
+
+    with redirect_stdout(io.StringIO()):
+        server.reset_code(generate=True)
+    on_disk = load_config().feature("hooks")["token"]
+    assert on_disk != "OLD-TOKEN"
+    assert (await client.get("/api/config")).status == 401                      # loads the reset into the running server
+    assert configured.feature("hooks")["token"] == on_disk                      # the old webhook address stopped working
+    configured["robot_name"] = "Renamed"
+    configured.save()                                                           # a later save must not undo the reset
+    assert load_config().feature("hooks")["token"] == on_disk
+    await client.close()
+
+
+async def test_a_background_save_cannot_restore_a_reset_access_code(configured):
+    import io
+    from contextlib import redirect_stdout
+
+    client, _ = await make_client(configured)
+    old_hash = configured["access"]
+    with redirect_stdout(io.StringIO()):
+        server.reset_code(generate=True)
+    configured["robot_name"] = "Renamed"                                        # e.g. the robot was renamed in the iRobot app
+    configured.save()                                                           # no request in between
+    assert load_config()["access"] != old_hash
+    await client.close()
+
+
+async def test_forget_checks_the_code_with_the_same_lockout_as_login(configured):
+    client, _ = await make_client(configured)
+    await client.post("/api/login", json={"code": "correct horse"})
+    codes = [(await client.post("/api/connection/forget", json={"code": f"wrong {i}"})).status for i in range(8)]
+    assert codes[:5] == [401] * 5 and codes[5:] == [429] * 3
+    assert load_config().configured                                             # nothing was wiped
+    await client.close()
+
+
+async def test_open_event_streams_end_when_the_code_changes(configured):
+    import asyncio
+
+    class FakeRobot:
+        listeners: set = set()
+
+        def snapshot(self):
+            return {"phase": "idle"}
+
+        async def stop(self):
+            pass
+
+    robot = FakeRobot()
+    robot.listeners = set()
+    client, ctx = await make_client(configured)
+    ctx.sn = robot
+    await client.post("/api/login", json={"code": "correct horse"})
+    cookie = client.session.cookie_jar.filter_cookies(client.make_url("/"))["dustboard_session"].value
+    stream = await client.get("/api/events", headers={"Cookie": f"dustboard_session={cookie}"})
+    await stream.content.readline()                                             # the first state frame
+    assert (await client.post("/api/access", json={"current": "correct horse", "new": "another long code"})).status == 200
+    for q in list(robot.listeners):
+        q.put_nowait({"type": "event", "text": "LATE-PRIVATE-EVENT"})
+    rest = await asyncio.wait_for(stream.content.read(), timeout=5)            # the server ends the stream
+    assert b"LATE-PRIVATE-EVENT" not in rest
+    await client.close()

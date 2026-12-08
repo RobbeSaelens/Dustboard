@@ -2,6 +2,18 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.6.2 - 2026-12-08
+
+Fixes from a full security audit, plus the privacy documents.
+
+### Fixed
+- **`dustboard reset-code` on a running server:** the old webhook address now stops working at once (before, only the access code and sign-ins were refreshed), and a later save can no longer write the old webhook token or access code back over the reset.
+- **Reset asks for the code with the same limit as sign-in:** wrong codes on *Forget this robot and reset* now count toward the 5-a-minute limit instead of being unlimited.
+- **Live updates end when you are signed out:** open live-update connections now close when the access code is changed or reset, instead of staying open for the old session.
+
+### Added
+- **Privacy documents:** `PRIVACY.md` and a "Privacy and your data" section in this manual explain what stays on your computer, which services receive data, and how to delete it.
+
 ## 0.6.1 - 2026-12-08
 
 Easier Raspberry Pi setup and two security hardening changes.

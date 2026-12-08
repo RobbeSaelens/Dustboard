@@ -285,6 +285,10 @@ to the open internet.
 - Plain http on a home network is readable by anyone on that network. Use Tailscale (or a reverse proxy
   with https) for anything beyond your own Wi-Fi.
 
+## Privacy
+
+Dustboard sends nothing to the maintainer: no telemetry, no accounts. Your data stays on the computer that runs it, apart from the services you choose to connect (iRobot always; GitHub for the update check unless you switch it off). What is stored, who receives what, your GDPR rights and how to delete everything: [PRIVACY.md](https://github.com/RobbeSaelens/Dustboard/blob/main/PRIVACY.md).
+
 ## Your data stays yours
 
 Your settings folder (`~/.config/dustboard`, or the Docker volume) holds your login email, robot id, access-code

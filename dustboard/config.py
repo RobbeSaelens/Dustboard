@@ -74,24 +74,29 @@ class Config(dict):
             return 0
 
     def refresh_access(self) -> None:
-        """Picks up a new access code written by `dustboard reset-code` while the server is running."""
+        """Picks up what `dustboard reset-code` wrote while the server runs: access code, session secret, webhook token."""
         now = self._stat()
         if now == self._mtime:
             return
-        self._mtime = now
         try:
             fresh = json.loads(self.path.read_text())
         except (OSError, ValueError):
             return
+        self._mtime = now
         for key in ("access", "session_secret"):
             if key in fresh:
                 self[key] = fresh[key]
+        features = fresh.get("features")
+        hooks = features.get("hooks") if isinstance(features, dict) else None
+        if isinstance(hooks, dict) and "token" in hooks:
+            self.feature("hooks")["token"] = hooks["token"]
 
     @property
     def configured(self) -> bool:
         return bool(self.get("email") and self.get("blid") and self.get("access"))
 
     def save(self) -> None:
+        self.refresh_access()  # never write a stale access code or webhook token over a reset-code from the command line
         data = {k: v for k, v in self.items() if k in DEFAULTS}
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".config-", suffix=".tmp")
         try:

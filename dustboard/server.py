@@ -396,8 +396,13 @@ def make_app(ctx: Context) -> web.Application:
 
     async def post_forget(request):
         body = await _json(request)
+        key = _client_key(request)
+        if ctx.limiter.blocked(key):
+            fail(429, "Too many attempts. Wait a minute.", "rate_limited")
         if not auth.verify_code(str(body.get("code") or ""), cfg["access"]):
+            ctx.limiter.fail(key)
             fail(401, "The access code is not right.", "access_code_wrong")
+        ctx.limiter.reset(key)
         await ctx.stop_robot()
         forget_password(cfg["email"])
         cfg.update({"email": "", "country": "", "blid": "", "robot_name": "", "robot_sku": "",
@@ -521,6 +526,12 @@ def make_app(ctx: Context) -> web.Application:
         return web.json_response(sn.snapshot())
 
     async def events(request):
+        cookie = request.cookies.get(auth.COOKIE)
+
+        def still_signed_in() -> bool:
+            cfg.refresh_access()  # a reset-code run in another process; an idle stream makes no request that would load it
+            return auth.cookie_valid(cfg["session_secret"], cookie)
+
         resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
         await resp.prepare(request)
         q: asyncio.Queue = asyncio.Queue(maxsize=100)
@@ -530,8 +541,12 @@ def make_app(ctx: Context) -> web.Application:
             while True:
                 try:
                     msg = await asyncio.wait_for(q.get(), timeout=25)
+                    if not still_signed_in():
+                        break
                     await resp.write(f"data: {json.dumps(msg)}\n\n".encode())
                 except asyncio.TimeoutError:
+                    if not still_signed_in():
+                        break
                     await resp.write(b": ping\n\n")
         except ConnectionResetError:
             pass

@@ -9,3 +9,5 @@ Supported: the newest release only. Fixes ship as a new patch version with a cha
 What Dustboard already does (details in the README, Security section): access code stored as a scrypt hash, signed HttpOnly session cookie, rate limits on sign-in and the webhook, origin check on writes, one-time setup code on a fresh install, iRobot password kept in the system keychain or a private file and never in the settings file.
 
 Out of scope: iRobot's cloud itself, and anyone who already has control of the computer Dustboard runs on.
+
+What data Dustboard stores and who receives it: [PRIVACY.md](PRIVACY.md).

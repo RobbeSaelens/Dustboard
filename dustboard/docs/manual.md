@@ -44,7 +44,7 @@ When there are no saved settings, Dustboard starts in setup mode and prints a **
 4. Choose an **access code** (8 or more characters) and decide about notifications. You can change everything later in Settings.
 
 ### Signing in
-You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a minute per device, 30 in total). A sign-in lasts 30 days on that browser. Changing the access code signs out every other device.
+You sign in with the access code. Wrong codes are rate-limited (5 wrong tries a minute per device, 30 in total). A sign-in lasts 30 days on that browser. Changing the access code signs out every other device, and ends their open live-update connections too.
 
 ### Opening Dustboard from your phone
 By default Dustboard only answers on the computer it runs on (`localhost`). To use it from a phone, turn on network access in **Settings, General, Access** and restart Dustboard, then open `http://<computer address>:8799/`. Anyone on your Wi-Fi can reach the sign-in page, so keep the access code private. For use away from home, see "Reaching Dustboard from anywhere".
@@ -63,7 +63,7 @@ Run this on the computer where Dustboard is installed. It proves the computer is
 ```
 dustboard reset-code
 ```
-From the project folder use `.venv/bin/python -m dustboard reset-code`, and with Docker `docker compose exec dustboard dustboard reset-code`. Add `--generate` for a random code. A running Dustboard uses the new code right away, signs out all devices, and replaces the webhook token if you use one.
+From the project folder use `.venv/bin/python -m dustboard reset-code`, and with Docker `docker compose exec dustboard dustboard reset-code`. Add `--generate` for a random code. A running Dustboard uses the new code right away, signs out all devices (open live-update connections end too), and replaces the webhook token if you use one: the old webhook address stops working at once and the new one is not undone by later saves.
 
 ## The dashboard
 
@@ -170,7 +170,7 @@ Browser notifications need `https` or the address `http://localhost`; on a phone
 Webhook, Home Assistant and the installable app: see Integrations.
 
 ### About
-The version (click it in the top bar for the changelog), buttons to open this manual and the changelog, a diagnostics block for bug reports (it hides your email, robot id and codes), and **Reset**. Reset signs out of iRobot, deletes the saved password and all feature settings, and returns Dustboard to the first-run setup. It asks for your access code.
+The version (click it in the top bar for the changelog), buttons to open this manual and the changelog, a diagnostics block for bug reports (it hides your email, robot id and codes), and **Reset**. Reset signs out of iRobot, deletes the saved password and all feature settings, and returns Dustboard to the first-run setup. It asks for your access code, and a wrong code counts toward the same limit as signing in (5 wrong tries a minute per device).
 
 ## Integrations
 
@@ -244,6 +244,20 @@ Right after Dustboard starts, the robot's settings can take a few seconds to arr
 
 ### The page looks old after an update
 Reload the page. A browser that installed Dustboard as an app may need to be closed and reopened.
+
+## Privacy and your data
+
+### Where your data lives
+Dustboard keeps your data on the computer that runs it: your iRobot email and robot id in `config.json`, your iRobot password in the system keychain or a private file, a hash of your access code, schedule backups in `backups/`, and recorded robot paths in `trails/` (the newest 60 cleans). Floor plans, schedules and history are fetched from iRobot and held in memory. The maintainer of Dustboard receives nothing: no telemetry, no accounts, no tracking. The settings folder is `~/.config/dustboard`, or the folder in `DUSTBOARD_HOME` (`/data` in Docker). Treat it as private: floor plans and cleaning times can show when people are at home.
+
+### Who gets data
+Only iRobot (your own account, the same cloud the iRobot app uses) always. GitHub gets a request for the latest version number every four hours, which shows the computer's IP address; switch it off in Settings, About. Notification services, push, and MQTT only receive data if you turn them on: ntfy.sh, Telegram and Discord get the text of each notification, browser push services get a message, and your MQTT broker gets the robot's state. Anyone who knows your ntfy topic can read it, so use a long random one.
+
+### Deleting your data
+Settings, About, "Forget this robot and reset" removes your iRobot login, the password and all saved settings. Recorded cleaning trails and schedule backups stay in the settings folder until you delete them. To remove everything on this computer, stop Dustboard and delete the settings folder (or the Docker volume), and on a Mac the Keychain items `dustboard-irobot` and `dustboard-menubar`. Data at other services is deleted at those services: the ntfy topic, the Telegram bot or Discord webhook, push subscriptions and retained MQTT messages. The full text, including your GDPR rights and what stays English or leaves the EU, is in `PRIVACY.md` in the project.
+
+### Sharing a robot with other people
+Tell the people you live with that Dustboard is in use. Share the access code only with people who should control the robot, and change it (Settings, General) when someone should lose access. If you run Dustboard for tenants, customers or colleagues, you are responsible for their data under the GDPR.
 
 ## Limits and known issues
 
