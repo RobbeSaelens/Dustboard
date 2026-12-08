@@ -113,7 +113,7 @@ def test_page_titles_are_translated():
 
 def test_pages_load_the_translations_before_anything_else():
     for name in PAGES:
-        html = (STATIC / name).read_text(encoding="utf-8")
+        html = re.sub(r"<script>\s*/\* Safety net.*?</script>", "", (STATIC / name).read_text(encoding="utf-8"), flags=re.S)
         assert html.index('src="/i18n.js"') < html.index("<script>"), f"{name}: load /i18n.js first"
 
 
@@ -196,11 +196,23 @@ async def test_i18n_js_is_served_during_setup():
     await client.close()
 
 
-def test_setup_page_hands_error_arguments_to_the_table():
-    html = (STATIC / "setup.html").read_text(encoding="utf-8")
-    assert "e.params = j.args" in html                  # {min} in "code too short" must be filled, not shown raw
-
-
 def test_counts_that_show_one_have_a_singular():
     for table in TABLES.values():
         assert "f.insights.runs_one" in table and "f.insights.runs_other" in table
+
+
+def test_no_unescaped_translations_in_markup():
+    """A translation put into innerHTML or an attribute must go through esc(): a text with a quote or "<" must not break the markup."""
+    bad = []
+    for label, text in script_texts():
+        for m in re.finditer(r"\$\{(?:window\.)?(?:I18n\.)?t\(", text):
+            bad.append(f"{label}: ...{text[max(0, m.start() - 30):m.end() + 25]!r}")
+    assert not bad, "wrap these in esc(): " + "; ".join(bad[:6])
+
+
+def test_forms_never_submit_natively():
+    """If the scripts fail, a form must not send its fields (the access code!) in the address bar."""
+    for name in ("login.html", "setup.html"):
+        html = (STATIC / name).read_text(encoding="utf-8")
+        assert all('method="post"' in tag for tag in re.findall(r"<form\b[^>]*>", html)), f"{name}: every form needs method=post"
+        assert html.index('addEventListener("submit", e => e.preventDefault(), true)') < html.index('src="/i18n.js"'), f"{name}: guard first"

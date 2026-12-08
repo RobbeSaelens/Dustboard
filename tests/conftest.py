@@ -19,6 +19,16 @@ def isolated_home(tmp_path, monkeypatch):
     monkeypatch.setattr(creds.keyring, "set_password", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no keychain")))
     monkeypatch.setattr(creds.keyring, "delete_password", lambda *a, **k: None)
     monkeypatch.setattr(creds, "OLD_FALLBACKS", ())
+    try:                                                # the menu-bar helper pins this backend: never let a test reach the real Keychain
+        from keyring.backends import macOS
+
+        def blocked(*a, **k):
+            raise RuntimeError("real Keychain in a test")
+
+        for name in ("get_password", "set_password", "delete_password"):
+            monkeypatch.setattr(macOS.Keyring, name, blocked)
+    except Exception:
+        pass
 
 
 @pytest.fixture

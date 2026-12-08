@@ -143,6 +143,26 @@ def _clean_url(request: web.Request) -> str:
     return "/" + request.path.lstrip("/") + ("?" + "&".join(f"{k}={v}" for k, v in query) if query else "")
 
 
+def load_i18n_tables(folder=None) -> dict[str, dict[str, str]]:
+    """Every language table in static/i18n/*.json. A file that cannot be read (bad JSON, not a table of strings) is skipped
+    and logged, so one broken language never takes the pages down; English is the fallback of all others, so it must be sound."""
+    folder = folder or STATIC / "i18n"
+    tables: dict[str, dict[str, str]] = {}
+    for f in sorted(folder.glob("*.json")):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8-sig"))           # utf-8-sig: an editor's BOM is harmless
+            if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+                raise ValueError("it must be one object of text values")
+            tables[f.stem] = data
+        except (OSError, ValueError) as exc:
+            if f.stem == "en":
+                raise RuntimeError(f"{f} cannot be used ({exc}). English is the fallback of every language; fix or restore it.") from exc
+            log.warning("Skipping language file %s: %s", f.name, exc)
+    if "en" not in tables:
+        raise RuntimeError(f"{folder}/en.json is missing. English is the fallback of every language; restore it.")
+    return tables
+
+
 # ---------------- web ----------------
 def make_app(ctx: Context) -> web.Application:
     sn = RobotProxy(ctx)
@@ -547,10 +567,11 @@ def make_app(ctx: Context) -> web.Application:
     async def dust_js(_):
         return page("dust.js")
 
+    load_i18n_tables()                              # a broken English table stops Dustboard at startup, with a clear message
+
     async def i18n_js(_):
         """The helper plus every language table in static/i18n/*.json, in one script (so a language is one dropped-in file)."""
-        tables = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted((STATIC / "i18n").glob("*.json"))}
-        blob = json.dumps(tables, ensure_ascii=False).replace("</", "<\\/")
+        blob = json.dumps(load_i18n_tables(), ensure_ascii=False).replace("</", "<\\/")
         text = (STATIC / "i18n.js").read_text(encoding="utf-8").replace("/*TABLES*/{}", blob, 1)
         return web.Response(text=text, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
@@ -662,17 +683,19 @@ def main() -> None:
             print(menubar.remove_login_item())
             return
         try:
-            url = menubar.check_url(args.url or menubar.default_url(), args.allow_http)
+            url = menubar.check_url(args.url or menubar.default_url(), args.allow_http or args.logout)   # logout sends nothing
         except ValueError as exc:
             raise SystemExit(str(exc))
         if args.logout:
-            if menubar.KeychainStore(url).clear():
-                print(f"Forgot the saved sign-in for {url}. A helper that is already running keeps its session until you restart it.")
-            else:
-                raise SystemExit(f"Could not remove the Keychain entry for {url}. Delete 'dustboard-menubar' in Keychain Access.")
+            store = menubar.KeychainStore(url)
+            result = store.clear()
+            if result == "failed":
+                raise SystemExit(f"Could not remove the saved sign-in for {store.account}. Delete 'dustboard-menubar' in Keychain Access.")
+            print(f"Forgot the saved sign-in for {store.account}." if result == "removed" else f"No saved sign-in for {store.account}.",
+                  "A helper that is already running keeps its session until you restart it (or use Sign out in its menu).")
             return
         if args.install_login_item:
-            print(menubar.install_login_item(url))
+            print(menubar.install_login_item(url, args.allow_http))
             return
         if sys.platform != "darwin":
             raise SystemExit("The menu-bar helper only works on macOS.")

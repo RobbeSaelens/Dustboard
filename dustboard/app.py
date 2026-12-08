@@ -132,27 +132,48 @@ GENERIC_TIPS = [
 ]
 
 
-# What "@val" (the robot's name) becomes in iRobot's texts, per language: (inside a sentence, at its start).
-ROBOT_WORD = {"en": ("the robot", "The robot"), "nl": ("de robot", "De robot")}
+def finished_event(area: float | None, mins: int | None) -> tuple[str, str, dict[str, Any] | None]:
+    """Text, key and args of the "Cleaning finished" log entry, for whichever of area and minutes are known."""
+    parts = [(k, v) for k, v in (("area", area), ("min", mins)) if v]
+    shown = [f"{v} m²" if k == "area" else f"{v} min" for k, v in parts]
+    return ("Cleaning finished" + (f": {', '.join(shown)}" if shown else ""),
+            "cleaning_finished" + "".join("_" + k for k, _ in parts), dict(parts) or None)
+
+
+# What "@val" (the robot's name) becomes in iRobot's texts, per language: (inside a sentence, at its start), and the
+# article words in front of it that the replacement already carries.
+ROBOT_WORD = {"en": ("the robot", "The robot", "the"), "nl": ("de robot", "De robot", "de|het")}
+
+
+def with_robot(text: str, lang: str) -> str:
+    """Fill in iRobot's @val placeholder so case and article fit the language ("De robot is..." / "...van de robot")."""
+    text = text.replace("\xa0", " ")
+    word, first, articles = ROBOT_WORD.get(lang, ("Roomba", "Roomba", ""))
+    pattern = rf"(?i:\b(?:{articles})\s+)?@val" if articles else "@val"
+
+    def pick(m: re.Match) -> str:
+        before = m.string[:m.start()]
+        return first if not before.strip() or re.search(r"[.!?:]\s*$", before) else word
+    return re.sub(pattern, pick, text)
 
 
 def error_help(code: Any, phase: str | None, lang: str = "en") -> dict[str, Any] | None:
     """What went wrong and what to try, in short steps. iRobot's own text first; plain tips when it has none.
-    The English text is what notifications and logs use; `kind` (vendor, generic, stuck) and `tips` (indexes into
-    GENERIC_TIPS) let the browser say the generic parts in its own language, and `lang` picks iRobot's own translation."""
+    The English text is what notifications and logs use. `kind` lets the browser say the generic parts in its own
+    language: vendor (iRobot's title and steps), vendor_tips (iRobot's title, our tips: `tips` index GENERIC_TIPS),
+    generic (a code iRobot does not know) and stuck. `lang` picks iRobot's own translation."""
     lang = (lang or "en").lower().split("-")[0]
-    word, first = ROBOT_WORD.get(lang, ("Roomba", "Roomba"))
     info = vendor_error(code, lang) if code else None
-    if info:
-        text = str(info.get("content") or "").replace("@val", word).replace("\xa0", " ")
-        text = re.sub(r"\s*\(\d+\)\s*$", "", text).strip()
+    all_tips = list(range(len(GENERIC_TIPS)))
+    if info and info.get("title"):
+        text = re.sub(r"\s*\(\d+\)\s*$", "", with_robot(str(info.get("content") or ""), lang)).strip()
         steps = [x.strip().rstrip(".") + "." for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
-        title = str(info.get("title") or f"Error {code}").replace("@val", first).replace("\xa0", " ")
+        title = with_robot(str(info["title"]), lang)
         if steps:
             return {"title": title, "steps": steps, "code": code, "kind": "vendor"}
-        return {"title": title, "steps": GENERIC_TIPS, "code": code, "kind": "generic", "tips": list(range(len(GENERIC_TIPS)))}
+        return {"title": title, "steps": GENERIC_TIPS, "code": code, "kind": "vendor_tips", "tips": all_tips}
     if code:
-        return {"title": f"Error {code}", "steps": GENERIC_TIPS, "code": code, "kind": "generic", "tips": list(range(len(GENERIC_TIPS)))}
+        return {"title": f"Error {code}", "steps": GENERIC_TIPS, "code": code, "kind": "generic", "tips": all_tips}
     if phase == "stuck":
         return {"title": "The robot is stuck", "steps": GENERIC_TIPS[1:3], "code": None, "kind": "stuck", "tips": [1, 2]}
     return None
@@ -518,12 +539,9 @@ class Dustboard:
                 sqft = mission.get("sqft")
                 mins = round((time.time() - self._run_started) / 60) if self._run_started else None
                 area = round(sqft * 0.0929, 1) if sqft else None
-                bits = ([f"{area} m²"] if area else []) + ([f"{mins} min"] if mins else [])
                 self._run_started = None
-                suffix = ("area_" if area else "") + ("min" if mins else "")
-                self.event("good", "Cleaning finished" + (f": {', '.join(bits)}" if bits else ""), kind="done",
-                           key="cleaning_finished_" + suffix if suffix else "cleaning_finished",
-                           args={k: v for k, v in (("area", area), ("min", mins)) if v} or None)
+                text, key, args = finished_event(area, mins)
+                self.event("good", text, kind="done", key=key, args=args)
             elif phase == "stuck":
                 where = self.room_at(self.position)
                 self.event("bad", "The robot is stuck" + (f" in {where}" if where else "") + " and needs help", kind="stuck",
@@ -544,8 +562,11 @@ class Dustboard:
 
         if self._seen_first_state and error != self._prev_error and error:
             info = vendor_error(error, "en") or {}
-            title = (info.get("title") or "Error").replace("@val", "The robot").replace("\xa0", " ")
-            self.event("bad", f"{title} (error {error})", kind="error", key="robot_error", args={"title": title, "error": error})
+            if info.get("title"):
+                title = with_robot(str(info["title"]), "en")
+                self.event("bad", f"{title} (error {error})", kind="error", key="robot_error", args={"title": title, "error": error})
+            else:                                     # a code iRobot does not document
+                self.event("bad", f"Error {error}", kind="error", key="robot_error_unknown", args={"error": error})
 
         if bin_present is False and self._prev_bin_present is True:
             self.event("bad", "Bin is missing - put it back", kind="bin", key="bin_missing")

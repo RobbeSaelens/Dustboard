@@ -1017,30 +1017,48 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
     if (j && j.code && I18n.has("err." + j.code)) return t("err." + j.code, j.args);
     if (j && j.error) return plainError(j.error); } catch (_) {} return plainError(raw); };
   // Events from the server may carry a key (and args) for a translation; the English text is the fallback.
-  const evArgs = a => { const o = { ...a }; if (typeof o.area === "number") o.area = I18n.number(o.area, { maximumFractionDigits: 1 }); return o; };
+  // Log entries come with English raw values (command ids, setting names); show them in words of the page language.
+  const CMD_KEYS = { start: "app.clean", pause: "app.pause", resume: "app.resume", stop: "app.stop", dock: "app.dock", find: "app.find", spot: "ev.cmd_spot", evac: "app.empty_bin" };
+  function evArgs(key, a) {
+    const o = { ...a };
+    if (typeof o.area === "number") o.area = I18n.number(o.area, { maximumFractionDigits: 1 });
+    if (CMD_KEYS[o.name]) o.name = t(CMD_KEYS[o.name]).toLowerCase();
+    if (key === "setting_changed") {
+      const level = SUCTION.find(([n]) => n === o.value);
+      o.value = o.key === "suctionLevel" && level ? t(level[1]) : typeof o.value === "boolean" ? t(o.value ? "common.on" : "common.off") : o.value;
+      o.key = { suctionLevel: t("opts.suction"), carpetBoost: t("app.fact_carpet") }[o.key] || o.key;
+    }
+    return o;
+  }
   const evText = e => {
     if (!e.key || !I18n.has("ev." + e.key)) return e.text;
-    const a = evArgs(e.args);
-    if (e.key === "robot_error") { const v = vendorHelp(a.error); if (v && v.title) a.title = v.title; }   // iRobot's title in this language
+    const a = evArgs(e.key, e.args);
+    if (e.key === "robot_error") { const v = vendorHelp(a.error); if (v) a.title = v.title; }   // iRobot's title in this language
     return t("ev." + e.key, a);
   };
   // The error card: our own tips and titles come from the table; iRobot's own text is asked for in the page language.
   const helpCache = {};
+  const tips = h => h.tips.map(i => t("help.tip_" + (i + 1)));
   function helpText(s) {
     const h = s.help || {};
-    if (h.kind === "stuck") return { title: t("help.stuck_title"), steps: h.tips.map(i => t("help.tip_" + (i + 1))) };
-    if (h.kind === "generic") return { title: h.code ? t("app.error_n", { n: h.code }) : h.title, steps: h.tips.map(i => t("help.tip_" + (i + 1))) };
+    if (h.kind === "stuck") return { title: t("help.stuck_title"), steps: tips(h) };
+    if (h.kind === "generic") return { title: t("app.error_n", { n: h.code }), steps: tips(h) };
+    if (h.kind === "vendor_tips") return { title: (vendorHelp(h.code) || h).title, steps: tips(h) };   // iRobot's title, our tips
     if (h.kind === "vendor") return vendorHelp(h.code) || h;
     return h;
   }
-  function vendorHelp(code) {                         // iRobot's text in the page language, or null (English is already in hand)
+  // iRobot's title and steps in the page language, or null while they load or when English is already in hand.
+  // A failed request is tried again after a pause, not kept forever.
+  function vendorHelp(code) {
     if (I18n.lang === "en") return null;
     const key = code + ":" + I18n.lang, hit = helpCache[key];
     if (hit === undefined) {
       helpCache[key] = null;
-      api(`error-help?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(I18n.lang)}`).then(r => { helpCache[key] = r; if (state) render(state); }).catch(() => {});
+      api(`error-help?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(I18n.lang)}`)
+        .then(r => { helpCache[key] = r; if (state) render(state); })
+        .catch(() => { setTimeout(() => { delete helpCache[key]; }, 15000); });
     }
-    return hit || null;
+    return hit && (hit.kind === "vendor" || hit.kind === "vendor_tips") ? hit : null;
   }
   const phaseLabel = s => I18n.has("phase." + s.phase) ? t("phase." + s.phase) : (s.phaseText || t("common.unknown"));
   async function api(path, body, method) {
@@ -1227,6 +1245,9 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
   const WHAT_KEYS = { "Mapping run": "hist.what_mapping", "Zone": "hist.what_zone", "Rooms": "hist.what_rooms", "Whole house": "hist.what_whole" };
   const PART_KEYS = { "Main brush": "part.main_brush", "Side brush": "part.side_brush", "Filter": "part.filter", "Cleaning pad": "part.pad",
                       "Dirt bag": "part.bag", "Bin": "part.bin", "Brush": "part.brush" };
+  // The server names a routine "Schedule" when it has no name, and lists "Whole house" / "N rooms (old map)" for what it cleans.
+  const schedName = n => (n === "Schedule" ? t("sched.default_name") : n);
+  const roomLabel = r => { const m = /^(\d+) rooms \(old map\)$/.exec(r); return r === "Whole house" ? t(WHAT_KEYS["Whole house"]) : m ? t("sched.rooms_old", { n: m[1] }) : r; };
   const histResult = h => RESULT_KEYS[h.done] ? t(RESULT_KEYS[h.done]) : h.result === "Unknown" ? t("common.unknown") : h.result;
   let histLimit = 0;
   async function loadHistory(force) {
@@ -1296,7 +1317,7 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
   const dayName = n => I18n.weekday(n, "short");   // 0 = Sunday
   const schedItems = () => sched.map((x, i) => {
     const e = schedEdits[x.id] || {};
-    return { id: x.id, i, name: x.name, days: e.days ?? x.days, time: e.time ?? schedTime(x), on: e.enabled ?? x.enabled, rooms: x.rooms };
+    return { id: x.id, i, name: schedName(x.name), days: e.days ?? x.days, time: e.time ?? schedTime(x), on: e.enabled ?? x.enabled, rooms: x.rooms.map(roomLabel) };
   });
   function nextRun(items) {
     const now = new Date(); let best = null;
@@ -1357,12 +1378,12 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
       const e = schedEdits[x.id] || {}, dirty = Object.keys(e).length > 0;
       const days = e.days ?? x.days, time = e.time ?? schedTime(x), enabled = e.enabled ?? x.enabled;
       return `<div class="sched${enabled ? "" : " off"}" data-id="${esc(x.id)}">` +
-        `<div class="sched-id"><i class="sched-dot c${i % 5 + 1}"></i><div><span class="sched-name">${esc(x.name)}</span><span class="sched-rooms" title="${esc(x.rooms.join(", "))}">${esc(x.rooms.join(", "))}</span></div></div>` +
+        `<div class="sched-id"><i class="sched-dot c${i % 5 + 1}"></i><div><span class="sched-name">${esc(schedName(x.name))}</span><span class="sched-rooms" title="${esc(x.rooms.map(roomLabel).join(", "))}">${esc(x.rooms.map(roomLabel).join(", "))}</span></div></div>` +
         `<div class="days" role="group" aria-label="${esc(t("sched.days_aria"))}">${dayButtons(days, "data-day")}</div>` +
         `<input type="time" class="time" data-f="time" value="${esc(time)}" aria-label="${esc(t("sched.start_time"))}">` +
         `<span class="sched-tools"><button type="button" class="btn" data-save${dirty ? "" : " hidden"}>${esc(t("common.save"))}</button>` +
         `<label class="switch"><input type="checkbox" data-f="enabled" aria-label="${esc(t("sched.enabled"))}"${enabled ? " checked" : ""}><span></span></label>` +
-        `<button type="button" class="icon-btn" data-del aria-label="${esc(t("sched.delete_aria", { name: x.name }))}" title="${esc(t("sched.delete"))}">${TRASH}</button></span></div>`;
+        `<button type="button" class="icon-btn" data-del aria-label="${esc(t("sched.delete_aria", { name: schedName(x.name) }))}" title="${esc(t("sched.delete"))}">${TRASH}</button></span></div>`;
     }).join("") + `</div>`;
     el.innerHTML = html;
     const nr = el.querySelector(".sched-new .rooms"); if (nr) nr.scrollTop = keepTop;
@@ -1416,7 +1437,7 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
     const card = e.target.closest(".sched"); if (!card) return;
     const id = card.dataset.id, x = sched.find(q => q.id === id);
     if (e.target.closest("[data-del]") && x) {
-      if (!confirm(t("sched.delete_confirm", { name: x.name }))) return;
+      if (!confirm(t("sched.delete_confirm", { name: schedName(x.name) }))) return;
       try { sched = await api("schedule/" + encodeURIComponent(id), undefined, "DELETE"); delete schedEdits[id]; toast(t("sched.deleted")); }
       catch (err) { toast(failed(err)); }
       renderSched(); return;
@@ -1872,7 +1893,9 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
     };
   }
   // Language switch at runtime: static data-i18n text was updated by i18n.js already; rebuild everything the script drew.
-  I18n.onChange(() => {
+  I18n.onChange((_, initial) => {
+    // A message such as "Saved." was written in the old language: drop it (the features redraw the status lines that must stay).
+    if (!initial) document.querySelectorAll(".sx-msg:not([data-i18n])").forEach(el => { el.textContent = ""; el.classList.remove("ok"); });
     updNb(); fillSxTexts();
     document.querySelectorAll(".qs").forEach(el => { el.dataset.qsLabel = t("common.quick_settings"); });
     if (state) { roomsSig = ""; render(state); }

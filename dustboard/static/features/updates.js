@@ -19,10 +19,10 @@
   setInterval(() => refresh(false), 4 * 3600 * 1000);
 
   const box = document.createElement("div");
-  box.innerHTML = `<p style="margin:0 0 12px;color:var(--color-text-2);font-size:14px" data-i18n="f.updates.intro">${t("f.updates.intro")}</p>
-    <label class="sx-check"><input type="checkbox" id="upCheck"><span data-i18n="f.updates.check_label">${t("f.updates.check_label")}</span></label>
+  box.innerHTML = `<p style="margin:0 0 12px;color:var(--color-text-2);font-size:14px" data-i18n="f.updates.intro">${esc(t("f.updates.intro"))}</p>
+    <label class="sx-check"><input type="checkbox" id="upCheck"><span data-i18n="f.updates.check_label">${esc(t("f.updates.check_label"))}</span></label>
     <p class="sx-facts" id="upLine"></p>
-    <div class="sx-row"><button class="sx-btn" type="button" id="upNow" data-i18n="f.updates.check_now">${t("f.updates.check_now")}</button><button class="sx-btn" type="button" id="upSee" data-i18n="f.updates.how" hidden>${t("f.updates.how")}</button></div>
+    <div class="sx-row"><button class="sx-btn" type="button" id="upNow" data-i18n="f.updates.check_now">${esc(t("f.updates.check_now"))}</button><button class="sx-btn" type="button" id="upSee" data-i18n="f.updates.how" hidden>${esc(t("f.updates.how"))}</button></div>
     <p class="sx-msg" id="upMsg" role="status"></p>`;
   const line = u => {
     $("upLine").innerHTML = !u.enabled ? esc(t("f.updates.off")) : u.error ? esc(u.error) : u.available ? tHtml("f.updates.available", { latest: u.latest, current: u.current })

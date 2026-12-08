@@ -1,5 +1,5 @@
 (() => {
-  const D = window.Dustboard;
+  const D = window.Dustboard, { esc } = D;
   const { t, tHtml } = window.I18n;
 
   // Make the page installable. The manifest and icons are public files, so this works before and after login.
@@ -30,9 +30,9 @@
     <p class="hint" data-i18n-html="f.pwa.intro">${tHtml("f.pwa.intro")}</p>
     <p class="hint" data-k="state"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn" type="button" data-k="install" data-i18n="f.pwa.install" hidden>${t("f.pwa.install")}</button>
-      <button class="btn" type="button" data-k="push" hidden>${t("f.pwa.enable")}</button>
-      <button class="btn" type="button" data-k="test" data-i18n="f.pwa.test" hidden>${t("f.pwa.test")}</button>
+      <button class="btn" type="button" data-k="install" data-i18n="f.pwa.install" hidden>${esc(t("f.pwa.install"))}</button>
+      <button class="btn" type="button" data-k="push" hidden>${esc(t("f.pwa.enable"))}</button>
+      <button class="btn" type="button" data-k="test" data-i18n="f.pwa.test" hidden>${esc(t("f.pwa.test"))}</button>
     </div>
     <p class="hint" data-k="msg" role="status"></p>`;
   const q = k => el.querySelector(`[data-k="${k}"]`);
@@ -106,7 +106,7 @@
     try { const r = await D.api("push/test", {}); say(r.sent ? t("f.pwa.test_sent") : t("f.pwa.test_none")); } catch (e) { say(e.message); }
   });
 
-  window.I18n.onChange(() => { say(""); refresh(); });
+  window.I18n.onChange((_, initial) => { if (initial) return; say(""); refresh(); });   // not on load: refresh() just ran
   D.addSettingsSection("f.pwa.section", el, refresh);
   refresh();
 })();

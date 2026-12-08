@@ -147,7 +147,7 @@
         `<div class="split"><div class="st-card"><div class="st-head"><b>${esc(t("f.insights.started_by"))}</b><span>${esc(t("f.insights.runs", { n: s.cleans }))}</span></div>` +
         (by.length ? meters(by) : `<p class="st-empty">${esc(t("f.insights.no_runs"))}</p>`) + `</div>` +
         `<div class="st-card"><div class="st-head"><b>${esc(t("f.insights.stuck_most"))}</b><span>${esc(t("f.insights.stuck_total", { n: s.stuck_rooms.reduce((a, r) => a + r.count, 0) }))}</span></div>` +
-        (s.stuck_rooms.length ? meters(s.stuck_rooms.map(r => [r.name, r.count, r.count + "×"]), "bad") : `<p class="st-empty">${esc(t("f.insights.no_stuck"))}</p>`) + `</div></div>`;
+        (s.stuck_rooms.length ? meters(s.stuck_rooms.map(r => [r.name === "Unknown" ? t("common.unknown") : D.label.what(r.name), r.count, r.count + "×"]), "bad") : `<p class="st-empty">${esc(t("f.insights.no_stuck"))}</p>`) + `</div></div>`;
     } catch (e) { stats.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
   }
   D.addTab("stats", "f.insights.tab_stats", stats, loadStats);

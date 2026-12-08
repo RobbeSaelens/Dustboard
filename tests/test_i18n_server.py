@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from dustboard.app import Dustboard
 from dustboard.features import docs
 from tests.test_server import make_client
@@ -137,3 +139,61 @@ async def test_error_help_endpoint(configured):
     assert (await client.get("/api/error-help?code=x")).status == 400
     assert (await client.get("/api/error-help?code=16&lang=../x")).status == 200        # a bad tag just means English
     await client.close()
+
+
+def test_vendor_title_without_an_explanation_keeps_the_title():
+    from dustboard.app import error_help
+
+    for lang in ("en", "nl"):
+        h = error_help(286, None, lang)                      # iRobot has a title for 286 but no explanation
+        assert h["kind"] == "vendor_tips" and h["tips"] == [0, 1, 2, 3] and not h["title"].startswith("Error")
+    assert error_help(286, None, "nl")["title"] != error_help(286, None, "en")["title"]
+    unknown = error_help(999999, None)
+    assert unknown["kind"] == "generic" and unknown["title"] == "Error 999999"
+
+
+def test_finished_event_key_matches_what_is_known():
+    from dustboard.app import finished_event
+
+    assert finished_event(12.3, 42) == ("Cleaning finished: 12.3 m², 42 min", "cleaning_finished_area_min", {"area": 12.3, "min": 42})
+    assert finished_event(12.3, None) == ("Cleaning finished: 12.3 m²", "cleaning_finished_area", {"area": 12.3})
+    assert finished_event(None, 5) == ("Cleaning finished: 5 min", "cleaning_finished_min", {"min": 5})
+    assert finished_event(None, 0) == ("Cleaning finished", "cleaning_finished", None)
+    import json
+    from pathlib import Path
+
+    table = json.loads((Path(__file__).resolve().parent.parent / "dustboard/static/i18n/en.json").read_text(encoding="utf-8"))
+    for key in ("cleaning_finished", "cleaning_finished_area", "cleaning_finished_min", "cleaning_finished_area_min", "robot_error_unknown"):
+        assert "ev." + key in table                          # every key the server can send has a text
+
+
+def test_robot_word_fits_case_and_article():
+    from dustboard.app import with_robot
+
+    assert with_robot("@val is verplaatst. Plaats @val op de vloer en start de @val", "nl") == \
+        "De robot is verplaatst. Plaats de robot op de vloer en start de robot"
+    assert with_robot("Zorg dat de @val klaar is", "nl") == "Zorg dat de robot klaar is"          # no "de de robot"
+    assert with_robot("Move\xa0@val\xa0to a flat spot. @val was moved", "en") == "Move the robot to a flat spot. The robot was moved"
+    assert with_robot("Assurez-vous que @val est prêt", "fr") == "Assurez-vous que Roomba est prêt"
+
+
+def test_language_tables_survive_a_bad_file(tmp_path, caplog):
+    from dustboard.server import load_i18n_tables
+
+    (tmp_path / "en.json").write_text('{"_name": "English", "a": "A"}', encoding="utf-8")
+    (tmp_path / "nl.json").write_bytes(b'\xef\xbb\xbf{"_name": "Nederlands", "a": "B"}')      # an editor's BOM is fine
+    (tmp_path / "de.json").write_text('{"_name": "Deutsch", ', encoding="utf-8")                # malformed: skipped, logged
+    (tmp_path / "fr.json").write_text('["not", "a", "table"]', encoding="utf-8")                # not a table: skipped
+    tables = load_i18n_tables(tmp_path)
+    assert sorted(tables) == ["en", "nl"] and tables["nl"]["a"] == "B"
+    assert "de.json" in caplog.text and "fr.json" in caplog.text
+
+
+def test_a_broken_or_missing_english_table_stops_startup_clearly(tmp_path):
+    from dustboard.server import load_i18n_tables
+
+    with pytest.raises(RuntimeError, match="en.json is missing"):
+        load_i18n_tables(tmp_path)
+    (tmp_path / "en.json").write_text("{oops", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="fallback of every language"):
+        load_i18n_tables(tmp_path)

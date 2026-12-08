@@ -12,19 +12,21 @@
 
 ## Translations
 
-- Tables are `dustboard/static/i18n/<code>.json` (flat key to text, plus `"_name"`: the language in its own words). The server joins them with `static/i18n.js` into `/i18n.js`, loaded first by every page, so a new language is one dropped-in file (`en.json` is the fallback for any missing key). The choice lives in the browser (`localStorage`, "auto" follows `navigator.languages`).
+- Tables are `dustboard/static/i18n/<code>.json` (flat key to text, plus `"_name"`: the language in its own words). The server joins them with `static/i18n.js` into `/i18n.js`, loaded first by every page, so a new language is one dropped-in file (`en.json` is the fallback for any missing key). The choice lives in the browser (`localStorage`, "auto" follows `navigator.languages`; `pt-BR.json` is matched case-insensitively and falls back to `pt.json`). A file that does not parse is skipped and logged; a broken `en.json` stops startup. Words (day and month names) follow the interface language, the 12/24 hour clock follows the browser. `I18n.onChange(fn)` calls `fn(lang, initial)`: once after a switch, and once with `initial = true` after the first `apply()` on load.
 - Static HTML keeps its English text and adds `data-i18n="key"` (or `-html`, `-title`, `-aria-label`, `-placeholder`, `-alt`). In scripts use `I18n.t("key", {name})` (`{name}` placeholders, `key_one`/`key_other` plurals picked by `{n}`), `I18n.tHtml` when the text holds `<b>`/`<code>`, and `I18n.time/date/weekday/number` for formats. Features get the same helper as `window.I18n` and `Dustboard.t`; they rebuild what they drew in `Dustboard.onLang(fn)`. `addTab`, `addPage` and `addSettingsSection` take a key as the label.
 - Server text stays English (notifications, ntfy, MQTT, logs). The browser translates log events (`event(..., key=, args=)` becomes `ev.<key>`), phases (`phase.<code>`) and coded errors (`fail(..., code=)` becomes `err.<code>`), falling back to the English text.
-- `tests/test_i18n.py` fails when a language lacks a key or has different placeholders, when code uses a key English lacks, and when raw English is left in the pages or in UI calls (`toast`, `textContent =`, ...). Run it after any UI change.
+- Put translated text into markup with `esc(t(...))` (or `tHtml` for tables that hold `<b>`/`<code>`); the tests flag a bare `${t(`. Forms on the sign-in and setup pages must keep `method="post"` and the first-script submit guard. `tests/test_i18n.py` fails when a language lacks a key or has different placeholders, when code uses a key English lacks, and when raw English is left in the pages or in UI calls (`toast`, `textContent =`, ...). Run it after any UI change.
 - The manual and changelog can get a translation as `dustboard/docs/manual.<code>.md` / `CHANGELOG.<code>.md`; without one the English file is served.
 
 ## Optional menu-bar helper
 
-- `dustboard/menubar.py` (client, Keychain, title logic) and `dustboard/menubar_app.py` (rumps window) are loaded only by `dustboard menubar`.
+- `dustboard/menubar.py` (client, Keychain, title logic) and `dustboard/menubar_app.py` (rumps window, class `Helper`) are loaded only by `dustboard menubar`.
   `server.py`, `app.py`, the features and `menubar.py` never import `rumps`, `objc`, `AppKit` or `Foundation` at module level; `menubar_app.py` imports `rumps` inside `run()`.
   `tests/test_menubar.py::test_core_never_loads_menu_bar_code` enforces it.
-- The helper sends the access code and session cookie only to a validated address (`check_url`) and never through a proxy; the cookie lives only in the macOS Keychain (pinned backend), never in a file.
-- Keychain and network calls stay off the UI thread; the menu is touched only from the `apply` timer. Test servers for it follow the safety rules below (temp `DUSTBOARD_HOME`, fake robot, port other than 8799).
+- The helper sends the access code and session cookie only to an address that passed `check_url`, never through a proxy; the cookie lives only in the macOS Keychain (pinned backend, one entry per normalised address), never in a file. The helper itself writes only the launchd agent and its log, neither with a secret.
+- Everything read from the server is bounded and sanitised: a size cap and total deadline in `_read`, fixed error texts in `_transport_problem` / `_http_problem`, type-checked state in `_check_state`. Never show server-written text to the user, except the short `error` string of a refused login.
+- Keychain and network calls stay off the UI thread; the menu is touched only from `Helper.apply`, which never raises and always schedules the next poll. `Helper` takes `rumps` as an argument so tests drive it with a fake. The helper never opens the sign-in prompt by itself.
+- `tests/conftest.py` makes the real macOS Keychain raise in every test; tests inject a fake keyring into `KeychainStore`. Test servers for the helper follow the safety rules below (temp `DUSTBOARD_HOME`, fake robot, port other than 8799).
 
 ## Safety rules (they exist because a test once fought the live robot connection)
 

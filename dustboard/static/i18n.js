@@ -6,6 +6,7 @@
  *   tHtml("key", {name: "x"})      like t() but the table text may hold <b> and <code>; params are HTML-escaped
  *   data-i18n="key"                element text      data-i18n-html="key"      element markup (tables are trusted)
  *   data-i18n-title / -aria-label / -placeholder / -alt = "key"      the same attribute
+ *   I18n.onChange(fn)              fn(lang, initial): after a switch, and once (initial = true) after the first apply() on load
  *
  * The English table is the fallback for a missing key, so a half-finished language never shows a blank. Add a language by
  * dropping static/i18n/<code>.json next to en.json: it needs a "_name" key (the language in its own words).
@@ -82,19 +83,20 @@
     if (!sel.dataset.i18nBound) { sel.dataset.i18nBound = "1"; sel.addEventListener("change", () => set(sel.value)); }
   }
 
-  // Dates and numbers follow the browser's own region (en-GB: 24 h, nl-BE) when it speaks the chosen language, or when the
-  // language is automatic (the text may fall back to English for a browser language without a table, the formats should not).
-  const loc = () => {
-    const nav = String(navigator.language || "");
-    return nav && (pref === "auto" || nav.toLowerCase().split("-")[0] === lang.toLowerCase().split("-")[0]) ? nav : lang;
-  };
+  // Words (month and weekday names) always come from the interface language, so a routine named "Mon Tue 09:00" is the same
+  // whatever the browser is. Formats follow the browser's own region: 12 or 24 hours always, and date order and decimal
+  // sign when the browser speaks the interface language too (nl-BE with Dutch, en-GB with English).
+  const navLang = () => String(navigator.language || "");
+  const sameLanguage = () => navLang().toLowerCase().split("-")[0] === lang.toLowerCase().split("-")[0];
+  const loc = () => (navLang() && sameLanguage() ? navLang() : lang);
+  const hourCycle = () => { try { return new Intl.DateTimeFormat(navLang() || lang, { hour: "numeric" }).resolvedOptions().hour12 ? "h12" : "h23"; } catch (_) { return undefined; } };
   const fmt = (opts, d) => new Intl.DateTimeFormat(loc(), opts).format(d);
   window.I18n = {
     t, tHtml, apply, set, has: key => (TABLES.en && TABLES.en[key] !== undefined) || (TABLES[lang] && TABLES[lang][key] !== undefined) || false, en: key => (TABLES.en && TABLES.en[key] !== undefined ? TABLES.en[key] : key), mountPicker, languages,
     get lang() { return lang; },
     get pref() { return pref; },
     onChange(fn) { listeners.push(fn); },
-    time: d => fmt({ hour: "2-digit", minute: "2-digit" }, d),
+    time: d => fmt({ hour: "2-digit", minute: "2-digit", hourCycle: hourCycle() }, d),
     date: (d, opts) => fmt(opts || { day: "numeric", month: "short" }, d),
     weekday: (n, style = "short") => fmt({ weekday: style }, new Date(2023, 0, 1 + n)),   // 0 = Sunday
     number: (n, opts) => new Intl.NumberFormat(loc(), opts).format(n),
@@ -104,6 +106,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     apply();
     document.querySelectorAll("select[data-i18n-picker]").forEach(mountPicker);
-    listeners.slice().forEach(fn => { try { fn(lang); } catch (_) { /* keep going */ } });
+    listeners.slice().forEach(fn => { try { fn(lang, true); } catch (_) { /* keep going */ } });   // true: not a change, a first redraw
   });
 })();
