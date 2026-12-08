@@ -66,3 +66,13 @@ def test_legacy_migration_keeps_everything(tmp_path, monkeypatch):
     assert cfg["empty_bin_room"] == {"map": "Huis", "room": "Inkom"}   # the old built-in default is kept
     assert auth.verify_code("old-token-123", cfg["access"])             # old bookmarks still log in
     assert (legacy / "config.json").exists()                            # original left alone
+
+
+def test_a_saved_assistant_key_is_forgotten_after_the_feature_was_removed():
+    cfg = load_config()
+    cfg["features"]["assistant"] = {"provider": "anthropic", "api_key": "sk-OLD-SECRET"}
+    cfg["features"]["presets"] = {"items": []}
+    cfg.save()
+    again = load_config()
+    assert "assistant" not in again["features"] and "presets" in again["features"]
+    assert "sk-OLD-SECRET" not in again.path.read_text()

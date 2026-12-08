@@ -76,7 +76,7 @@ Use this on a floor without a base. Normally the robot heads home in the middle 
 - **Start non-stop clean** cleans all rooms of a map without a base. It also switches on by itself when you clean rooms on such a map.
 
 ### Today card
-A summary: the next scheduled run, the last clean with its area, how many rooms are overdue, and which parts are worn. Below it, the optional assistant (see The assistant).
+A summary: the next scheduled run, the last clean with its area, how many rooms are overdue, and which parts are worn.
 
 ### The map
 Switch the stage from Robot to Map to see the floor plan of the selected map, with the base and, while the robot works, its live position and trail. Click a room to select it. **Rotate** turns the plan a quarter turn; this only changes your view in this browser. The live position needs a running job; it is not shown while the robot sits on its base.
@@ -134,7 +134,7 @@ Browser notifications need `https` or the address `http://localhost`; on a phone
 - **Quick clean presets:** list and delete presets.
 
 ### Integrations
-Assistant, webhook, Home Assistant and the installable app: see Integrations.
+Webhook, Home Assistant and the installable app: see Integrations.
 
 ### About
 The version (click it in the top bar for the changelog), buttons to open this manual and the changelog, a diagnostics block for bug reports (it hides your email, robot id and codes), and **Reset**. Reset signs out of iRobot, deletes the saved password and all feature settings, and returns Dustboard to the first-run setup. It asks for your access code.
@@ -156,13 +156,6 @@ curl -X POST http://<computer>:8799/hook/<token>/preset/Kitchen
 ### Home Assistant and MQTT
 Dustboard can publish your robot to Home Assistant through an MQTT broker, with automatic discovery: a vacuum entity (start, pause, stop, return to base, locate), battery, last error, last clean area, bin present and robot online. Enter the broker in Settings, Integrations, Home Assistant (MQTT), use **Test connection**, then enable it. The password is write-only. Anyone who can publish to your broker can start and stop the robot, so use a broker with a username and password. See the Home Assistant guide in the project's `docs` folder for details.
 
-### The assistant
-Optional and off until you add a provider in Settings, Integrations, Assistant: **Anthropic** (your API key) or any **OpenAI-compatible** endpoint such as a local Ollama or LM Studio, which keeps everything on your network.
-- **Ask** questions such as "why did it get stuck?" or "when was the kitchen cleaned?" in the box on the Today card.
-- **Tell** it what to do: it can propose up to three actions (clean named rooms, send a command, run a preset, add a weekly routine). Each proposal becomes a button with a label written by Dustboard. **Nothing happens until you press it**, and each proposal works once and expires after ten minutes.
-- **What is sent:** your question and a short summary (state, room names, recent cleans, schedules, overdue rooms). Never your email, robot id, password, access code, webhook token or API keys.
-- **Limits:** 500 characters per question, 12 questions a minute. You pay the provider for what you use. Small local models sometimes fail to answer in the expected format; you then get a plain answer without buttons.
-
 ### Install as an app and push notifications
 On a phone or desktop browser that allows it, Dustboard can be installed like an app (Settings, Integrations). Optional Web Push sends the same notifications to the installed app. Both need `https` or `http://localhost`: on your home network use Tailscale (`tailscale serve --bg 8799`) or a reverse proxy. Push also needs the optional package: `pip install "dustboard[push]"`.
 
@@ -177,10 +170,10 @@ Never expose Dustboard to the open internet. Use Tailscale (free): install it on
 - **Other files:** schedule backups and recorded cleaning paths, in the same folder.
 
 ### What leaves your computer
-Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Nothing else is contacted unless you turn on ntfy, Telegram, Discord, push, MQTT or the assistant, and then only what each feature needs. Dustboard has no analytics and no telemetry.
+Dustboard talks to iRobot's cloud (the same one the iRobot app uses) with your account. Nothing else is contacted unless you turn on ntfy, Telegram, Discord, push or MQTT, and then only what each feature needs. Dustboard has no analytics and no telemetry.
 
 ### How access is protected
-The access code is stored only as a scrypt hash. A sign-in is a signed, HttpOnly, SameSite=Strict cookie. Writes from other websites are refused. Wrong codes, wrong webhook tokens and assistant questions are rate-limited. First-run setup needs a code that is only printed where you started Dustboard.
+The access code is stored only as a scrypt hash. A sign-in is a signed, HttpOnly, SameSite=Strict cookie. Writes from other websites are refused. Wrong codes and wrong webhook tokens are rate-limited. First-run setup needs a code that is only printed where you started Dustboard.
 
 ### Unofficial
 Dustboard is not made, endorsed or supported by iRobot. It uses iRobot's private cloud, which iRobot can change or block at any time, and iRobot's terms may not allow it. Use it on your own account and robot, at your own risk.
@@ -223,7 +216,7 @@ Reload the page. A browser that installed Dustboard as an app may need to be clo
 - Unofficial: iRobot can change its cloud at any time.
 
 ### Limits at a glance
-- Presets: 24. Routines: 20. Webhook: 12 calls a minute. Assistant: 12 questions a minute, 500 characters each.
+- Presets: 24. Routines: 20. Webhook: 12 calls a minute.
 - Sign-in: 5 wrong tries a minute per device, sessions last 30 days.
 - Non-stop clean: up to 6 resends per job, switches off after 4 hours.
 - History shows 15 or 45 cleans; stats cover 7, 30 or 90 days; recorded paths keep the newest 60 cleans.

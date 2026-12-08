@@ -1,11 +1,11 @@
 /* The dust field: slow ambient dust that drifts, drifts aside for the pointer, and (on the dashboard) reacts to the robot.
- * DustField(canvas, host, { robotEl, baseEl, reduceMotion }) -> { setMode(mode), stats() }
+ * DustField(canvas, host, { robotEl, baseEl, reduceMotion }) -> { setMode(mode) }
  * modes: away, run, evac, dock, stuck, offline. Without robotEl/baseEl only the ambient drift runs.
  * Shared by the dashboard, the sign-in page and the setup wizard. */
 window.DustField = function DustField(canvas, host, opts = {}) {
     const ctx = canvas.getContext("2d");
     const stage = host, robotEl = opts.robotEl || null, baseEl = opts.baseEl || null, reduceMotion = !!opts.reduceMotion;
-    let W = 0, H = 0, dpr = 1, parts = [], mode = "away", raf = 0, mouse = null, t = 0;
+    let W = 0, H = 0, dpr = 1, parts = [], mode = "away", raf = 0, mouse = null;
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     function make(edge) {
@@ -37,7 +37,6 @@ window.DustField = function DustField(canvas, host, opts = {}) {
       return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, rad: r.width / 2 };
     }
     function step() {
-      t += 1;
       const rb = centre(robotEl), bs = centre(baseEl);
       const speed = mode === "offline" ? 0 : mode === "stuck" ? 0.25 : 1;
       for (const p of parts) {
@@ -103,7 +102,5 @@ window.DustField = function DustField(canvas, host, opts = {}) {
     resize(); start();
     return {
       setMode(m) { mode = m; if (reduceMotion) draw(); },
-      stats() { const rb = centre(robotEl); return { mode, n: parts.length, raf: !!raf, t, rb,
-        near: parts.filter(p => Math.hypot(p.x - rb.x, p.y - rb.y) < rb.rad * 2).length, stream: parts.filter(p => p.stream).length }; },
     };
 };

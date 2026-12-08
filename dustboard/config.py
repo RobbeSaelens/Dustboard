@@ -195,6 +195,9 @@ def load_config() -> Config:
         print(f"Moved your settings from an older config.json to {path}", flush=True)
     for key, default in DEFAULTS.items():
         cfg.setdefault(key, copy.deepcopy(default))
+    # The assistant feature was removed. Forget anything it saved: it could hold an API key.
+    if isinstance(cfg.get("features"), dict) and cfg["features"].pop("assistant", None) is not None:
+        cfg.save()
     for env, (key, cast) in ENV_OVERRIDES.items():
         if os.environ.get(env):
             try:

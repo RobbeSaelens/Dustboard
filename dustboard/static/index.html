@@ -915,7 +915,7 @@ svg { display: block; }
     stage.dataset.mode = mode;
     const showAlert = !!(s.error && s.error !== 0) || (s.phase === "stuck" && !!s.help);
     stage.dataset.alarm = showAlert || s.phase === "stuck" ? "1" : "0";
-    if (!location.hash.startsWith("#preview-")) dust.setMode(mode); else stage.dataset.mode = location.hash.slice(9);
+    dust.setMode(mode);
 
     $("alert").hidden = !showAlert;
     if (showAlert) {
@@ -976,11 +976,6 @@ svg { display: block; }
 
   // ---------- dust field: the room's dust reacts to what the robot does (see dust.js) ----------
   const dust = window.DustField($("dust"), $("stage"), { robotEl: document.querySelector(".robot"), baseEl: document.querySelector(".base"), reduceMotion });
-  // console helpers: preview a stage state, read the dust field's numbers
-  window.dustboardPreview = m => { $("stage").dataset.mode = m; dust.setMode(m); return dust.stats(); };
-  window.dustboardDust = () => dust.stats();
-  if (/^#preview-(run|evac|dock|stuck|offline|away)$/.test(location.hash)) setTimeout(() => dustboardPreview(location.hash.slice(9)), 300);
-
   // ---------- rooms ----------
   let selMap = null, selRooms = new Set(), roomsSig = "", roomFilter = "";
   const MAP_TABS_MAX = 3, ROOM_TOOLS_MIN = 9;   // more maps than tabs fit become a dropdown; many rooms get a filter
@@ -1419,7 +1414,7 @@ svg { display: block; }
   const say = (id, text, ok) => { const el = $(id); el.textContent = text || ""; el.classList.toggle("ok", !!ok); };
   const SX_CATS = [["general", "General"], ["notify", "Notifications"], ["robot", "Robot"], ["connect", "Integrations"], ["about", "About"]];
   const CAT_OF = { "Maps": "general", "Notification events": "notify", "Robot quiet hours": "robot", "Rooms": "robot", "Quick clean presets": "robot",
-                   "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Assistant": "connect", "Install as an app and push": "connect" };
+                   "Webhook": "connect", "Home Assistant (MQTT)": "connect", "Install as an app and push": "connect" };
   let sxCat = "general";
   function showCat(cat) {
     sxCat = cat;
