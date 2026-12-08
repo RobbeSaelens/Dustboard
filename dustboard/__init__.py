@@ -1,6 +1,6 @@
 """Dustboard: an unofficial dashboard for iRobot Roomba robots."""
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 # Where releases are published. The update notice and the release workflow both use this repository.
 REPO = "RobbeSaelens/Dustboard"

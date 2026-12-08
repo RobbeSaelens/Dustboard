@@ -50,7 +50,7 @@ Then open `http://localhost:8799/` (or the machine's address). Settings live in 
 **pipx** (a Mac or Linux computer):
 
 ```bash
-pipx install .                     # from this folder; use the PyPI name once published
+pipx install dustboard
 dustboard
 ```
 

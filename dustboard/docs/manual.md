@@ -12,7 +12,7 @@ Dustboard is an unofficial, self-hosted dashboard for iRobot Roomba robots that 
 
 ### Install
 - **Docker:** run `docker compose up -d --build` in the project folder, then `docker compose logs dustboard` to see the setup code. Settings live in the `dustboard-data` volume.
-- **pipx:** run `pipx install .` in the project folder, then `dustboard`. Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`).
+- **pipx:** run `pipx install dustboard`, then `dustboard`. Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`).
 - **Project folder:** create a virtual environment, install with `pip install .`, then run `.venv/bin/python -m dustboard`. Stop it with Ctrl+C in that terminal.
 - **Raspberry Pi:** run `./install_pi.sh` on the Pi. It installs a service that starts on boot and restarts if it stops.
 
@@ -210,7 +210,7 @@ Desktop notifications need a macOS or Linux computer running Dustboard with noti
 Paths are recorded only while Dustboard runs during a clean, and only for cleans it saw. A clean started while Dustboard was off has no path. The heat map needs recorded cleans on that map.
 
 ### "dustboard: command not found"
-Dustboard is not installed as a command on this computer. Run it from the project folder with `.venv/bin/python -m dustboard`, or install it with `pipx install .`.
+Dustboard is not installed as a command on this computer. Run it from the project folder with `.venv/bin/python -m dustboard`, or install it with `pipx install dustboard`.
 
 ### The page looks old after an update
 Reload the page. A browser that installed Dustboard as an app may need to be closed and reopened.

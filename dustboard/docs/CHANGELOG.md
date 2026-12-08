@@ -2,6 +2,14 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.4.1 - 2026-12-08
+
+Dustboard is now on PyPI.
+
+### Changed
+- Install with `pipx install dustboard` (or `pip install dustboard`) and update with `pipx upgrade dustboard`. No project folder needed.
+- Releases now publish to PyPI automatically, next to the Docker image and the GitHub release.
+
 ## 0.4.0 - 2026-12-08
 
 The updates release. Dustboard tells you when a newer version is out and which command updates your kind of install, and releases are
