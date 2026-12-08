@@ -8,12 +8,6 @@
 <title>Dustboard sign in</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/theme.css">
-<style>
-.forgot { margin: 16px 0 0; color: var(--color-text-2); font-size: 14px; }
-.forgot summary { cursor: pointer; }
-.forgot p { margin: 8px 0 0; }
-.forgot code { font-family: var(--font-figure); font-size: 13px; padding: 4px 8px; border-radius: 8px; background: var(--color-sunk); user-select: all; }
-</style>
 </head>
 <body>
 <main class="gate" id="gate">
@@ -28,17 +22,27 @@
     </div>
     <p class="msg" id="msg" role="alert"></p>
     <button class="btn primary wide" id="go" type="submit">Sign in</button>
-    <details class="forgot">
-      <summary>Forgot the code?</summary>
-      <p>Run this on the computer where Dustboard is installed. That is your proof that it is yours:</p>
-      <p><code>dustboard reset-code</code></p>
-      <p>Docker: <code>docker compose exec dustboard dustboard reset-code</code></p>
-      <p>Use <code>--generate</code> to get a random code instead. A running Dustboard picks up the new code right away.</p>
-    </details>
-    <p class="fine">Unofficial. Not affiliated with iRobot.</p>
+    <footer class="gate-foot">
+      <details class="help">
+        <summary>Forgot the code?</summary>
+        <div class="help-body">
+          <p>Run this on the computer where Dustboard is installed. That proves it is yours.</p>
+          <div class="cmd"><code>dustboard reset-code</code><button type="button" data-copy="dustboard reset-code">Copy</button></div>
+          <p class="label">With Docker</p>
+          <div class="cmd"><code>docker compose exec dustboard dustboard reset-code</code><button type="button" data-copy="docker compose exec dustboard dustboard reset-code">Copy</button></div>
+          <p>Add <code class="inline">--generate</code> for a random code. A running Dustboard uses the new code right away.</p>
+        </div>
+      </details>
+      <p>Unofficial. Not affiliated with or endorsed by iRobot.</p>
+    </footer>
   </form>
 </main>
 <script>
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch (_) { b.textContent = "Select and copy"; }
+  setTimeout(() => { b.textContent = "Copy"; }, 1600);
+});
 const $ = id => document.getElementById(id);
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
