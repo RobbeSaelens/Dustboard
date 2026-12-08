@@ -2,6 +2,13 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.5.1 - 2026-12-08
+
+A small fix for what you see right after Dustboard starts.
+
+### Fixed
+- Suction and carpet boost no longer stay on "Unknown" after Dustboard (re)starts. The first read of the robot's settings can arrive before the connection is ready; Dustboard now tries again a few seconds later.
+
 ## 0.5.0 - 2026-12-08
 
 Dustboard can now start by itself at login, and the Schedule, Stats, Options and robot panel pages are redesigned: a week calendar with a guided Add routine form, clearer statistics, suction tiles and a tidier details row.

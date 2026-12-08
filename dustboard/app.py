@@ -303,6 +303,23 @@ class Dustboard:
         await self._load_maps()
         self.event("info", "Connected to your robot via iRobot cloud", notify=False)
         self.broadcast()
+        if not self.settings:       # the first settings read can race the MQTT connection; try again soon
+            self.spawn(self._retry_settings())
+
+    async def _retry_settings(self) -> None:
+        for _ in range(5):
+            await asyncio.sleep(4)
+            if self.robot is None or self.settings:
+                return
+            try:
+                rep = reported((await self.robot.get_settings()).payload)
+            except Exception as exc:
+                log.debug("settings retry failed: %s", exc)
+                continue
+            if rep:
+                self.settings = rep
+                self.broadcast()
+                return
 
     async def refresh(self) -> bool:
         """Re-reads current state + settings. True when the main state read worked."""

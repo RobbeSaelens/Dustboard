@@ -107,3 +107,26 @@ async def test_delete_only_single_schedule_groups(configured):
     with pytest.raises(web.HTTPNotFound):
         await sn.delete_schedule("nope")
     assert rest.deleted == ["hA"]
+
+
+async def test_settings_are_read_again_when_the_first_read_raced_the_connection(configured, monkeypatch):
+    """After a restart the first settings read can fail (MQTT not up yet); suction must not stay Unknown."""
+    import asyncio
+
+    import dustboard.app as app_mod
+
+    calls = []
+
+    class Robot:
+        async def get_settings(self):
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("no connection to go out on")
+            return type("R", (), {"payload": {"state": {"reported": {"suctionLevel": 4, "carpetBoost": True}}}})()
+
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr(app_mod.asyncio, "sleep", lambda _s: real_sleep(0))
+    sn = Dustboard(configured)
+    sn.robot, sn.settings = Robot(), {}
+    await sn._retry_settings()
+    assert sn.settings.get("suctionLevel") == 4 and len(calls) == 2

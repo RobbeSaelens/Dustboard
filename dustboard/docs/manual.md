@@ -222,6 +222,9 @@ Paths are recorded only while Dustboard runs during a clean, and only for cleans
 ### "dustboard: command not found"
 Dustboard is not installed as a command on this computer. Run it from the project folder with `.venv/bin/python -m dustboard`, or install it with `pipx install dustboard`.
 
+### Suction or carpet boost shows "Unknown"
+Right after Dustboard starts, the robot's settings can take a few seconds to arrive; Dustboard asks again by itself, so the values appear shortly. If they stay Unknown, the robot is probably offline or asleep: check the Connection detail on the dashboard.
+
 ### The page looks old after an update
 Reload the page. A browser that installed Dustboard as an app may need to be closed and reopened.
 
