@@ -2,6 +2,16 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## 0.5.0 - 2026-12-08
+
+Dustboard can now start by itself.
+
+### Added
+- **Start at login:** `dustboard service install` sets Dustboard up as a launchd agent (macOS) or systemd user service (Linux). It starts when you log in and restarts if it stops. `--lan` also opens it to your phone, `dustboard service status` checks it, `dustboard service uninstall` removes it. No admin rights needed.
+
+### Changed
+- **Tidier robot panel:** the view switch, path controls and Rotate button now sit on one toolbar, and the details (bin, connection, missions, runtime, suction, carpet boost) form an aligned grid with the label above the value. The map keeps clear of the panel at every window width.
+
 ## 0.4.1 - 2026-12-08
 
 Dustboard is now on PyPI.

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something does not work as the manual says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. **Never paste your iRobot password, access code, setup code, webhook token or session cookie.** Remove your robot id (BLID) and room names from logs if you would rather keep them private.
+  - type: input
+    id: version
+    attributes:
+      label: Dustboard version
+      description: Shown next to the logo in the top bar, or `dustboard --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options: [Docker, pipx, pip, Project folder, Raspberry Pi script]
+    validations:
+      required: true
+  - type: input
+    id: robot
+    attributes:
+      label: Robot model (SKU, for example Y351040)
+      description: Only Prime / V4 robots are supported.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: Docker, `docker compose logs dustboard`. Linux service, `journalctl --user -u dustboard`. Mac service, `dustboard.log` in the settings folder.
+      render: text

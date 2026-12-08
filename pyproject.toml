@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dustboard"
-version = "0.4.1"
+version = "0.5.0"
 description = "Unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / Prime)."
 readme = "README.md"
 requires-python = ">=3.11"

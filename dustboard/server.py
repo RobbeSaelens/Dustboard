@@ -619,9 +619,16 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command")
     rc = sub.add_parser("reset-code", help="Set a new access code (run this on the computer where Dustboard is installed)")
     rc.add_argument("--generate", action="store_true", help="make a random code and print it, instead of asking for one")
+    sv = sub.add_parser("service", help="Start Dustboard at login and keep it running (macOS launchd, Linux systemd)")
+    sv.add_argument("action", choices=["install", "uninstall", "status"])
+    sv.add_argument("--lan", action="store_true", help="also answer other devices on your network (phone, tablet)")
     args = parser.parse_args()
     if args.command == "reset-code":
         reset_code(args.generate)
+        return
+    if args.command == "service":
+        from . import service
+        print({"install": lambda: service.install(args.lan), "uninstall": service.uninstall, "status": service.status}[args.action]())
         return
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)

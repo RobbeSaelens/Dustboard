@@ -8,16 +8,9 @@
 
   const css = document.createElement("style");
   css.textContent = `
-    .tr-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-self: start; pointer-events: auto; }
+    .tr-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
     .stage:not([data-view="map"]) .tr-ctl { display: none; }
     .tr-ctl .tr-name { font-size: 12px; color: var(--color-muted); }
-    .tr-ctl .tr-replay {
-      font: inherit; font-size: 13px; min-height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer;
-      color: var(--color-text-2); background: var(--color-chip); border: 1px solid var(--color-line);
-      transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
-    }
-    .tr-ctl .tr-replay:hover:not(:disabled) { color: var(--color-text); border-color: var(--color-accent); }
-    .tr-ctl .tr-replay:disabled { cursor: not-allowed; color: var(--color-muted); }
     .tr-ctl .tr-note { font-size: 12px; color: var(--color-muted); }
     #trailLayer .tr-line { fill: none; stroke: var(--color-accent); stroke-opacity: 0.8; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     #trailLayer .tr-head { fill: var(--color-accent); }
@@ -37,9 +30,9 @@
   bar.innerHTML = '<span class="tr-name" id="trName">Path</span>' +
     '<div class="seg" role="radiogroup" aria-labelledby="trName" id="trSeg">' +
     MODES.map(([id, label]) => `<button type="button" role="radio" aria-checked="false" data-trail="${D.esc(id)}">${D.esc(label)}</button>`).join("") +
-    '</div><button type="button" class="tr-replay" id="trReplay">Replay</button><span class="tr-note" id="trNote" role="status"></span>';
-  const foot = document.querySelector(".stage-foot");
-  if (foot) foot.insertBefore(bar, document.getElementById("viewSeg") ? document.getElementById("viewSeg").nextSibling : foot.firstChild);
+    '</div><button type="button" class="linkbtn tr-replay" id="trReplay">Replay</button><span class="tr-note" id="trNote" role="status"></span>';
+  const vs = document.getElementById("viewSeg");
+  if (vs && vs.parentNode) vs.parentNode.insertBefore(bar, vs.nextSibling);
   const note = bar.querySelector("#trNote"), replayBtn = bar.querySelector("#trReplay");
 
   function syncControl() {

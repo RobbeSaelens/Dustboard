@@ -207,7 +207,11 @@ svg { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .stage-foot { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: 20px; display: grid; gap: 12px; pointer-events: none; }
-.stage-foot .chip, .stage-foot .seg, .stage-foot .linkbtn { justify-self: start; pointer-events: auto; }
+.stage-foot .chip { justify-self: start; pointer-events: auto; }
+.foot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; pointer-events: auto; }
+.foot-bar .linkbtn { background: var(--color-chip); border: 1px solid var(--color-line); padding: 0 12px; }
+.foot-bar .linkbtn:hover { border-color: var(--color-accent); }
+.foot-bar #mapRotate { margin-left: auto; order: 9; }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px;
   border-radius: 8px; font-size: 13px; background: var(--color-chip); border: 1px solid var(--color-line);
@@ -278,10 +282,10 @@ svg { display: block; }
 .up-action { margin-top: 16px; }
 
 /* ---------- details ---------- */
-.facts { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.facts div { display: flex; align-items: baseline; gap: 8px; }
-.facts dt { color: var(--color-muted); font-size: 13px; line-height: 20px; }
-.facts dd { margin: 0; font-size: 13px; line-height: 20px; color: var(--color-text-2); }
+.facts { margin: 0; padding-top: 12px; border-top: 1px solid var(--color-line); display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 12px 16px; }
+.facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.facts dt { color: var(--color-muted); font-size: 12px; line-height: 16px; }
+.facts dd { margin: 0; font-size: 14px; line-height: 20px; color: var(--color-text); overflow-wrap: anywhere; }
 .facts dd.warn { color: var(--color-bad-text); }
 
 /* ---------- rooms ---------- */
@@ -341,7 +345,7 @@ svg { display: block; }
 .log .empty { grid-column: 1 / -1; display: block; color: var(--color-muted); padding: 8px 0; }
 
 /* ---------- map view ---------- */
-.mapview { position: absolute; z-index: 2; inset: 104px 32px 156px 32px; width: calc(100% - 64px); height: calc(100% - 260px); }
+.mapview { position: absolute; z-index: 2; left: 32px; top: 104px; width: calc(100% - 64px); height: calc(100% - 104px - var(--foot-h, 112px) - 40px); }
 .mapview[hidden] { display: none; }
 .stage[data-view="map"] .rig, .stage[data-view="map"] canvas { display: none; }
 .mapview .room-shape { fill: var(--color-room-1); stroke: var(--color-panel); stroke-width: 3; stroke-linejoin: round; cursor: pointer; transition: fill var(--dur-short) var(--ease), stroke var(--dur-short) var(--ease); }
@@ -489,7 +493,7 @@ svg { display: block; }
   .stage-foot { position: relative; left: auto; right: auto; bottom: auto; width: 100%; z-index: 3; }
   .controls .btn.primary { grid-column: span 3; }
   .activity .log, .activity .hist, .activity .pane { max-height: 420px; overflow-y: auto; }
-  .mapview { position: relative; inset: auto; width: 100%; height: 280px; }
+  .mapview { position: relative; inset: auto; left: auto; top: auto; width: 100%; height: 280px; }
 }
 @media (max-width: 380px) {
   .rig { transform: scale(0.72); margin: -40px 0 -32px; }
@@ -672,11 +676,13 @@ svg { display: block; }
         </div>
 
         <div class="stage-foot">
-          <div class="seg" id="viewSeg" role="tablist" aria-label="Stage view">
-            <button type="button" role="tab" aria-selected="true" data-view="robot">Robot</button>
-            <button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
+          <div class="foot-bar">
+            <div class="seg" id="viewSeg" role="tablist" aria-label="Stage view">
+              <button type="button" role="tab" aria-selected="true" data-view="robot">Robot</button>
+              <button type="button" role="tab" aria-selected="false" data-view="map">Map</button>
+            </div>
+            <button type="button" class="linkbtn" id="mapRotate" title="Turn the floor plan a quarter turn (only changes this view)">Rotate</button>
           </div>
-          <button type="button" class="linkbtn" id="mapRotate" title="Turn the floor plan a quarter turn (only changes this view)">Rotate</button>
           <dl class="facts" id="facts"></dl>
           <div class="chip alarm" id="alert" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
@@ -1356,6 +1362,11 @@ svg { display: block; }
     roomsSig = ""; state && render(state);
   });
   new ResizeObserver(() => { if (view === "map") renderMap(); }).observe($("stage"));
+  // The footer (view switch, path controls, details) changes height with width; the map keeps clear of it.
+  new ResizeObserver(() => {
+    const h = Math.ceil($("stage").querySelector(".stage-foot").getBoundingClientRect().height);
+    $("stage").style.setProperty("--foot-h", h + "px");
+  }).observe($("stage").querySelector(".stage-foot"));
   if (location.hash === "#map") $("viewSeg").querySelector("[data-view=map]").click();  // deep link to the map view
 
   function notify(ev) {

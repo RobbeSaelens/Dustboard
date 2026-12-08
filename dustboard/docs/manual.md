@@ -16,6 +16,13 @@ Dustboard is an unofficial, self-hosted dashboard for iRobot Roomba robots that 
 - **Project folder:** create a virtual environment, install with `pip install .`, then run `.venv/bin/python -m dustboard`. Stop it with Ctrl+C in that terminal.
 - **Raspberry Pi:** run `./install_pi.sh` on the Pi. It installs a service that starts on boot and restarts if it stops.
 
+### Start at login
+After a pipx, pip or project-folder install, run `dustboard service install` once. On a Mac this adds a launchd agent, on Linux a systemd user service. Dustboard then starts when you log in, restarts if it stops, and writes its log to `dustboard.log` in the settings folder (on Linux: `journalctl --user -u dustboard`).
+- Add `--lan` to also answer your phone and other devices on the network.
+- `dustboard service status` shows whether it runs; `dustboard service uninstall` removes it. Your settings stay.
+- On Linux, run `sudo loginctl enable-linger $USER` once to start at boot without logging in.
+- Stop any copy you started by hand first: only one Dustboard may be signed in to your iRobot account.
+
 ### First run and the setup wizard
 When there are no saved settings, Dustboard starts in setup mode and prints a **setup code** in the terminal (or the container log). Open the address it shows, then:
 1. Enter the setup code. It proves you are the person who installed Dustboard; nobody else on your network can claim a fresh install.

@@ -9,6 +9,8 @@ carpet-boost switches, clean history and reliable notifications, in one small se
 Built because the official app was slow. It was developed on one robot (SKU Y351040) and may need
 tweaks on others.
 
+<p align="center"><img src="docs/img/dashboard.png" alt="Dustboard dashboard: robot status, rooms, non-stop clean and quick controls (demo data)" width="900"></p>
+
 > **Unofficial.** Not affiliated with, endorsed by, or sponsored by iRobot. "iRobot" and "Roomba"
 > are trademarks of iRobot Corporation and are used here only to say which robots this works with.
 > This app talks to iRobot's private cloud, which is not a public API: iRobot can change or block it
@@ -57,6 +59,11 @@ dustboard
 Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`). By default Dustboard only answers
 on this computer (`127.0.0.1`). To open it from your phone, turn on "other devices on my network" in
 Settings and restart, or start it with `DUSTBOARD_HOST=0.0.0.0 dustboard`.
+
+**Start at login** (pipx, pip or project folder): run `dustboard service install` once. It adds a launchd agent (Mac) or systemd
+user service (Linux), so Dustboard starts when you log in and restarts if it stops. Add `--lan` to reach it from your phone.
+`dustboard service status` and `dustboard service uninstall` do what they say. On Linux, `sudo loginctl enable-linger $USER`
+makes it start at boot without logging in.
 
 **Raspberry Pi / always on**: see [Running it all the time](#running-it-all-the-time-on-a-raspberry-pi-and-reaching-it-from-anywhere).
 
@@ -224,7 +231,7 @@ Run the rsync line from step 2 again, then `ssh youruser@dustboard.local sudo sy
 
 Working: live status and dashboard (desktop and phone), notifications, Find / Clean / Dock / Pause / Stop,
 room cleaning, map with live position, history, schedule editing, suction and carpet boost, Empty bin as a
-short clean, Pi install files (`install_pi.sh`, `creds.py`; not yet run on a Pi).
+short clean, Pi install files (`install_pi.sh`, `creds.py`; not yet run on a Pi), start at login (`dustboard service install`).
 
 Non-stop clean: the guard logic passes its offline tests, and on the real robot `resume` was confirmed to
 bring the robot back from "heading home" to cleaning within 3 seconds (tested from `hmUsrDock`; the real
@@ -256,6 +263,10 @@ to the open internet.
 Your settings folder (`~/.config/dustboard`, or the Docker volume) holds your login email, robot id, access-code
 hash and schedule backups. It lives outside the project, and `config.json` is also in `.gitignore`. Don't commit it, and don't post screenshots that show your floor plan or
 robot id.
+
+## Contributing and security
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the short version for pull requests; report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 
