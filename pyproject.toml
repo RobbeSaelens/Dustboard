@@ -32,6 +32,7 @@ dustboard = ["static/*", "static/fonts/*", "static/features/*", "static/icons/*"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]                      # tests import each other as `tests.test_server`
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
