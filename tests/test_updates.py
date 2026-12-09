@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import pytest
@@ -103,6 +104,33 @@ async def test_routes_notice_throttle_and_switch(configured):
     await client.post("/api/update/check")
     assert ctx.http.calls == []                                                          # switched off: GitHub is not contacted at all
     await client.close()
+
+
+async def test_restart_button_only_after_an_update_was_installed(configured, monkeypatch):
+    client, ctx = await make_client(configured)
+    stops = []
+    monkeypatch.setattr(up, "stop_server", lambda: stops.append(1))
+    monkeypatch.setattr(up, "installed_version", lambda: __version__)
+    await client.post("/api/login", json={"code": "correct horse"})
+    u = await (await client.get("/api/update")).json()
+    assert u["restart_pending"] is False and u["installed"] == __version__
+    assert (await client.post("/api/update/restart")).status == 409 and not ctx.restart     # nothing new on disk: nothing to restart for
+    monkeypatch.setattr(up, "installed_version", lambda: "99.0.0")                          # `pipx upgrade` replaced the files
+    u = await (await client.get("/api/update")).json()
+    assert u["restart_pending"] is True and u["installed"] == "99.0.0" and u["current"] == __version__
+    assert (await client.post("/api/update/restart", headers={"Origin": "https://evil.example"})).status == 403
+    r = await client.post("/api/update/restart")
+    assert r.status == 200 and (await r.json())["restarting"] is True and ctx.restart is True
+    await asyncio.sleep(0.7)
+    assert stops == [1]                                                                     # shutdown asked after the answer went out
+    await client.close()
+
+
+def test_installed_version_is_the_files_on_disk_not_the_running_code(monkeypatch):
+    monkeypatch.setattr(up, "installed_version", lambda: None)
+    assert up.restart_pending() is False                                                    # unknown install: never nag
+    monkeypatch.setattr(up, "installed_version", lambda: "0.0.1")
+    assert up.restart_pending() is False                                                    # older files are not an update
 
 
 async def test_a_failed_check_is_reported_without_breaking_anything(configured):

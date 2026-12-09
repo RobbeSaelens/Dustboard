@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import platform
 import re
 import secrets
@@ -71,6 +72,7 @@ class Context:
         self.setup_secret = auth.new_secret()          # signs the setup cookie; new on every start
         self.setup_account: dict[str, Any] | None = None
         self.http: aiohttp.ClientSession | None = None
+        self.restart = False                           # set by the "Restart now" button: main() starts a fresh process after shutdown
         self.features = load_features()
         self.public = public_prefixes(self.features)
 
@@ -738,6 +740,8 @@ def main() -> None:
     shown = lan_ip() if host == "0.0.0.0" else ("localhost" if host in ("127.0.0.1", "::1") else host)
     print(f"\n  Dustboard {__version__}:  http://{shown}:{port}/   (settings in {home()})\n", flush=True)
     web.run_app(make_app(ctx), host=host, port=port, print=None, shutdown_timeout=3)  # open browser streams must not hold up a restart
+    if ctx.restart:                                # everything is closed again; run the (newly installed) code in this same process
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
 
 if __name__ == "__main__":

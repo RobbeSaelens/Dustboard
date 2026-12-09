@@ -3,13 +3,19 @@
 It asks GitHub for the latest release of the project (one small request, at most every four hours, no account, no token and
 nothing about you in it) and compares the version number. It never downloads or installs anything: a running server must not
 replace itself behind your back, so you get the command and run it yourself. The check is off until you turn it on in Settings, About.
+
+After you ran that command the new files are on disk but the server still runs the old code. This module notices that (the installed
+version is newer than the running one) and offers a "Restart now" button, which stops the server cleanly and starts it again in place.
 """
 
 from __future__ import annotations
 
+import asyncio
+import importlib.metadata
 import json
 import os
 import re
+import signal
 import sys
 import time
 from pathlib import Path
@@ -44,6 +50,23 @@ def install_method() -> str:
     if (Path(__file__).resolve().parents[2] / ".git").exists():
         return "source"
     return "pip"
+
+def installed_version() -> str | None:
+    """The version of the Dustboard files on disk right now (a running process only knows the version it started with)."""
+    try:
+        return importlib.metadata.version("dustboard")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+def restart_pending() -> bool:
+    return is_newer(installed_version() or "", __version__)
+
+def can_restart() -> bool:
+    return sys.platform != "win32"
+
+def stop_server() -> None:
+    """Ask this process to shut down gracefully; main() then starts it again (see Context.restart)."""
+    os.kill(os.getpid(), signal.SIGTERM)
 
 def update_command(method: str) -> str:
     return {"docker": "docker compose pull && docker compose up -d",
@@ -99,7 +122,9 @@ def routes(ctx):
         method = install_method()
         return {"enabled": enabled(), "current": __version__, "latest": latest["version"] if latest else None, "available": available,
                 "url": latest["url"] if latest else None, "published": latest["published"] if latest else None,
-                "method": method, "command": update_command(method), "checked_at": state["checked"] or None, "error": state["error"]}
+                "method": method, "command": update_command(method), "installed": installed_version(),
+                "restart_pending": restart_pending(), "can_restart": can_restart(),
+                "checked_at": state["checked"] or None, "error": state["error"]}
 
     async def get_update(_):
         await check(False)
@@ -117,4 +142,14 @@ def routes(ctx):
         ctx.cfg.save()
         return web.json_response(view())
 
-    return [("GET", "/api/update", get_update), ("POST", "/api/update/check", post_check), ("PUT", "/api/update/settings", put_settings)]
+    async def post_restart(_):
+        if not can_restart():
+            raise web.HTTPNotImplemented(text="Restarting from the page is not available on this system")
+        if not restart_pending():
+            raise web.HTTPConflict(text="There is no update waiting for a restart")
+        ctx.restart = True
+        asyncio.get_running_loop().call_later(0.5, stop_server)   # let this answer reach the browser first
+        return web.json_response({"restarting": True})
+
+    return [("GET", "/api/update", get_update), ("POST", "/api/update/check", post_check), ("PUT", "/api/update/settings", put_settings),
+            ("POST", "/api/update/restart", post_restart)]

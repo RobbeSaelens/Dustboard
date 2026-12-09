@@ -2,6 +2,11 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## Unreleased
+
+### Added
+- **Restart now:** after `pipx upgrade dustboard` (or pip) installed a newer version, the old version kept running until you restarted it by hand. Settings, About now notices this ("Version X is installed, but this copy still runs Y") and has a **Restart now** button; the version number in the top bar shows its dot too. Dustboard stops cleanly, starts again in the same process (works with or without a login service) and the page reloads on the new version. Not offered on Windows.
+
 ## 0.6.5 - 2026-12-08
 
 Dependency updates.
