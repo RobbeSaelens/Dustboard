@@ -10,6 +10,19 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["roomba", "irobot", "dashboard", "self-hosted", "home-automation", "mqtt", "home-assistant", "raspberry-pi"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Framework :: AsyncIO",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Home Automation",
+]
 dependencies = [
   "aiohttp>=3.9,<4",
   "keyring>=24",

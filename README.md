@@ -4,10 +4,11 @@
 
 **An unofficial, fast dashboard for iRobot Roomba robots that use the iRobot cloud (V4 / "Prime" models).**
 
-Clean rooms, empty-bin helper, Non-stop clean, live map and position, schedule editing, suction and
-carpet-boost switches, clean history and reliable notifications, in one small self-hosted web app.
-Built because the official app was slow. It was developed on one robot (SKU Y351040) and may need
-tweaks on others.
+**Who it is for:** owners of a Roomba V4 / Prime robot who want a fast dashboard of their own, on a Raspberry Pi, NAS, server or
+Mac, instead of waiting for the official app. **What it gives you:** clean rooms, live map and position, schedule editing, clean
+history and statistics, Non-stop clean, notifications (ntfy, Telegram, Discord, push) and [Home Assistant / MQTT](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/HOME_ASSISTANT.md),
+in one small self-hosted web app. Your iRobot password is stored only on your own machine. See [Tested robots](#tested-robots) before you
+install: it was developed on one robot and other models need your report.
 
 <p align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/dashboard.png" alt="Dustboard dashboard: robot status, rooms, non-stop clean and quick controls (demo data)" width="900"></p>
 
@@ -16,39 +17,6 @@ tweaks on others.
 > This app talks to iRobot's private cloud, which is not a public API: iRobot can change or block it
 > at any time, and their terms of service may not allow it. Use it on your own account and your own
 > robot, at your own risk. No warranty (see [LICENSE](https://github.com/RobbeSaelens/Dustboard/blob/main/LICENSE)).
-> Dustboard is unofficial and is not affiliated with or endorsed by iRobot Corporation. "iRobot" and "Roomba" are trademarks of iRobot Corporation.
-
-## Screenshots
-
-<table>
-<tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/map.png" alt="Map view with room shapes, path controls and robot details (demo data)"><br><sub>Live map, path replay and details</sub></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/schedule.png" alt="Week calendar with routines (demo data)"><br><sub>Week calendar and routines</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/stats.png" alt="Statistics page with weekly chart (demo data)"><br><sub>Statistics</sub></td>
-<td width="50%" align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/phone.png" alt="The dashboard on a phone (demo data)" width="220"><br><sub>On a phone</sub></td>
-</tr>
-</table>
-
-All screenshots use demo data.
-
-Newer firmware switched local control off, so the app goes through iRobot's cloud using
-[roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
-
-## Updates and releases
-
-The dot on the version number in the top bar means a newer release exists. Click the version for the update command that fits how you
-installed Dustboard (Docker, pipx, project folder or pip). Dustboard only tells you; it never installs anything itself. The check is
-one small request to GitHub at most every four hours, with nothing about you in it, and can be switched off in Settings, About.
-Maintainers: [docs/RELEASING.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/RELEASING.md) (push a `v*` tag and the release workflow does the rest).
-
-## Manual and changelog
-
-The app has its own **Manual** (search, table of contents, a heading for every feature, troubleshooting and limits) and
-**Changelog** (a summary per version). Open the manual with the book icon in the top bar; the version number next to the logo opens
-the changelog. The same text lives in `dustboard/docs/manual.md` and `dustboard/docs/CHANGELOG.md` (the `CHANGELOG.md` in the project
-root is a link to it). When you release, add a changelog entry first: a test fails if the newest entry is not the current version.
 
 ## Quick start
 
@@ -87,6 +55,48 @@ Requirements: an iRobot **Prime / V4** robot (older "Classic" robots are not sup
 with a **password** (if you sign in to the iRobot app with Apple or Google, set a password in the iRobot app
 first), and Python 3.11 or newer for the pipx route. Only **one** Dustboard may be signed in to the same iRobot
 account at a time: a second copy kicks the first one offline.
+
+## Tested robots
+
+Only evidence counts here. [Tell us](https://github.com/RobbeSaelens/Dustboard/issues/new?template=compatibility_report.yml) whether it works on yours.
+
+| Robot | Status |
+|---|---|
+| Prime / V4, SKU Y351040 | Works. The maintainer's robot, used every day. |
+| Other Prime / V4 robots | Untested. The setup wizard accepts the Prime family; please report. |
+| Older "Classic" robots | Not supported yet. |
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/map.png" alt="Map view with room shapes, path controls and robot details (demo data)"><br><sub>Live map, path replay and details</sub></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/schedule.png" alt="Week calendar with routines (demo data)"><br><sub>Week calendar and routines</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/stats.png" alt="Statistics page with weekly chart (demo data)"><br><sub>Statistics</sub></td>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/phone.png" alt="The dashboard on a phone (demo data)" width="220"><br><sub>On a phone</sub></td>
+</tr>
+</table>
+
+All screenshots use demo data.
+
+Newer firmware switched local control off, so the app goes through iRobot's cloud using
+[roombapy-prime](https://github.com/johnnyh1975/roombapy-prime) (MIT).
+
+## Updates and releases
+
+The dot on the version number in the top bar means a newer release exists. Click the version for the update command that fits how you
+installed Dustboard (Docker, pipx, project folder or pip). Dustboard only tells you; it never installs anything itself. The check is
+one small request to GitHub at most every four hours, with nothing about you in it, and can be switched off in Settings, About.
+Maintainers: [docs/RELEASING.md](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/RELEASING.md) (push a `v*` tag and the release workflow does the rest).
+
+## Manual and changelog
+
+The app has its own **Manual** (search, table of contents, a heading for every feature, troubleshooting and limits) and
+**Changelog** (a summary per version). Open the manual with the book icon in the top bar; the version number next to the logo opens
+the changelog. The same text lives in `dustboard/docs/manual.md` and `dustboard/docs/CHANGELOG.md` (the `CHANGELOG.md` in the project
+root is a link to it). When you release, add a changelog entry first: a test fails if the newest entry is not the current version.
 
 ## More features
 
