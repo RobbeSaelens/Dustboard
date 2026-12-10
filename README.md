@@ -22,6 +22,8 @@ install: it was developed on one robot and other models need your report.
 
 ## Quick start
 
+**No robot? Try the demo:** `pipx install dustboard && dustboard --demo`, then open `http://127.0.0.1:8800/`. It is the real dashboard with a simulated robot; nothing is sent to iRobot.
+
 Guides: [Quick start](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/QUICKSTART.md), [Installation](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/INSTALLATION.md), [Troubleshooting](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/TROUBLESHOOTING.md), [Compatibility](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/COMPATIBILITY.md).
 
 Pick one. After any of them, open the address it shows and follow the **setup wizard** (about two minutes):

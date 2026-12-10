@@ -10,6 +10,11 @@ Dustboard is an unofficial, self-hosted dashboard for iRobot Roomba robots that 
 - A computer that stays on while you want Dustboard available: a Mac or Linux machine, a Raspberry Pi, or a server that runs Docker.
 - Only **one** Dustboard may be signed in to the same iRobot account at a time. A second copy kicks the first one offline. Close any other copy before starting.
 
+### Try it without a robot (demo mode)
+Run `dustboard --demo` (or `.venv/bin/python -m dustboard --demo` from the project folder) and open `http://127.0.0.1:8800/`. You get the real dashboard with a simulated robot: made-up rooms, history, schedules, statistics and care counters. Start, pause, resume, dock and stop work, and the robot drives around the demo map; changes to schedules and settings live only until you stop it. A small note in the corner says it is a demo.
+- It needs no iRobot account and no sign-in. It never contacts iRobot or GitHub, uses a new temporary settings folder instead of yours, and only answers on this computer (`127.0.0.1`), whatever `DUSTBOARD_HOST` says. Use `--port` to pick another port.
+- It does not touch a real Dustboard that runs at the same time, so you can try it next to your own. Anything you change in the demo is forgotten when you stop it.
+
 ### Install
 - **Docker:** run `docker compose up -d --build` in the project folder, then `docker compose logs dustboard` to see the setup code. Settings live in the `dustboard-data` volume.
 - **pipx:** run `pipx install dustboard`, then `dustboard`. Settings live in `~/.config/dustboard` (change it with `DUSTBOARD_HOME`).
