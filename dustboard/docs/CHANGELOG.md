@@ -2,10 +2,14 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
-## Unreleased
+## 0.6.6 - 2026-12-10
+
+Restart button after an update, and project housekeeping.
 
 ### Added
 - **Restart now:** after `pipx upgrade dustboard` (or pip) installed a newer version, the old version kept running until you restarted it by hand. Settings, About now notices this ("Version X is installed, but this copy still runs Y") and has a **Restart now** button; the version number in the top bar shows its dot too. Dustboard stops cleanly, starts again in the same process (works with or without a login service) and the page reloads on the new version. Not offered on Windows.
+- **Search metadata on PyPI:** the package now lists the Python versions it is tested on (3.11 and 3.13), supported systems and keywords, so it shows up in PyPI filters and searches.
+- **Project community files:** a code of conduct, and issue templates for robot compatibility reports and installation problems. The README now says who Dustboard is for and lists which robots have been tested (so far one: SKU Y351040).
 
 ## 0.6.5 - 2026-12-08
 
