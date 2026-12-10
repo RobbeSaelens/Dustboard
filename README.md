@@ -20,6 +20,8 @@ install: it was developed on one robot and other models need your report.
 
 ## Quick start
 
+Guides: [Quick start](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/QUICKSTART.md), [Installation](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/INSTALLATION.md), [Troubleshooting](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/TROUBLESHOOTING.md), [Compatibility](https://github.com/RobbeSaelens/Dustboard/blob/main/docs/COMPATIBILITY.md).
+
 Pick one. After any of them, open the address it shows and follow the **setup wizard** (about two minutes):
 a one-time setup code is printed where you started Dustboard, then you sign in to iRobot, pick your robot,
 and choose an access code.
