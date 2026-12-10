@@ -2,6 +2,11 @@
 
 Newest version first. Dustboard follows semantic versioning: new features raise the middle number, fixes the last one.
 
+## Unreleased
+
+### Added
+- **Demo mode:** `dustboard --demo` runs the dashboard with a simulated robot, so you can look around without owning a compatible robot or signing in to iRobot. Rooms, history, schedules, statistics, care counters and Do Not Disturb are made up; start, pause, resume, dock and stop work and the robot drives around the map. It uses a new temporary settings folder, never contacts iRobot or GitHub, and only listens on this computer.
+
 ## 0.6.6 - 2026-12-10
 
 Restart button after an update, and project housekeeping.

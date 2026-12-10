@@ -43,6 +43,8 @@
 
 ## Screenshots and the demo tour
 
+`dustboard --demo` (`dustboard/demo.py`) is the supported way to run the app with a simulated robot; it follows the safety rules by construction (temporary home, no network, 127.0.0.1). `DemoRobot` subclasses `Dustboard`, so state changes go through the same `_apply` and event code as a real robot. A new robot-facing method used by the web layer needs a demo version too.
+
 `tools/demo_server.py` runs Dustboard with a fake robot, demo data and a new temporary settings folder (it follows the safety rules above and never
 contacts iRobot or GitHub). `tools/capture_demo.py` drives a headless Chrome against it and writes the screenshots and the frames for the tour GIF:
 

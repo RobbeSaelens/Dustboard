@@ -2,6 +2,10 @@
 
 From nothing to a running dashboard in about ten minutes. You do not need to know how Dustboard works inside.
 
+## Just looking?
+
+No robot needed: `pipx install dustboard`, then `dustboard --demo`, and open `http://127.0.0.1:8800/`. It is the real dashboard with a simulated robot and made-up data; nothing is sent to iRobot.
+
 ## Before you start
 
 - An iRobot **Prime / V4** robot. Older "Classic" robots are not supported yet. Only one model has been tested so far; see [COMPATIBILITY.md](COMPATIBILITY.md).

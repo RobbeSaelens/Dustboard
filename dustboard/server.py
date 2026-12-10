@@ -72,6 +72,7 @@ class Context:
         self.setup_secret = auth.new_secret()          # signs the setup cookie; new on every start
         self.setup_account: dict[str, Any] | None = None
         self.http: aiohttp.ClientSession | None = None
+        self.robot_factory = Dustboard                  # `dustboard --demo` swaps in a simulated robot
         self.restart = False                           # set by the "Restart now" button: main() starts a fresh process after shutdown
         self.features = load_features()
         self.public = public_prefixes(self.features)
@@ -84,7 +85,7 @@ class Context:
         print("\n" + "=" * len(banner) + "\n" + banner + "\n" + "=" * len(banner) + "\n", flush=True)
 
     async def start_robot(self) -> None:
-        self.sn = Dustboard(self.cfg)
+        self.sn = self.robot_factory(self.cfg)
         await self.sn.start()
         for feature in self.features:
             hook = getattr(feature, "on_robot", None)
@@ -682,6 +683,8 @@ def reset_code(generate: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="dustboard", description="Unofficial dashboard for iRobot Roomba robots.")
     parser.add_argument("--version", action="version", version=f"dustboard {__version__}")
+    parser.add_argument("--demo", action="store_true", help="try the dashboard with a simulated robot (no account, nothing real)")
+    parser.add_argument("--port", type=int, default=None, help="port for --demo (default 8800)")
     sub = parser.add_subparsers(dest="command")
     rc = sub.add_parser("reset-code", help="Set a new access code (run this on the computer where Dustboard is installed)")
     rc.add_argument("--generate", action="store_true", help="make a random code and print it, instead of asking for one")
@@ -695,6 +698,14 @@ def main() -> None:
     mbp.add_argument("--install-login-item", action="store_true", help="start the helper when you log in (launchd agent)")
     mbp.add_argument("--remove-login-item", action="store_true", help="stop starting the helper at login")
     args = parser.parse_args()
+    if args.demo:
+        if args.command:
+            raise SystemExit("--demo cannot be combined with a command.")
+        from . import demo
+        demo.run(args.port or demo.DEFAULT_PORT)
+        return
+    if args.port is not None:
+        raise SystemExit("--port is only for --demo. Set the port of a normal run with DUSTBOARD_PORT.")
     if args.command == "menubar":
         from . import menubar
         if args.remove_login_item:
