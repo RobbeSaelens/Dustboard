@@ -1,0 +1,63 @@
+name: Robot compatibility report
+description: Tell us whether Dustboard works with your robot (works, partly works or does not)
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports from other robots are the most useful thing you can give this project: so far only one model (Y351040) has been tested. Success and failure reports are equally welcome.
+        **Never paste your iRobot password, access code, setup code, webhook token or session cookie, and leave out your robot id (BLID), serial number, email address and home layout.**
+  - type: input
+    id: model
+    attributes:
+      label: Robot model and SKU
+      description: Name and SKU as shown in the iRobot app under the robot's details (for example Y351040).
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version, if the iRobot app shows it
+  - type: input
+    id: version
+    attributes:
+      label: Dustboard version
+      description: Shown next to the logo in the top bar.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options: [Docker, pipx, pip, Project folder, Raspberry Pi script]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Computer or device it runs on (for example Raspberry Pi 4, macOS 15, Synology NAS)
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Did the setup wizard find your robot?
+      options: ["Yes", "No", "Partly"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works for you?
+      options:
+        - label: Status (battery, state, bin)
+        - label: Live map and robot position
+        - label: Start, pause and dock
+        - label: Clean selected rooms
+        - label: Schedules
+        - label: Clean history and statistics
+        - label: Notifications
+        - label: Home Assistant / MQTT
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did not work, or looked wrong?
+      description: Describe it in words. Remove personal details from any log lines you paste.

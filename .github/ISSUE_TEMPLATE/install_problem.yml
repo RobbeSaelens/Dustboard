@@ -1,0 +1,53 @@
+name: Installation problem
+description: Dustboard does not install or start, or the setup wizard does not finish
+labels: [installation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the troubleshooting section of the manual first (the book icon in the app, or `dustboard/docs/manual.md` in the project).
+        **Never paste your iRobot password, access code, setup code, webhook token or session cookie.** Remove your robot id (BLID) and email address from anything you paste.
+  - type: dropdown
+    id: install
+    attributes:
+      label: How are you installing it?
+      options: [Docker, Docker Compose, pipx, pip, Project folder, Raspberry Pi script]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and hardware
+      description: For example Raspberry Pi OS on a Pi 4, Ubuntu 24.04, macOS 15, Synology DSM.
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version (not needed for Docker)
+      description: Output of `python3 --version`. Dustboard needs 3.11 or newer.
+  - type: input
+    id: version
+    attributes:
+      label: Dustboard version, if it starts
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where does it go wrong?
+      options: [Installing, Starting, "Opening the page", "Setup wizard (signing in to iRobot)", "Finding the robot", Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you run and what happened?
+      description: The exact commands and the error text.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: Docker, `docker compose logs dustboard`. Linux service, `journalctl --user -u dustboard`. Mac service, `dustboard.log` in the settings folder.
+      render: text
