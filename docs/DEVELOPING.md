@@ -41,6 +41,18 @@
   maintainer runs a live write, one at a time, after a backup.
 - Run `ruff check .` and `pytest -q` before committing.
 
+## Screenshots and the demo tour
+
+`tools/demo_server.py` runs Dustboard with a fake robot, demo data and a new temporary settings folder (it follows the safety rules above and never
+contacts iRobot or GitHub). `tools/capture_demo.py` drives a headless Chrome against it and writes the screenshots and the frames for the tour GIF:
+
+```bash
+.venv/bin/python tools/demo_server.py 8811 &
+.venv/bin/python tools/capture_demo.py /tmp/shots 8811        # then stop the server by its PID
+```
+
+The results live in `marketing/assets/` (not part of the Python package). Screenshots must only ever show demo data.
+
 ## Keep the manual in sync (required)
 
 The in-app manual (`dustboard/docs/manual.md`) and changelog (`dustboard/docs/CHANGELOG.md`) are part of the product, not an afterthought.
