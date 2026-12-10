@@ -12,6 +12,8 @@ install: it was developed on one robot and other models need your report.
 
 <p align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/docs/img/dashboard.png" alt="Dustboard dashboard: robot status, rooms, non-stop clean and quick controls (demo data)" width="900"></p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/RobbeSaelens/Dustboard/main/marketing/assets/videos/dustboard-tour.gif" alt="A short tour: dashboard, picking rooms, history, map, schedule, statistics and settings (demo data)" width="900"></p>
+
 > **Unofficial.** Not affiliated with, endorsed by, or sponsored by iRobot. "iRobot" and "Roomba"
 > are trademarks of iRobot Corporation and are used here only to say which robots this works with.
 > This app talks to iRobot's private cloud, which is not a public API: iRobot can change or block it

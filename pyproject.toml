@@ -68,3 +68,4 @@ ignore = ["B904"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+"tools/demo_server.py" = ["E501"]  # long inline demo data
